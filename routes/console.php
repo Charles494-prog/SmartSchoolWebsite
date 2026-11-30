@@ -2,9 +2,14 @@
 
 use App\Http\Controllers\AllocationController;
 use App\Models\SectionAllocation;
+use App\Support\Heartbeat;
 use Illuminate\Support\Facades\Schedule;
 
-Schedule::command('school:backup')->dailyAt('01:00');
+// Encrypted backup of the database and uploads; keeps the newest N (Settings → Data and backups).
+Schedule::command('eschool:backup')->dailyAt('01:00')->withoutOverlapping();
+
+// Heartbeats for /health: the scheduler beats every minute and also sends a tiny job through the queue.
+Schedule::call(fn () => Heartbeat::scheduler())->everyMinute()->name('heartbeat');
 
 // Student section-choice windows: place everyone left once the deadline passes.
 Schedule::call(function () {
@@ -12,5 +17,11 @@ Schedule::call(function () {
         ->each(fn ($a) => AllocationController::closeWindow($a));
 })->everyMinute()->name('close-section-choice')->withoutOverlapping();
 
-// Retention: old messages and routine activity-log rows (Settings → Data and backups).
-Schedule::command('school:prune')->dailyAt('02:00')->withoutOverlapping();
+// Retention: old messages, routine activity-log rows, read notifications, expired visitor passes (Settings → Data and backups).
+Schedule::command('eschool:prune')->dailyAt('02:00')->withoutOverlapping();
+
+// Scheduled announcements: notify recipients once "Publish at" passes.
+Schedule::command('eschool:announcements-publish')->everyMinute()->withoutOverlapping();
+
+// Database health: row counts, sizes and missing indexes for Settings → Database health.
+Schedule::command('eschool:db-health')->dailyAt('03:00')->withoutOverlapping();

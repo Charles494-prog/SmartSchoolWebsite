@@ -265,6 +265,55 @@ class Resources
                     ['name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'rules' => 'nullable|max:1000'],
                 ],
             ],
+            'school-assets' => [
+                'module' => 'assets',
+                'model' => Models\SchoolAsset::class, 'title' => 'School property', 'singular' => 'item',
+                'roles' => [Role::ADMIN], 'order' => ['tag', 'asc'], 'search' => ['tag', 'name', 'location'], 'with' => ['custodian'],
+                'help' => 'Equipment, furniture and devices the school owns, where they are and who is responsible for them.',
+                'filters' => [
+                    'condition' => ['label' => 'Condition', 'options' => fn () => Models\SchoolAsset::CONDITIONS],
+                    'category' => ['label' => 'Category', 'options' => fn () => Models\SchoolAsset::query()->distinct()->orderBy('category')->pluck('category', 'category')->all()],
+                ],
+                'columns' => ['tag' => 'Property no.', 'name' => 'Item', 'category' => 'Category', 'location' => 'Location', 'custodian_name' => 'Custodian', 'condition_label' => 'Condition'],
+                'fields' => [
+                    ['name' => 'tag', 'label' => 'Property number', 'rules' => fn ($m) => ['required', 'max:40', Rule::unique('school_assets', 'tag')->ignore($m?->id)], 'placeholder' => 'ICT-2026-001'],
+                    ['name' => 'name', 'label' => 'Item', 'rules' => 'required|max:150', 'placeholder' => 'Laptop, Acer Aspire 5'],
+                    ['name' => 'category', 'label' => 'Category', 'rules' => 'required|max:60', 'placeholder' => 'ICT equipment'],
+                    ['name' => 'location', 'label' => 'Location', 'rules' => 'nullable|max:120', 'placeholder' => 'Computer lab'],
+                    ['name' => 'custodian_id', 'label' => 'Custodian (responsible staff)', 'type' => 'select', 'options' => fn () => Models\Employee::where('status', '!=', 'resigned')->orderBy('last_name')->get()->mapWithKeys(fn ($e) => [$e->id => $e->full_name])->all(), 'rules' => 'nullable|exists:employees,id'],
+                    ['name' => 'condition', 'label' => 'Condition', 'type' => 'select', 'options' => fn () => Models\SchoolAsset::CONDITIONS, 'rules' => ['required', Rule::in(array_keys(Models\SchoolAsset::CONDITIONS))], 'default' => fn () => 'good'],
+                    ['name' => 'acquired_on', 'label' => 'Date acquired', 'type' => 'date', 'rules' => 'nullable|date|before_or_equal:today'],
+                    ['name' => 'cost', 'label' => 'Cost (PHP)', 'type' => 'number', 'rules' => 'nullable|numeric|min:0|max:9999999999'],
+                    ['name' => 'notes', 'label' => 'Notes', 'type' => 'textarea', 'rules' => 'nullable|max:2000'],
+                ],
+            ],
+            'alumni' => [
+                'module' => 'alumni',
+                'model' => Models\Alumnus::class, 'title' => 'Alumni', 'singular' => 'alumnus',
+                'roles' => [Role::ADMIN, Role::REGISTRAR], 'order' => ['batch_year', 'desc'], 'search' => ['first_name', 'last_name', 'occupation'],
+                'help' => 'Graduates who agreed to stay in touch. Save contact details only when the graduate gave consent (Data Privacy Act).',
+                'filters' => ['batch_year' => ['label' => 'Batch', 'options' => fn () => Models\Alumnus::query()->distinct()->orderByDesc('batch_year')->pluck('batch_year', 'batch_year')->all()]],
+                'columns' => ['full_name' => 'Name', 'batch_year' => 'Batch', 'occupation' => 'Work / studies', 'consent_given' => 'Consent'],
+                'fields' => [
+                    ['name' => 'student_id', 'label' => 'Former student record (optional)', 'type' => 'select', 'options' => fn () => Models\Student::where('status', 'graduated')->orderBy('last_name')->get()->mapWithKeys(fn ($s) => [$s->id => $s->full_name])->all(), 'rules' => fn ($m) => ['nullable', 'exists:students,id', Rule::unique('alumni', 'student_id')->ignore($m?->id)]],
+                    ['name' => 'first_name', 'label' => 'First name', 'rules' => 'required|max:80'],
+                    ['name' => 'last_name', 'label' => 'Last name', 'rules' => 'required|max:80'],
+                    ['name' => 'batch_year', 'label' => 'Batch (year graduated)', 'type' => 'number', 'rules' => 'required|integer|min:1900|max:'.(now()->year + 1)],
+                    ['name' => 'occupation', 'label' => 'Work or further studies', 'rules' => 'nullable|max:150'],
+                    ['name' => 'consent_given', 'label' => 'The graduate agreed to be contacted by the school', 'type' => 'checkbox', 'rules' => 'boolean'],
+                    ['name' => 'email', 'label' => 'Email', 'type' => 'email', 'rules' => 'nullable|email|max:150|required_if_accepted:consent_given', 'help' => 'Only with consent.'],
+                    ['name' => 'phone', 'label' => 'Phone', 'rules' => 'nullable|max:30'],
+                ],
+                'saving' => function (array $d, $m) {
+                    // No consent, no contact details.
+                    if (empty($d['consent_given'])) {
+                        $d['email'] = null;
+                        $d['phone'] = null;
+                    }
+
+                    return $d;
+                },
+            ],
             'clinic-visits' => [
                 'module' => 'clinic',
                 'model' => Models\ClinicVisit::class, 'title' => 'Clinic visits', 'singular' => 'clinic visit',

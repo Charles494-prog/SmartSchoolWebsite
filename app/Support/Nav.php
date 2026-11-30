@@ -243,6 +243,12 @@ class Nav
         if ($is(Role::GUIDANCE) && School::module('guidance')) {
             $more[] = $crud('Guidance', 'guidance-records', 'compass', 'Counseling notes (confidential)', 'violet');
         }
+        if ($is(Role::ADMIN) && School::module('assets')) {
+            $more[] = $crud('School property', 'school-assets', 'layers', 'Equipment and furniture, location and custodian');
+        }
+        if ($is(Role::ADMIN, Role::REGISTRAR) && School::module('alumni')) {
+            $more[] = $crud('Alumni', 'alumni', 'users', 'Graduates who agreed to stay in touch');
+        }
         if ($more) {
             $g['Clinic & library'] = $more;
         }
@@ -264,6 +270,7 @@ class Nav
                 $crud('User accounts', 'users', 'shield', 'Staff logins and roles'),
                 $item('Activity log', 'audit', 'history', 'Who changed what, and when'),
                 $item('Backups', 'backups.index', 'database', 'Save a copy of all data'),
+                $item('Database health', 'db-health.index', 'database', 'Table sizes, missing indexes and archiving old school years'),
                 $item('Data and backups', 'data-settings.edit', 'history', 'How long backups, messages and the activity log are kept'),
                 ...(School::module('finance') ? [$item('Finance settings', 'finance-settings.edit', 'wallet', 'Discount policy and payment plan choice')] : []),
             ];

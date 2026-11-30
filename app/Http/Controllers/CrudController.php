@@ -40,7 +40,7 @@ class CrudController extends Controller
             }
         }
         [$col, $dir] = $r['order'] ?? ['id', 'desc'];
-        $rows = $q->orderBy($col, $dir)->paginate(25)->withQueryString();
+        $rows = $q->orderBy($col, $dir)->paginate(School::perPage())->withQueryString();
 
         return view('crud.index', ['r' => $r, 'slug' => $resource, 'rows' => $rows]);
     }

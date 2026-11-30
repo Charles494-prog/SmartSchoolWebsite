@@ -15,14 +15,14 @@ Updated after each phase. Percentages are rough effort estimates.
 | 6 | Students hub, promotion, assign sections, ID print fix, scholarships, room reservations | Done | 100% |
 | 7 | Finance ledger, immutable payments, discount policy | Done: append-only ledger (centavos, model guard + DB trigger, back-filled), reversals, admin adjustments, discount policy, family plan choice | 100% |
 | 8 | Class cards overhaul | Done (sections + drag-drop, prerequisites, open/close windows, access codes, attempt rules, certificates, export/import with approval) | 100% |
-| 9 | Dashboards, student home, announcements | | 0% |
-| 10 | Backups, reliability, mobile API + Expo app | | 0% |
+| 9 | Dashboards, student home, announcements | Done (role dashboards with SVG charts, student/parent home, announcement expiry + scheduling + notify-on-publish, lightbox) | 100% |
+| 10 | Backups, reliability, mobile API + Expo app | Done (encrypted backups + retention, health heartbeats, /api/v1 Sanctum, Expo skeleton not yet run) | 90% |
 | 11 | Official forms (DepEd SF, CHED), custom templates | Waiting for templates in `docs/reference-forms/` | 0% |
-| 12 | Optional modules | | 0% |
-| 13 | Smart indexing, size tiers | | 0% |
+| 12 | Optional modules | School property + Alumni built; rest waits for Section 20 list | 30% |
+| 13 | Smart indexing, size tiers | Done (db_health snapshots, tiers, reversible archiving) | 100% |
 | 14 | Final security hardening | | 0% |
 
-**Overall: about 33%.**
+**Overall: about 70%.**
 
 ## Phase 1 checklist
 - [x] Rename to E-School (one config file)

@@ -2,7 +2,9 @@
 
 namespace App\Support;
 
+use App\Models\Enrollment;
 use App\Models\GradeLevel;
+use App\Models\SchoolYear;
 use App\Models\Setting;
 
 /**
@@ -67,6 +69,8 @@ class School
         'document_requests' => ['Document requests', 'TOR, certificates and forms students can request'],
         'official_forms' => ['Official school forms', 'DepEd forms filled from your records'],
         'custom_templates' => ['Custom document templates', 'Staff make their own forms from Word or Excel'],
+        'assets' => ['School property', 'Equipment and furniture inventory with custodians'],
+        'alumni' => ['Alumni', 'Graduates who agreed to stay in touch'],
     ];
 
     /** Recommended modules per school type; public schools usually skip finance and the bookstore. */
@@ -161,6 +165,26 @@ class School
     public static function isSetUp(): bool
     {
         return Setting::get('setup_completed_at') !== null && Setting::get('setup_completed_at') !== '';
+    }
+
+    /** Size tiers by students enrolled this school year: below the first number = small, below the second = medium. */
+    public const TIERS = ['small' => 500, 'medium' => 2000];
+
+    /** small / medium / large, from enrolled students in the current school year (counted once per request). */
+    public static function tier(): string
+    {
+        return once(function () {
+            $sy = SchoolYear::current();
+            $n = $sy ? Enrollment::where('school_year_id', $sy->id)->where('status', 'enrolled')->count() : 0;
+
+            return $n < self::TIERS['small'] ? 'small' : ($n < self::TIERS['medium'] ? 'medium' : 'large');
+        });
+    }
+
+    /** List page size for the school's tier. */
+    public static function perPage(): int
+    {
+        return ['small' => 25, 'medium' => 50, 'large' => 100][self::tier()];
     }
 
     public static function name(): string

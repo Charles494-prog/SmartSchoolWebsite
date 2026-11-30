@@ -15,6 +15,7 @@ use App\Http\Controllers\CommunicationController;
 use App\Http\Controllers\CrudController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DataSettingsController;
+use App\Http\Controllers\DbHealthController;
 use App\Http\Controllers\DevController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\FinanceSettingsController;
@@ -95,6 +96,7 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
     Route::get('/announcements', [CommunicationController::class, 'announcements'])->name('announcements.index');
     Route::post('/announcements', [CommunicationController::class, 'postAnnouncement'])->name('announcements.store');
     Route::delete('/announcements/{announcement}', [CommunicationController::class, 'deleteAnnouncement'])->name('announcements.destroy');
+    Route::patch('/announcements/{announcement}/schedule', [CommunicationController::class, 'updateAnnouncementSchedule'])->name('announcements.schedule');
     Route::post('/announcements/{announcement}/read', [CommunicationController::class, 'readAnnouncement'])->name('announcements.read');
     Route::get('/announcements/{announcement}/image', [CommunicationController::class, 'announcementImage'])->name('announcements.image');
     Route::get('/announcements/{announcement}/content', [CommunicationController::class, 'announcementContent'])->name('announcements.content');
@@ -420,8 +422,13 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::get('/audit', [AdminController::class, 'audit'])->name('audit');
         Route::get('/go-online', [HelpController::class, 'goOnline'])->name('help.go-online');
         Route::get('/backups', [AdminController::class, 'backups'])->name('backups.index');
-        Route::post('/backups', [AdminController::class, 'runBackup'])->name('backups.run');
-        Route::get('/backups/{name}', [AdminController::class, 'downloadBackup'])->name('backups.download');
+        Route::post('/backups', [AdminController::class, 'runBackup'])->middleware('throttle:5,1')->name('backups.run');
+        Route::get('/backups/{backup}', [AdminController::class, 'downloadBackup'])->middleware('throttle:20,1')->name('backups.download');
+        Route::delete('/backups/{backup}', [AdminController::class, 'deleteBackup'])->name('backups.destroy');
+        Route::get('/database-health', [DbHealthController::class, 'index'])->name('db-health.index');
+        Route::post('/database-health/check', [DbHealthController::class, 'check'])->middleware('throttle:5,1')->name('db-health.check');
+        Route::post('/database-health/archive/{schoolYear}', [DbHealthController::class, 'archive'])->middleware('throttle:5,1')->name('db-health.archive');
+        Route::post('/database-health/restore/{run}', [DbHealthController::class, 'restore'])->middleware('throttle:5,1')->name('db-health.restore');
     });
 
     // Simple record screens (each resource checks its own roles)
