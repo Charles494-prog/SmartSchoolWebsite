@@ -222,6 +222,11 @@
                                     <p class="mb-3 text-xs text-slate-500">How grades look: 0–100 like DepEd, 1.00–5.00, a 4.0 GPA, letters, or your own. Kindergarten, grade school and college can each have their own – pick one below.</p>
                                     @include('partials.grade-scale')
                                 </div>
+                                <div class="border-t border-slate-100 pt-4 dark:border-white/10">
+                                    <h3 class="text-sm font-semibold text-slate-900">Transmutation table</h3>
+                                    <p class="mb-3 text-xs text-slate-500">DepEd curves the weighted average (initial grade) into the quarterly grade, so 60 becomes 75. Turn it off for a plain weighted average.</p>
+                                    @include('partials.transmutation', ['withToggle' => true])
+                                </div>
                                 <p class="text-xs text-slate-500">Want to add or rename subjects? Use <a class="link" href="{{ route('crud.index', 'subjects') }}" target="_blank">Subjects</a> after setup.</p>
                             </div>
                             @break

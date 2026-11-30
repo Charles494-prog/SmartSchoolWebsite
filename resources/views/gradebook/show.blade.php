@@ -181,7 +181,7 @@
                                 <div class="rounded-xl bg-white p-4 text-sm shadow-sm dark:bg-slate-900">
                                     <p class="text-xs font-semibold text-slate-400">{{ \App\Support\School::periodName($terms) }} grade</p>
                                     <p class="text-4xl font-extrabold {{ $row['quarterly'] !== null && $row['quarterly'] < $pass ? 'text-red-600' : 'text-brand-600' }}">{{ $row['quarterly'] !== null ? \App\Support\GradeScale::format($row['quarterly'], $levelId) : '—' }}</p>
-                                    <p class="mt-1 text-xs text-slate-500">{{ \App\Models\Setting::get('use_transmutation') === '1' ? 'Initial grade '.($row['initial'] ?? '—').' changed with the DepEd transmutation table.' : 'Initial grade '.($row['initial'] ?? '—').' rounded to a whole number.' }}</p>
+                                    <p class="mt-1 text-xs text-slate-500">{{ \App\Models\Setting::get('use_transmutation') === '1' ? 'Initial grade '.($row['initial'] ?? '—').' changed with the '.(\App\Support\Transmutation::isCustom() ? 'school\'s' : 'DepEd').' transmutation table.' : 'Initial grade '.($row['initial'] ?? '—').' rounded to a whole number.' }}</p>
                                     @if($used > 0 && $used < 100)<p class="mt-2 text-xs text-amber-700">Some parts have no scores yet, so the others count proportionally more until they do.</p>@endif
                                     <p class="mt-2 text-xs text-slate-500">{{ \App\Services\Grading::descriptor($row['quarterly'], $levelId) }}</p>
                                 </div>

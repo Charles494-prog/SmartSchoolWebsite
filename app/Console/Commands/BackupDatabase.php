@@ -74,7 +74,7 @@ class BackupDatabase extends Command
             @unlink($dump);
         }
 
-        $this->rotate((int) ($this->option('keep') ?: Setting::get('backup_keep_days') ?: 14));
+        $this->rotate((int) ($this->option('keep') ?: Setting::get('backup_keep_days') ?: 365));
         AuditLog::record('backup', $backup, [], ['file' => $name, 'size' => $backup->size], 'Backup created');
         Log::info('backup.ok', ['backup_id' => $backup->id, 'file' => $name, 'size' => $backup->size]);
         $this->info("Backup saved: $name");

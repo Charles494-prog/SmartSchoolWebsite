@@ -91,6 +91,7 @@
                                 <div class="px-6 py-5"><x-level-picker name="levels" label="Grade levels these grading settings apply to" help="Tick a group (e.g. Grades 7–10) to give it its own weights, scale and passing score." /></div>
                                 <div class="px-6 py-5"><div class="mb-3"><div class="text-sm font-medium text-slate-900">Grade categories and weights</div><p class="text-xs text-slate-500">What a grade is made of, e.g. add "Culminating activity".</p></div>@include('partials.grade-components', ['gcConfirm' => true])</div>
                                 <div class="px-6 py-5"><div class="mb-3"><div class="text-sm font-medium text-slate-900">Grading scale and passing score</div><p class="text-xs text-slate-500">How grades are shown: 0–100, 1.00–5.00, 4.0 GPA, letters, or your own.</p></div>@include('partials.grade-scale')</div>
+                                <div class="px-6 py-5"><div class="mb-3"><div class="text-sm font-medium text-slate-900">Transmutation table</div><p class="text-xs text-slate-500">Used when "Transmutation table" above is on. Initial grade (weighted average) on the left, quarterly grade on the right.</p></div>@include('partials.transmutation', ['withToggle' => false])</div>
                             @endif
                         </div>
                     </section>

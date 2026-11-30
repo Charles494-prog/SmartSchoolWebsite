@@ -91,7 +91,7 @@ class DashboardTest extends TestCase
         }
 
         $this->assertSame($before, $count(), 'Dashboard queries must not scale with grade levels or school years');
-        $this->assertLessThan(200, $before);
+        $this->assertLessThan(100, $before);
     }
 
     public function test_student_home_shows_only_own_data(): void

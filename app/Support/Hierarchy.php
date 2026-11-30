@@ -2,8 +2,11 @@
 
 namespace App\Support;
 
+use App\Models\ClassSubject;
 use App\Models\Department;
 use App\Models\Setting;
+use App\Models\Subject;
+use App\Models\User;
 
 /**
  * Section 1.7: the role tree shown in the wizard and Settings, with DepEd and CHED presets.
@@ -37,6 +40,39 @@ class Hierarchy
         'principal' => 'Only the principal or dean',
         'admin' => 'Only the Superadmin',
     ];
+
+    /** The saved "who may assign teachers to subjects" policy (1.7). */
+    public static function teacherAssignBy(): string
+    {
+        $v = (string) Setting::get('teacher_assign_by');
+
+        return isset(self::TEACHER_ASSIGN[$v]) ? $v : 'heads';
+    }
+
+    /**
+     * May this user put a teacher on (or take one off) a subject? Superadmin always may; "principal" adds the
+     * principal and dean; "heads" also adds the head of the department the subject belongs to.
+     */
+    public static function canAssignTeacher(User $u, ClassSubject|Subject $class): bool
+    {
+        if ($u->hasRole(Role::ADMIN)) {
+            return true;
+        }
+        $policy = self::teacherAssignBy();
+        if ($policy === 'admin') {
+            return false;
+        }
+        if ($u->hasRole(Role::PRINCIPAL, Role::DEAN)) {
+            return true;
+        }
+        if ($policy !== 'heads') {
+            return false;
+        }
+        $deptId = $class instanceof ClassSubject ? $class->subject?->department_id : $class->department_id;
+        $headed = PerRequest::remember('hierarchy.headed.'.$u->id, fn () => Department::where('head_id', $u->id)->pluck('id')->map(fn ($id) => (int) $id)->all());
+
+        return $deptId !== null && in_array((int) $deptId, $headed, true);
+    }
 
     public static function preset(): string
     {

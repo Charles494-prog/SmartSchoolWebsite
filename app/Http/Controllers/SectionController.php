@@ -14,6 +14,7 @@ use App\Models\Subject;
 use App\Models\User;
 use App\Services\Enrollment as EnrollmentService;
 use App\Services\Timetable;
+use App\Support\Hierarchy;
 use App\Support\Role;
 use App\Support\School;
 use Carbon\Carbon;
@@ -216,6 +217,11 @@ class SectionController extends Controller
         if ($ids->isEmpty()) {
             return back()->with('error', 'Pick at least one subject.');
         }
+        if (! empty($data['teacher_id'])) {
+            foreach (Subject::whereIn('id', $ids->unique())->get() as $subject) {
+                abort_unless(Hierarchy::canAssignTeacher($request->user(), $subject), 403, 'The school\'s policy does not let you assign teachers to '.$subject->name.'.');
+            }
+        }
         foreach ($ids->unique() as $id) {
             ClassSubject::firstOrCreate(['section_id' => $section->id, 'subject_id' => $id], ['teacher_id' => $data['teacher_id'] ?? null]);
         }
@@ -225,6 +231,7 @@ class SectionController extends Controller
 
     public function updateClass(Request $request, ClassSubject $class)
     {
+        abort_unless(Hierarchy::canAssignTeacher($request->user(), $class->loadMissing('subject')), 403, 'The school\'s policy does not let you assign teachers to this subject.');
         $data = $request->validate(['teacher_id' => 'nullable|exists:users,id']);
         // The new teacher must be free at every time this subject is already scheduled.
         $probe = (clone $class)->setAttribute('teacher_id', $data['teacher_id'] ?? null);

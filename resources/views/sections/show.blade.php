@@ -99,9 +99,14 @@
                         <tr>
                             <td><span class="font-semibold">{{ $cs->subject->name }}</span> <span class="text-xs text-slate-400">{{ $cs->subject->code }}</span></td>
                             <td>
+                                @if(\App\Support\Hierarchy::canAssignTeacher(auth()->user(), $cs))
                                 <form method="post" action="{{ route('classes.update', $cs) }}">@csrf @method('put')
-                                    <select x-data name="teacher_id" class="input py-1.5" x-on:change="$el.form.submit()"><option value="">— choose teacher —</option>@foreach($teachers as $k => $v)<option value="{{ $k }}" @selected($cs->teacher_id == $k)>{{ $v }}</option>@endforeach</select>
+                                    <select x-data name="teacher_id" aria-label="Teacher for {{ $cs->subject->name }}" class="input py-1.5" x-on:change="$el.form.submit()"><option value="">— choose teacher —</option>@foreach($teachers as $k => $v)<option value="{{ $k }}" @selected($cs->teacher_id == $k)>{{ $v }}</option>@endforeach</select>
                                 </form>
+                                @else
+                                    <span>{{ $teachers[$cs->teacher_id] ?? 'No teacher yet' }}</span>
+                                    <span class="block text-xs text-slate-500">Assigned by {{ ['admin' => 'the Superadmin', 'principal' => 'the principal or dean', 'heads' => 'department heads'][\App\Support\Hierarchy::teacherAssignBy()] }}</span>
+                                @endif
                             </td>
                             <td>{{ round($cs->slots->sum(fn ($s) => \Carbon\Carbon::parse($s->starts_at)->diffInMinutes(\Carbon\Carbon::parse($s->ends_at))) / 60, 1) }}</td>
                             <td class="text-right"><form x-data method="post" action="{{ route('classes.destroy', $cs) }}" x-on:submit="if (!confirm('Remove {{ $cs->subject->name }} from this section?')) $event.preventDefault()">@csrf @method('delete')<button class="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" title="Remove"><x-icon name="x" class="h-4 w-4" /></button></form></td>
@@ -157,8 +162,10 @@
                     <p class="text-xs text-slate-500 sm:col-span-3">It's added to {{ $section->gradeLevel->name }}, so other sections of this level can use it too. Grading weights follow the school's setup; change them in Subjects.</p>
                 </div>
                 <div class="flex flex-wrap items-end gap-3 border-t border-slate-100 pt-4 dark:border-white/10">
+                    @if(auth()->user()->isAdmin() || (\App\Support\Hierarchy::teacherAssignBy() !== 'admin' && auth()->user()->hasRole('principal', 'dean')))
                     <label class="block min-w-56 flex-1"><span class="label">Teacher (optional)</span>
                         <select name="teacher_id" class="input"><option value="">Assign later</option>@foreach($teachers as $k => $v)<option value="{{ $k }}">{{ $v }}</option>@endforeach</select></label>
+                    @endif
                     <button class="btn btn-primary" :disabled="mode === 'pick' && !picked.length"><x-icon name="plus" class="h-4 w-4" /> <span x-text="mode === 'new' ? 'Create and add' : (picked.length > 1 ? 'Add ' + picked.length + ' subjects' : 'Add subject')"></span></button>
                 </div>
             </form>

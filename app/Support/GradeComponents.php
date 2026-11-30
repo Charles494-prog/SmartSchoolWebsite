@@ -22,21 +22,17 @@ class GradeComponents
 
     public const COLORS = ['bg-brand-500', 'bg-emerald-500', 'bg-amber-500', 'bg-sky-500', 'bg-fuchsia-500', 'bg-rose-500', 'bg-teal-500', 'bg-lime-500', 'bg-orange-500', 'bg-violet-500'];
 
-    private static ?array $custom = null;
-
     /** @return array<string, array{label: string, level: ?int}> */
     private static function custom(): array
     {
-        if (self::$custom === null || app()->runningUnitTests()) {
+        return PerRequest::remember('grade_components', function () {
             try {
-                self::$custom = GradeComponent::orderBy('sort_order')->orderBy('id')->get()
+                return GradeComponent::orderBy('sort_order')->orderBy('id')->get()
                     ->mapWithKeys(fn ($c) => [$c->key => ['label' => $c->label, 'level' => $c->grade_level_id]])->all();
             } catch (\Throwable) {
-                self::$custom = [];
+                return [];
             }
-        }
-
-        return self::$custom;
+        });
     }
 
     /** key => label for a grade level (school-wide + that level's own). */
@@ -104,7 +100,7 @@ class GradeComponents
 
     public static function flush(): void
     {
-        self::$custom = null;
+        PerRequest::forget('grade_components');
     }
 
     /**

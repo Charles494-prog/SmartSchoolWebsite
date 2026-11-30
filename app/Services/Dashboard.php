@@ -13,8 +13,10 @@ use App\Models\Payment;
 use App\Models\Room;
 use App\Models\ScheduleSlot;
 use App\Models\SchoolYear;
+use App\Models\Score;
 use App\Models\Section;
 use App\Models\Setting;
+use App\Models\Student;
 use App\Models\StudentAccount;
 use App\Models\Subject;
 use App\Models\Submission;
@@ -160,10 +162,22 @@ class Dashboard
             return [];
         }
         $out = [];
-        foreach (ClassSubject::with('subject', 'section.gradeLevel')->whereIn('id', $latest->keys())->get() as $cs) {
+        // Load every class's latest-period assessments, their scores and the rosters in a few queries, not three per class.
+        $classes = ClassSubject::with(['subject', 'section.gradeLevel', 'assessments' => fn ($q) => $q->where(function ($q) use ($latest) {
+            foreach ($latest as $csId => $t) {
+                $q->orWhere(fn ($q) => $q->where('class_subject_id', $csId)->where('term', $t));
+            }
+        })])->whereIn('id', $latest->keys())->get();
+        $scores = Score::whereIn('assessment_id', $classes->flatMap->assessments->pluck('id'))->get()->groupBy('assessment_id');
+        $roster = Student::query()->join('enrollments', 'enrollments.student_id', '=', 'students.id')
+            ->whereIn('enrollments.section_id', $classes->pluck('section_id')->unique())->where('enrollments.status', 'enrolled')
+            ->orderByRaw("CASE WHEN students.sex = 'Male' THEN 0 ELSE 1 END")->orderBy('students.last_name')->orderBy('students.first_name')
+            ->select('students.*', 'enrollments.section_id as roster_section_id')->get()->groupBy('roster_section_id');
+        foreach ($classes as $cs) {
             $t = (int) $latest[$cs->id];
             $passing = GradeScale::passing($cs->section->grade_level_id); // level's own passing score, else the default
-            foreach (Grading::sheet($cs, $t) as $row) {
+            $mine = $cs->assessments->flatMap(fn ($a) => $scores[$a->id] ?? [])->groupBy('student_id');
+            foreach (Grading::sheet($cs, $t, $roster[$cs->section_id] ?? collect(), $mine) as $row) {
                 if ($row['quarterly'] !== null && $row['quarterly'] < $passing) {
                     $out[] = ['student' => $row['student'], 'subject' => $cs->subject->name, 'section' => $cs->section->label(),
                         'level' => $cs->section->gradeLevel?->name ?? '', 'term' => $t, 'grade' => $row['quarterly']];

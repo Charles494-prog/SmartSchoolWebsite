@@ -15,8 +15,10 @@ use App\Support\AuditPresenter;
 use App\Support\GradeComponents;
 use App\Support\GradeScale;
 use App\Support\IdPattern;
+use App\Support\PerRequest;
 use App\Support\School;
 use App\Support\SchoolMail;
+use App\Support\Transmutation;
 use App\Support\TwoStep;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
@@ -76,6 +78,7 @@ class AdminController extends Controller
             Setting::put('locked_features', json_encode($locked));
         }
         GradeScale::saveFrom($request);
+        Transmutation::saveFrom($request);
         if ($request->boolean('weights_apply')) {
             GradeComponents::saveFrom($request);
         }
@@ -90,6 +93,7 @@ class AdminController extends Controller
                 return back()->withInput()->with('error', 'Some classes already have scores in '.School::term($n + 1, School::periods()).' or later. Remove those first, or keep the current grading periods.');
             }
             GradeLevel::query()->update(['terms' => $n]);
+            PerRequest::forget('school.periods'); // bulk update fires no model events
         }
         if (isset($data['deployment_mode']) && $data['deployment_mode'] !== School::mode()) {
             Setting::put('deployment_mode', $data['deployment_mode']);
@@ -178,7 +182,7 @@ class AdminController extends Controller
 
     public function backups()
     {
-        return view('admin.backups', ['backups' => Backup::with('starter')->latest('id')->paginate(30), 'keep' => (int) (Setting::get('backup_keep_days') ?: 14)]);
+        return view('admin.backups', ['backups' => Backup::with('starter')->latest('id')->paginate(30), 'keep' => (int) (Setting::get('backup_keep_days') ?: 365)]);
     }
 
     public function runBackup()

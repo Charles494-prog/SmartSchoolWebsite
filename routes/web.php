@@ -152,6 +152,8 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::post('/scholarships/{application}/decide', [ScholarshipController::class, 'decide'])->name('scholarships.decide');
         Route::post('/room-bookings/{booking}/decide', [RoomBookingController::class, 'decide'])->name('rooms.bookings.decide');
     });
+    // Who may assign teachers follows the teacher_assign_by policy, checked in the controller (Hierarchy::canAssignTeacher).
+    Route::put('/classes/{class}', [SectionController::class, 'updateClass'])->middleware(['role:admin,registrar,principal,dean,head,teacher', 'throttle:60,1'])->name('classes.update');
     Route::middleware('role:admin,registrar,principal,dean,head,teacher,cashier,librarian,nurse,guidance,hr,bookstore')->group(function () {
         Route::get('/room-bookings', [RoomBookingController::class, 'index'])->name('rooms.bookings');
         Route::post('/room-bookings', [RoomBookingController::class, 'store'])->middleware('throttle:30,1')->name('rooms.bookings.store');
@@ -225,7 +227,6 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::post('/sections/{section}/students', [SectionController::class, 'assignStudents'])->name('sections.students.assign');
         Route::delete('/sections/{section}/students/{enrollment}', [SectionController::class, 'removeStudent'])->name('sections.students.remove');
         Route::post('/sections/{section}/classes', [SectionController::class, 'addClass'])->name('classes.store');
-        Route::put('/classes/{class}', [SectionController::class, 'updateClass'])->name('classes.update');
         Route::delete('/classes/{class}', [SectionController::class, 'removeClass'])->name('classes.destroy');
         Route::post('/classes/{class}/slots', [SectionController::class, 'addSlot'])->name('slots.store');
         Route::post('/classes/{class}/place', [SectionController::class, 'placeSlot'])->name('slots.place');
