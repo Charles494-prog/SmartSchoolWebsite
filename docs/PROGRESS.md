@@ -18,7 +18,7 @@ Updated after each phase. Percentages are rough effort estimates.
 | 9 | Dashboards, student home, announcements | Done (role dashboards with SVG charts, student/parent home, announcement expiry + scheduling + notify-on-publish, lightbox) | 100% |
 | 10 | Backups, reliability, mobile API + Expo app | Done (encrypted backups + retention, health heartbeats, /api/v1 Sanctum, Expo skeleton not yet run) | 90% |
 | 11 | Official forms (DepEd SF, CHED), custom templates | Waiting for templates in `docs/reference-forms/` | 0% |
-| 12 | Optional modules | School property + Alumni built; rest waits for Section 20 list | 30% |
+| 12 | Optional modules | School property, Alumni, teacher substitution, parent-teacher conferences, discipline records built | 60% |
 | 13 | Smart indexing, size tiers | Done (db_health snapshots, tiers, reversible archiving) | 100% |
 | 14 | Final security hardening | | 0% |
 
@@ -60,3 +60,9 @@ Updated after each phase. Percentages are rough effort estimates.
 - [x] Quiz attempt rules: highest / last / first / average, wait time between attempts
 - [x] Certificates of completion (PDF with QR), public verify page shows first name + last initial only, teacher can revoke (`certificates`)
 - [x] Export card as JSON (no student data) saved to "My exports"; import goes to the department head / principal / dean for approval before it is applied (`card_packages`, `card_imports`)
+
+## Phase 12 checklist (student support)
+- [x] Teacher substitution: mark absent → free teachers per class meeting (same subject / department first) → assign, substitute notified, substitute can take that class's attendance that day
+- [x] Parent-teacher conferences: teachers open back-to-back times, parents book/cancel for a child the teacher teaches (atomic claim), reminders 24 h before (hourly scheduler), 12-hour times
+- [x] Discipline records: incidents + sanctions, guidance/admin/adviser only, narrative encrypted and kept out of the audit log, every view logged; parents/students see only resolved summaries
+- [x] Module toggles `substitution`, `conferences`, `discipline`, readable through `School::allows()`

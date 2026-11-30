@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AllocationController;
+use App\Http\Controllers\ConferenceController;
 use App\Models\SectionAllocation;
 use App\Support\AdminAlerts;
 use App\Support\Heartbeat;
@@ -35,3 +36,6 @@ Schedule::command('eschool:trash-purge')->dailyAt('02:30')->withoutOverlapping()
 
 // Early-warning digest for advisers and guidance (weekly on Mondays, or daily per Settings).
 Schedule::command('eschool:early-warning')->dailyAt('06:00')->withoutOverlapping();
+
+// Parent-teacher conferences: remind both sides about bookings in the next 24 hours.
+Schedule::call(fn () => ConferenceController::sendReminders())->hourly()->name('conference-reminders')->withoutOverlapping();

@@ -10,6 +10,8 @@ use App\Models\GeneratedForm;
 use App\Models\GradeSubmission;
 use App\Models\PaymentProof;
 use App\Models\ScholarshipApplication;
+use App\Models\SchoolYear;
+use App\Models\Section;
 use App\Models\ServiceRequest;
 use App\Models\Setting;
 use App\Models\ShopOrder;
@@ -92,6 +94,8 @@ class Nav
                     ...(School::module('document_requests') ? [$item('Request documents', 'portal.services', 'file', 'TOR, certificates and other documents', 'sky', 'portal.services*')] : []),
                     $item('Print ID card', 'portal.id', 'qr', 'Your QR ID card for the gate and class', 'emerald'),
                     $item('Scholarships', 'portal.scholarships', 'award', 'Apply for a scholarship and see the result', 'amber', 'portal.scholarships*'),
+                    ...($r === Role::PARENT && School::allows('conferences') ? [$item('Teacher conferences', 'portal.conferences', 'calendar', 'Book a meeting with a teacher', 'sky', 'portal.conferences*')] : []),
+                    ...(School::allows('discipline') ? [$item('Conduct', 'portal.discipline', 'shield', 'Resolved conduct notes from the school', 'slate')] : []),
                 ],
                 'Bookstore' => School::module('bookstore') ? [$item('Bookstore', 'portal.shop', 'tag', 'Order books, uniforms and school merch', 'amber')] : [],
                 'School news' => [
@@ -202,6 +206,21 @@ class Nav
                 $item('Advisory monitor', 'attendance.advisory', 'users', 'Absences and lates of an advisory class across subjects', 'emerald'),
                 $item('Attendance report', 'attendance.report', 'chart', 'Monthly summary per section', 'emerald'),
             ];
+        }
+
+        // Phase 12 modules
+        if ($is(Role::ADMIN, Role::PRINCIPAL, Role::DEAN, Role::HEAD) && School::allows('substitution')) {
+            $g['Attendance'][] = $item('Substitutes', 'substitutions.index', 'repeat', 'Mark a teacher absent and assign a free substitute', 'sky', 'substitutions.*');
+        }
+        if ($is(Role::TEACHER) && School::allows('substitution')) {
+            $g['Attendance'][] = $item('My substitute classes', 'substitutions.mine', 'repeat', 'Classes you cover for an absent teacher', 'sky');
+        }
+        if ($is(Role::TEACHER) && School::allows('conferences')) {
+            $g['Student support'][] = $item('Parent conferences', 'conferences.index', 'calendar', 'Open times parents can book', 'sky', 'conferences.*');
+        }
+        if ($is(Role::ADMIN, Role::GUIDANCE, Role::TEACHER) && School::allows('discipline')
+            && ($r !== Role::TEACHER || Section::where('adviser_id', $u->id)->where('school_year_id', SchoolYear::current()?->id)->exists())) {
+            $g['Student support'][] = $item('Discipline', 'discipline.index', 'shield', 'Incidents and sanctions (confidential)', 'rose', 'discipline.*');
         }
 
         if ($is(Role::ADMIN) && School::module('gate')) {

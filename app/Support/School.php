@@ -71,13 +71,16 @@ class School
         'custom_templates' => ['Custom document templates', 'Staff make their own forms from Word or Excel'],
         'assets' => ['School property', 'Equipment and furniture inventory with custodians'],
         'alumni' => ['Alumni', 'Graduates who agreed to stay in touch'],
+        'substitution' => ['Teacher substitution', 'Mark a teacher absent and assign free substitutes'],
+        'conferences' => ['Parent-teacher conferences', 'Teachers open times, parents book them'],
+        'discipline' => ['Discipline records', 'Incidents and sanctions, restricted and access-logged'],
     ];
 
     /** Recommended modules per school type; public schools usually skip finance and the bookstore. */
     public const MODULE_DEFAULTS = [
-        'private' => ['finance', 'online_payments', 'bookstore', 'payroll', 'clinic', 'library', 'guidance', 'gate', 'document_requests', 'official_forms'],
-        'public' => ['clinic', 'library', 'guidance', 'gate', 'document_requests', 'official_forms'],
-        'tertiary' => ['finance', 'online_payments', 'bookstore', 'payroll', 'clinic', 'library', 'guidance', 'gate', 'document_requests', 'custom_templates'],
+        'private' => ['finance', 'online_payments', 'bookstore', 'payroll', 'clinic', 'library', 'guidance', 'gate', 'document_requests', 'official_forms', 'substitution', 'conferences', 'discipline'],
+        'public' => ['clinic', 'library', 'guidance', 'gate', 'document_requests', 'official_forms', 'substitution', 'conferences', 'discipline'],
+        'tertiary' => ['finance', 'online_payments', 'bookstore', 'payroll', 'clinic', 'library', 'guidance', 'gate', 'document_requests', 'custom_templates', 'substitution', 'conferences', 'discipline'],
     ];
 
     /**
@@ -230,6 +233,9 @@ class School
     /** Is a network-dependent feature available in the current mode? Unknown features are off. */
     public static function allows(string $feature): bool
     {
+        if (isset(self::MODULES[$feature])) {
+            return self::module($feature); // optional modules answer through the same door
+        }
         $need = self::NEEDS[$feature] ?? null;
 
         return $need !== null && in_array($need, self::PROVIDES[self::mode()], true);
