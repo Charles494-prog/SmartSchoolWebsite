@@ -48,6 +48,7 @@ use App\Http\Controllers\ScholarshipController;
 use App\Http\Controllers\SchoolSetupController;
 use App\Http\Controllers\SectionController;
 use App\Http\Controllers\ServiceController;
+use App\Http\Controllers\SetupPresetController;
 use App\Http\Controllers\SetupWizardController;
 use App\Http\Controllers\ShopController;
 use App\Http\Controllers\SignModeController;
@@ -499,6 +500,10 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::post('/payment-methods', [OnlinePaymentController::class, 'saveChannel'])->name('channels.store');
         Route::post('/payment-methods/{channel}', [OnlinePaymentController::class, 'saveChannel'])->name('channels.update');
         Route::delete('/payment-methods/{channel}', [OnlinePaymentController::class, 'deleteChannel'])->name('channels.destroy');
+        Route::get('/setup-preset/export', [SetupPresetController::class, 'export'])->middleware('throttle:20,1')->name('setup.preset.export');
+        Route::post('/setup-preset/preview', [SetupPresetController::class, 'preview'])->middleware('throttle:10,1')->name('setup.preset.preview');
+        Route::post('/setup-preset/apply', [SetupPresetController::class, 'apply'])->middleware('throttle:10,1')->name('setup.preset.apply');
+        Route::post('/setup-preset/cancel', [SetupPresetController::class, 'cancel'])->name('setup.preset.cancel');
         Route::get('/setup-wizard/{step?}', [SetupWizardController::class, 'show'])->name('setup.wizard');
         Route::post('/setup-wizard/finish', [SetupWizardController::class, 'finish'])->name('setup.finish');
         Route::post('/setup-wizard/staff/{user}/reset', [SetupWizardController::class, 'resetPassword'])->name('setup.reset');

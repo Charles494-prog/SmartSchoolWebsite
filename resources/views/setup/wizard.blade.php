@@ -1,9 +1,18 @@
 @php
     $steps = \App\Http\Controllers\SetupWizardController::steps();
     [$title, $question] = $steps[$step];
-    $counted = array_slice(array_keys($steps), 1, -1);
+    $counted = $parts;
+    $N = count($parts);
     $pos = array_search($step, $counted, true);
-    $pct = $step === 'done' ? 100 : ($pos === false ? 0 : round($pos / count($counted) * 100));
+    $pct = $step === 'done' ? 100 : ($pos === false ? 0 : round($pos / max($N, 1) * 100));
+    $minutes = $N * \App\Http\Controllers\SetupWizardController::MINUTES_PER_PART;
+    $chapterOf = collect($chapters)->flatMap(fn ($keys, $name) => array_fill_keys($keys, $name))->all();
+    $doneCount = count(array_intersect($doneSteps, $parts));
+    $grow = [1 => 'grow', 2 => 'grow-2', 3 => 'grow-3', 4 => 'grow-4', 5 => 'grow-5', 6 => 'grow-6', 7 => 'grow-7', 8 => 'grow-8'];
+    $friendly = [
+        'welcome' => 'Set up your school, one part at a time',
+        'done' => 'Your school is set up',
+    ];
     $S = fn ($k) => \App\Models\Setting::get($k);
     $skip = $next ? route('setup.wizard', $next) : route('dashboard');
     $help = [
@@ -29,20 +38,44 @@
     ];
 @endphp
 <x-layouts.app title="Set up your school">
-    <div class="{{ $step === 'welcome' ? 'anim-fade-in' : '' }} fixed inset-0 z-50 flex items-end justify-center bg-slate-900/40 p-0 backdrop-blur-xl sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby="wizard-q"
-         x-data="{ pct: Number(sessionStorage.getItem('wizardPct') ?? {{ $step === 'welcome' ? 0 : $pct }}), leaving: false }"
-         x-init="requestAnimationFrame(() => requestAnimationFrame(() => pct = {{ $pct }})); sessionStorage.setItem('wizardPct', {{ $pct }})"
+    <div class="{{ $step === 'welcome' ? 'anim-fade-in' : '' }} fixed inset-0 z-50 flex items-end justify-center bg-slate-900/50 p-0 sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-labelledby="wizard-q"
+         x-data="{ leaving: false }"
          x-on:click="if ($event.target.closest('a[href]:not([target])')) leaving = true"
          x-on:submit="leaving = true">
-        <div class="{{ $step === 'welcome' ? 'anim-window' : '' }} flex max-h-[100dvh] w-full max-w-2xl flex-col overflow-hidden bg-white/95 shadow-2xl ring-1 ring-slate-900/10 backdrop-blur-2xl transition duration-300 sm:max-h-[90vh] sm:rounded-3xl dark:bg-slate-900/90 dark:ring-white/10"
+        <div class="{{ $step === 'welcome' ? 'anim-window' : '' }} flex max-h-[100dvh] w-full max-w-2xl flex-col overflow-hidden bg-white shadow-2xl ring-1 ring-slate-900/10 transition duration-300 sm:max-h-[90vh] sm:rounded-2xl dark:bg-slate-900 dark:ring-white/10"
              :class="leaving && 'opacity-60 scale-[.99]'">
             {{-- Top bar --}}
             <div class="flex items-center gap-3 border-b border-slate-100 px-5 py-3 dark:border-white/10">
-                <span class="text-sm font-semibold text-slate-900 dark:text-white">School setup</span>
-                @if($pos !== false)<span class="text-xs text-slate-500">Step {{ $pos + 1 }} of {{ count($counted) }} · {{ $title }}</span>@endif
-                <a href="{{ route('dashboard') }}" class="ml-auto flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Close setup (you can come back from Home)"><x-icon name="x" /></a>
+                <div class="min-w-0">
+                    <p class="text-sm font-semibold text-slate-900 dark:text-white">School setup</p>
+                    @if($pos !== false)
+                        <p class="truncate text-xs text-slate-600 dark:text-slate-400" data-testid="wizard-part">Part {{ $pos + 1 }} of {{ $N }} <span aria-hidden="true">·</span> {{ $chapterOf[$step] ?? '' }}</p>
+                    @elseif($step === 'welcome')
+                        <p class="text-xs text-slate-600 dark:text-slate-400">{{ $N }} parts · about {{ $minutes }} minutes</p>
+                    @else
+                        <p class="text-xs text-slate-600 dark:text-slate-400">All {{ $N }} parts reviewed</p>
+                    @endif
+                </div>
+                <a href="{{ route('dashboard') }}" class="ml-auto flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:hover:bg-white/10" aria-label="Close setup. Your progress is saved and you can come back from Home."><x-icon name="x" /></a>
             </div>
-            <div class="h-1 bg-slate-100 dark:bg-white/10" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ $pct }}"><div class="h-1 rounded-r-full bg-brand-600 transition-[width] duration-700" :style="'width: ' + pct + '%'" style="width: {{ $pct }}%"></div></div>
+            {{-- Progress: one segment per part, grouped into chapters --}}
+            <div class="border-b border-slate-100 px-5 pt-3 pb-2.5 dark:border-white/10" role="progressbar" aria-valuemin="0" aria-valuemax="{{ $N }}" aria-valuenow="{{ $step === 'done' ? $N : ($pos === false ? $doneCount : $pos + 1) }}" aria-label="Setup progress" aria-valuetext="{{ $pos === false ? $doneCount.' of '.$N.' parts done' : 'Part '.($pos + 1).' of '.$N }}">
+                <div class="flex gap-2">
+                    @foreach($chapters as $chapter => $keys)
+                        <div class="min-w-0 basis-0 {{ $grow[min(count($keys), 8)] }}">
+                            <div class="flex gap-0.5">
+                                @foreach($keys as $k)
+                                    @php $isDone = in_array($k, $doneSteps, true) || $step === 'done'; @endphp
+                                    <a href="{{ route('setup.wizard', $k) }}" class="group flex h-4 flex-1 items-center" title="{{ $steps[$k][0] }}{{ $isDone ? ' (done)' : '' }}" aria-label="Part {{ array_search($k, $parts, true) + 1 }}: {{ $steps[$k][0] }}{{ $isDone ? ', done' : '' }}">
+                                        <span class="block h-1.5 w-full rounded-full transition-colors {{ $k === $step ? 'bg-brand-700 ring-2 ring-brand-200 dark:ring-brand-100' : ($isDone ? 'bg-brand-500' : 'bg-slate-200 group-hover:bg-slate-300 dark:bg-white/15') }}"></span>
+                                    </a>
+                                @endforeach
+                            </div>
+                            <p class="mt-1 hidden truncate text-[11px] sm:block {{ ($chapterOf[$step] ?? null) === $chapter ? 'font-semibold text-slate-900 dark:text-white' : 'text-slate-500 dark:text-slate-400' }}">{{ $chapter }}</p>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
 
             <div class="anim-stagger flex-1 overflow-y-auto px-5 py-6 sm:px-8">
                 {{-- Assistant bubble --}}
@@ -50,7 +83,7 @@
                     <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white"><x-icon name="cap" class="h-5 w-5" /></span>
                     <div class="min-w-0">
                         @if(session('wizard_ok'))<p class="mb-2 inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700"><x-icon name="check" class="h-3.5 w-3.5" /> {{ session('wizard_ok') }}</p>@endif
-                        <h1 id="wizard-q" class="text-xl font-semibold text-slate-900 sm:text-2xl">{{ $question }}</h1>
+                        <h1 id="wizard-q" class="text-xl font-semibold text-balance text-slate-900 sm:text-2xl">{{ $friendly[$step] ?? $question }}</h1>
                         @isset($help[$step])<p class="mt-1.5 text-[15px] leading-relaxed text-slate-600">{{ $help[$step] }}</p>@endisset
                     </div>
                 </div>
@@ -66,7 +99,7 @@
                     </div>
                 @endif
 
-                @if($errors->any())<div class="mt-6 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{{ $errors->first() }}</div>@endif
+                @if($errors->any() && ! $errors->has('preset'))<div class="mt-6 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{{ $errors->first() }}</div>@endif
 
                 <form id="wizard-form" enctype="multipart/form-data" method="post" action="{{ in_array($step, ['welcome', 'students', 'review', 'done']) ? '#' : route('setup.save', $step) }}" class="mt-6 space-y-5"
                       @if(isset(\App\Services\SetupSections::SECTIONS[$step]))
@@ -81,12 +114,27 @@
                     @csrf
                     @switch($step)
                         @case('welcome')
-                            <p class="text-[15px] leading-relaxed text-slate-700">Hi {{ explode(' ', auth()->user()->name)[0] }}! I'll walk you through setting up {{ $S('school_name') }} in a few short steps. It takes about 10 minutes, and you can <b>skip any step</b> and come back later.</p>
-                            <ol class="grid gap-2 sm:grid-cols-2">
-                                @foreach($counted as $i => $k)
-                                    <li class="flex items-center gap-3 rounded-xl border border-slate-200 px-3 py-2.5 text-sm"><span class="flex h-6 w-6 items-center justify-center rounded-full bg-slate-100 text-xs font-semibold text-slate-600">{{ $i + 1 }}</span>{{ $steps[$k][0] }}</li>
+                            <p class="max-w-prose text-[15px] leading-relaxed text-slate-700 dark:text-slate-300">Hi {{ explode(' ', auth()->user()->name)[0] }}. This is a one-time setup with <b data-testid="wizard-part-count">{{ $N }} parts</b>. When you finish, the whole school is ready to use: classes, grading, staff sign-ins, fees and admission.</p>
+                            <ul class="grid gap-3 text-sm text-slate-700 sm:grid-cols-3 dark:text-slate-300">
+                                <li class="flex gap-2.5"><x-icon name="clock" class="mt-0.5 h-5 w-5 shrink-0 text-brand-700 dark:text-brand-500" /><span><b class="block text-slate-900 dark:text-white">About {{ $minutes }} minutes</b>Most parts take a minute or two.</span></li>
+                                <li class="flex gap-2.5"><x-icon name="check-circle" class="mt-0.5 h-5 w-5 shrink-0 text-brand-700 dark:text-brand-500" /><span><b class="block text-slate-900 dark:text-white">Saved as you go</b>Each part saves when you continue. Leave any time and pick up here.</span></li>
+                                <li class="flex gap-2.5"><x-icon name="settings" class="mt-0.5 h-5 w-5 shrink-0 text-brand-700 dark:text-brand-500" /><span><b class="block text-slate-900 dark:text-white">Nothing is final</b>You can change all of it later in Settings. Skip what you don't know yet.</span></li>
+                            </ul>
+                            <div class="space-y-4 border-t border-slate-100 pt-5 dark:border-white/10">
+                                @foreach($chapters as $chapter => $keys)
+                                    <div>
+                                        <h2 class="text-sm font-semibold text-slate-900 dark:text-white">{{ $chapter }}</h2>
+                                        <ol class="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-600 dark:text-slate-400">
+                                            @foreach($keys as $k)
+                                                <li class="flex items-center gap-1.5">
+                                                    @if(in_array($k, $doneSteps, true))<x-icon name="check" class="h-4 w-4 text-brand-700 dark:text-brand-500" /><span class="sr-only">Done:</span>@else<span class="w-4 text-center text-xs tabular-nums text-slate-400">{{ array_search($k, $parts, true) + 1 }}</span>@endif
+                                                    {{ $steps[$k][0] }}
+                                                </li>
+                                            @endforeach
+                                        </ol>
+                                    </div>
                                 @endforeach
-                            </ol>
+                            </div>
                             @break
 
                         @case('school')
@@ -505,10 +553,68 @@
                             @break
 
                         @case('done')
-                            <p class="text-[15px] leading-relaxed text-slate-700">Your school is ready. Everything you set here can be changed later in <b>School settings</b> and the pages in the sidebar.</p>
+                            @php
+                                $skipped = array_values(array_diff($parts, $doneSteps));
+                                $summary = array_filter([
+                                    'School year' => $year?->name,
+                                    'Grade levels' => $levels->count() ?: null,
+                                    'Rooms' => $rooms->count() ?: null,
+                                    'Staff sign-ins' => $staff->count() ?: null,
+                                    'Sections' => $sections->count() ?: null,
+                                    'School type' => $S('school_type') === 'public' ? 'Public, no tuition' : 'Private',
+                                ]);
+                            @endphp
+                            <p class="max-w-prose text-[15px] leading-relaxed text-slate-700 dark:text-slate-300">Nice work. {{ $S('school_name') }} is ready for staff to sign in. Here is what you set up.</p>
+                            <dl class="grid grid-cols-2 gap-x-6 gap-y-3 border-y border-slate-100 py-4 text-sm sm:grid-cols-3 dark:border-white/10" data-testid="wizard-summary">
+                                @foreach($summary as $label => $value)
+                                    <div><dt class="text-slate-500 dark:text-slate-400">{{ $label }}</dt><dd class="font-semibold tabular-nums text-slate-900 dark:text-white">{{ $value }}</dd></div>
+                                @endforeach
+                            </dl>
+                            @if($skipped)
+                                <div>
+                                    <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Parts you skipped</h2>
+                                    <p class="mt-0.5 text-sm text-slate-600 dark:text-slate-400">No problem. Open any of them when you're ready.</p>
+                                    <ul class="mt-2 flex flex-wrap gap-2">
+                                        @foreach($skipped as $k)<li><a href="{{ route('setup.wizard', $k) }}" class="btn btn-sm min-h-11">{{ $steps[$k][0] }}</a></li>@endforeach
+                                    </ul>
+                                </div>
+                            @endif
+                            <div>
+                                <h2 class="text-sm font-semibold text-slate-900 dark:text-white">What to do next</h2>
+                                <ol class="mt-2 divide-y divide-slate-100 rounded-lg border border-slate-200 text-sm dark:divide-white/10 dark:border-white/10">
+                                    <li><a href="{{ route('sections.index') }}" class="flex min-h-11 items-center justify-between gap-3 px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-white/5"><span>Assign subject teachers to each section</span><x-icon name="chevron" class="h-4 w-4 shrink-0 text-slate-400" /></a></li>
+                                    <li><a href="{{ route('students.index') }}" class="flex min-h-11 items-center justify-between gap-3 px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-white/5"><span>Add or import your students</span><x-icon name="chevron" class="h-4 w-4 shrink-0 text-slate-400" /></a></li>
+                                    <li><a href="{{ route('settings.edit') }}" class="flex min-h-11 items-center justify-between gap-3 px-4 py-2.5 hover:bg-slate-50 dark:hover:bg-white/5"><span>Fine-tune anything in Settings</span><x-icon name="chevron" class="h-4 w-4 shrink-0 text-slate-400" /></a></li>
+                                </ol>
+                            </div>
                             @break
                     @endswitch
                 </form>
+
+                @if(in_array($step, ['welcome', 'done']))
+                    {{-- Presets: save this setup to a file, or load one --}}
+                    <div class="mt-6 rounded-lg border border-slate-200 p-4 dark:border-white/10" x-data="{ file: '', busy: false }">
+                        <h2 class="text-sm font-semibold text-slate-900 dark:text-white">{{ $step === 'welcome' ? 'Have a preset file?' : 'Keep a copy of this setup' }}</h2>
+                        <p class="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
+                            {{ $step === 'welcome' ? 'Load a setup saved from another E-Skwela, like a sister campus. You will see every change before anything is saved.' : 'Save your setup as a file to reuse at another campus or to keep as a backup of your choices. It never includes passwords or anyone\'s personal records.' }}
+                        </p>
+                        @error('preset')<p class="mt-2 rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-800 dark:bg-rose-500/10 dark:text-rose-200" role="alert">{{ $message }}</p>@enderror
+                        <div class="mt-3 flex flex-wrap items-center gap-2">
+                            @if($step === 'welcome')
+                                <form method="post" action="{{ route('setup.preset.preview') }}" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2" x-on:submit="busy = true">
+                                    @csrf
+                                    <label class="btn cursor-pointer"><x-icon name="file" class="h-4 w-4" /> <span x-text="file || 'Choose preset file'">Choose preset file</span>
+                                        <input type="file" name="preset" accept="application/json,.json" class="sr-only" required x-on:change="file = $event.target.files[0]?.name ?? ''">
+                                    </label>
+                                    <button class="btn" x-show="file" x-cloak x-bind:disabled="busy"><span x-text="busy ? 'Checking…' : 'Preview changes'">Preview changes</span></button>
+                                </form>
+                            @endif
+                            @if($doneCount > 0 || $step === 'done')
+                                <a href="{{ route('setup.preset.export') }}" class="btn"><x-icon name="download" class="h-4 w-4" /> Save my setup as a preset file</a>
+                            @endif
+                        </div>
+                    </div>
+                @endif
             </div>
 
             @if($step === 'staff')
@@ -519,10 +625,18 @@
                 @if($prev && $step !== 'done')<a href="{{ route('setup.wizard', $prev) }}" class="btn">Back</a>@endif
                 <div class="ml-auto flex gap-2">
                     @if($step === 'done')
-                        <form method="post" action="{{ route('setup.finish') }}">@csrf<button class="btn btn-primary">Go to my dashboard</button></form>
+                        <form method="post" action="{{ route('setup.finish') }}">@csrf<button class="btn btn-primary">Finish and go to Home</button></form>
                     @elseif(in_array($step, ['welcome', 'students', 'review']))
-                        @if($step === 'welcome')<form method="post" action="{{ route('setup.finish') }}">@csrf<button class="btn">I'll set up later</button></form>@endif
-                        <a href="{{ $skip }}" class="btn btn-primary">{{ $step === 'welcome' ? "Let's go" : 'Continue' }}</a>
+                        @if($step === 'welcome')
+                            <form method="post" action="{{ route('setup.finish') }}">@csrf<button class="btn">I'll do this later</button></form>
+                            @if($resume && $doneCount > 0 && $doneCount < $N)
+                                <a href="{{ route('setup.wizard', $resume) }}" class="btn btn-primary">Continue from part {{ array_search($resume, $parts, true) + 1 }}</a>
+                            @else
+                                <a href="{{ $skip }}" class="btn btn-primary">Start part 1</a>
+                            @endif
+                        @else
+                            <a href="{{ $skip }}" class="btn btn-primary">Continue</a>
+                        @endif
                     @elseif($accounts)
                         <a href="{{ $skip }}" class="btn btn-primary">I wrote them down – continue</a>
                     @else
