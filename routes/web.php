@@ -14,6 +14,7 @@ use App\Http\Controllers\DataSettingsController;
 use App\Http\Controllers\DevController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\FirstRunController;
+use App\Http\Controllers\GateController;
 use App\Http\Controllers\GradeApprovalController;
 use App\Http\Controllers\GradebookController;
 use App\Http\Controllers\HealthController;
@@ -215,6 +216,17 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
     Route::middleware('role:admin,registrar,teacher,guard')->group(function () {
         Route::get('/attendance/scan', [AttendanceController::class, 'scan'])->name('attendance.scan');
         Route::post('/attendance/check-in', [AttendanceController::class, 'checkIn'])->middleware('throttle:240,1')->name('attendance.checkin');
+    });
+
+    // Gate visitor passes and logbook (Phase 5)
+    Route::middleware(['role:admin,guard', 'module:gate'])->prefix('gate')->name('gate.')->group(function () {
+        Route::get('/visitors', [GateController::class, 'index'])->name('visitors');
+        Route::post('/passes', [GateController::class, 'store'])->middleware('throttle:30,1')->name('passes.store');
+        Route::get('/passes/{pass}', [GateController::class, 'print'])->name('passes.print');
+        Route::post('/passes/{pass}/reissue', [GateController::class, 'reissue'])->middleware('throttle:30,1')->name('passes.reissue');
+        Route::post('/passes/{pass}/check-out', [GateController::class, 'checkOut'])->middleware('throttle:60,1')->name('passes.checkout');
+        Route::post('/passes/{pass}/revoke', [GateController::class, 'revoke'])->middleware('throttle:60,1')->name('passes.revoke');
+        Route::post('/scan', [GateController::class, 'scan'])->middleware('throttle:120,1')->name('passes.scan');
     });
 
     // Teaching

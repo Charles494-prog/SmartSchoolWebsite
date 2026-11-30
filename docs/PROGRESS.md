@@ -11,7 +11,7 @@ Updated after each phase. Percentages are rough effort estimates.
 | 2 | Names, identifier registry, country packs, setup wizard + Settings, index audit | **In progress** (structured names done) | 20% |
 | 3 | Principal/Dean/Head roles, approval chain, Sign Mode | | 0% |
 | 4 | Timetable on schedule templates, attendance rework | | 0% |
-| 5 | Gate visitor passes + logbook | | 0% |
+| 5 | Gate visitor passes + logbook | Done (one-time hashed QR passes, scanner, logbook, printable pass) | 100% |
 | 6 | Students hub, promotion, assign sections, ID print fix, scholarships | | 0% |
 | 7 | Finance ledger, immutable payments, discount policy | | 0% |
 | 8 | Class cards overhaul | | 0% |

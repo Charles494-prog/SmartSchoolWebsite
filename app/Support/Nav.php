@@ -109,6 +109,7 @@ class Nav
         if ($is(Role::GUARD)) {
             return ['' => [
                 $item('Gate scanner', 'attendance.scan', 'qr', 'Scan students in and out at the gate', 'emerald'),
+                ...(School::module('gate') ? [$item('Visitors', 'gate.visitors', 'users', 'Visitor passes and logbook', 'emerald', 'gate.*')] : []),
             ]];
         }
 
@@ -190,7 +191,7 @@ class Nav
         }
 
         if ($is(Role::ADMIN) && School::module('gate')) {
-            $g['Gate'] = [$item('QR scanner', 'attendance.scan', 'qr', 'Students in and out at the gate', 'emerald')];
+            $g['Gate'] = [$item('QR scanner', 'attendance.scan', 'qr', 'Students in and out at the gate', 'emerald'), $item('Visitors', 'gate.visitors', 'users', 'Visitor passes and logbook', 'emerald', 'gate.*')];
         }
 
         if ($is(Role::CASHIER, Role::ADMIN) && School::module('finance')) {
@@ -266,7 +267,7 @@ class Nav
             Role::ADMIN => ['Home', 'Students', 'Classes & sections', 'Grades', 'Transactions', 'School settings'],
             Role::REGISTRAR => ['Home', 'Applications', 'Students', 'Classes & sections', 'Document requests', 'Grade approvals'],
             Role::TEACHER => ['Home', 'My classes & grades', 'Scan QR in my class', 'Advisory attendance', 'My classes', 'Class cards', 'Messages'],
-            Role::GUARD => ['Gate scanner', 'Messages'],
+            Role::GUARD => ['Gate scanner', 'Visitors', 'Messages'],
             Role::CASHIER => ['Home', 'Transactions', 'Online payments', 'Students'],
             Role::STUDENT, Role::PARENT => ['Home', 'Grades', 'Attendance', 'Class schedule', 'Payments', 'Messages'],
             default => [],

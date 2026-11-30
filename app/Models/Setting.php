@@ -47,6 +47,7 @@ class Setting extends Model
         'honors_with_high' => '95',
         'honors_with' => '90',
         'late_after' => '07:30',
+        'visitor_pass_hours' => '8',
         'notify_absent' => '1',
         'notify_late' => '1',
         'library_fine_per_day' => '5',
