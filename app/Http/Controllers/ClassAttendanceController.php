@@ -7,6 +7,7 @@ use App\Models\AttendanceSession;
 use App\Models\ClassSubject;
 use App\Models\SchoolYear;
 use App\Models\Section;
+use App\Services\AcademicCalendar;
 use App\Services\Attendance;
 use App\Support\Role;
 use Illuminate\Http\Request;
@@ -44,6 +45,9 @@ class ClassAttendanceController extends Controller
         $this->authorizeClass($class);
         $d = $request->validate(['grace_minutes' => 'required|integer|min:0|max:60', 'mode' => 'required|in:manual,qr']);
         abort_if(AttendanceSession::openFor($class), 409, 'A session is already open for this class today.');
+        if ($off = AcademicCalendar::noClassOn(today())) {
+            return back()->withErrors(['mode' => 'No classes today ('.$off->title.'). Attendance sessions cannot be started.']);
+        }
         $s = AttendanceSession::create(['class_subject_id' => $class->id, 'teacher_id' => auth()->id(), 'date' => today(), 'started_at' => now()] + $d);
 
         return $d['mode'] === 'qr'

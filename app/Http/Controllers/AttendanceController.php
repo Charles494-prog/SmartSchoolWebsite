@@ -7,6 +7,7 @@ use App\Models\ClassSubject;
 use App\Models\SchoolYear;
 use App\Models\Section;
 use App\Models\Setting;
+use App\Services\AcademicCalendar;
 use App\Services\Attendance;
 use App\Support\Role;
 use Carbon\Carbon;
@@ -52,6 +53,9 @@ class AttendanceController extends Controller
         $class = $request->filled('class_id') ? ClassSubject::find($request->class_id) : null;
         abort_if($u->role === Role::GUARD && $class, 403, 'The gate scanner only records arrivals and departures.');
         abort_if($u->role === Role::TEACHER && (! $class || $class->teacher_id !== $u->id), 403, 'Teachers scan only for their own classes.');
+        if ($class && ($off = AcademicCalendar::noClassOn(today()))) {
+            return response()->json(['ok' => false, 'status' => null, 'message' => 'No classes today ('.$off->title.').', 'name' => null, 'section' => null]);
+        }
         $r = Attendance::checkIn($request->code, null, $class);
 
         return response()->json([
@@ -84,6 +88,7 @@ class AttendanceController extends Controller
         $days = $hist->toBase()->map(fn ($r) => $r->date->toDateString())->push($date->toDateString())->unique()->sort()->values();
 
         return view('attendance.sheet', [
+            'noClass' => AcademicCalendar::noClassOn($date),
             'history' => $history,
             'days' => $days,
             'stats' => $stats,
@@ -106,6 +111,9 @@ class AttendanceController extends Controller
         ]);
         $section = Section::findOrFail($data['section_id']);
         abort_unless($this->sections()->contains('id', $section->id), 403);
+        if ($off = AcademicCalendar::noClassOn($data['date'])) {
+            return back()->withErrors(['date' => 'No classes on '.Carbon::parse($data['date'])->format('M j, Y').' ('.$off->title.'). Attendance is not taken on that day.']);
+        }
         $ids = $section->students()->pluck('students.id')->all();
         $notified = 0;
         foreach ($data['status'] ?? [] as $sid => $status) {

@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Models\Announcement;
 use App\Models\Event;
 use App\Models\Section;
+use App\Models\Term;
 use App\Models\User;
+use App\Services\AcademicCalendar;
 use App\Services\AnnouncementNotifier;
 use App\Support\NoticeFeed;
 use App\Support\Role;
@@ -150,12 +152,15 @@ class CommunicationController extends Controller
 
     public function calendar(Request $request)
     {
-        $month = Carbon::parse(($request->query('month') ?: now()->format('Y-m')).'-01');
+        $m = (string) $request->query('month', '');
+        $month = Carbon::parse((preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $m) ? $m : now()->format('Y-m')).'-01');
         $start = $month->copy()->startOfMonth()->startOfWeek(Carbon::SUNDAY);
         $end = $month->copy()->endOfMonth()->endOfWeek(Carbon::SATURDAY);
-        $events = Event::where(fn ($q) => $q->whereBetween('starts_on', [$start, $end])->orWhereBetween('ends_on', [$start, $end]))->orderBy('starts_on')->get();
+        $events = AcademicCalendar::between($start, $end);
+        $terms = Term::with('schoolYear')->whereDate('starts_on', '<=', $end)->whereDate('ends_on', '>=', $start)->orderBy('starts_on')->get();
+        $upcoming = Event::whereDate('starts_on', '>=', today())->orderBy('starts_on')->limit(8)->get();
 
-        return view('calendar.index', ['month' => $month, 'start' => $start, 'end' => $end, 'events' => $events]);
+        return view('calendar.index', ['month' => $month, 'start' => $start, 'end' => $end, 'events' => $events, 'terms' => $terms, 'upcoming' => $upcoming]);
     }
 
     // ------------------------------------------------------------ notifications

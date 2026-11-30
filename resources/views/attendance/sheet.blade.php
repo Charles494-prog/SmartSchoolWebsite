@@ -24,7 +24,9 @@
         @if($section)<a href="{{ route('attendance.report', ['section_id' => $section->id]) }}" class="ml-auto text-sm font-medium text-slate-500 hover:text-slate-900">Monthly report</a>@endif
     </div>
 
-    @if(! $section)
+    @if($noClass ?? null)
+        <x-alert type="warning" class="mb-6" title="No classes on {{ $date->format('M j, Y') }}">{{ $noClass->title }} is on the school calendar as a no-class day, so attendance is not taken. Pick another day.</x-alert>
+    @elseif(! $section)
         <div class="card"><x-empty icon="users" title="No classes yet" text="You'll see your sections here once you're assigned as an adviser or subject teacher." /></div>
     @elseif($students->isEmpty())
         <div class="card"><x-empty icon="users" title="No students in {{ $section->label() }} yet" text="The registrar adds students to this section in Classes & sections." /></div>
