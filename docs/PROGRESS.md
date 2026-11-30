@@ -6,9 +6,9 @@ Updated after each phase. Percentages are rough effort estimates.
 |---|---|---|---|
 | 0 | Explore + roadmap | Done | 100% |
 | S | Security assessment (report) | Done | 100% |
-| 15 | Installation website (first version) | Done, gets real screenshots at the end | 60% |
+| 15 | Installation website (separate repo) | Renamed + classroom-warm redesign live; real screenshots at the end | 75% |
 | 1 | Rename, nav by office, logo fix, skeletons, error/connection foundation | Done | 100% |
-| 2 | Names, identifier registry, country packs, setup wizard + Settings, index audit | **In progress** | 0% |
+| 2 | Names, identifier registry, country packs, setup wizard + Settings, index audit | **In progress** (structured names done) | 20% |
 | 3 | Principal/Dean/Head roles, approval chain, Sign Mode | | 0% |
 | 4 | Timetable on schedule templates, attendance rework | | 0% |
 | 5 | Gate visitor passes + logbook | | 0% |

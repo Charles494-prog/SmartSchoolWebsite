@@ -21,7 +21,7 @@ Status: **plan only, waiting for approval.** No code changes have been made for 
 
 1. **Size.** The brief is roughly 12-18 months of work for one developer. I will deliver it in the phases below and stop after each, per CLAUDE.md.
 2. **Mobile app: React Native (Expo), not Rust.** Reasons: the app is forms/lists/QR/notifications over a REST API, which is exactly RN's strength; Expo gives iOS+Android+OTA updates from one codebase; your installed skills (expo-*, react-native-*, eas-*) cover it; Rust would only make sense for a native crypto/sync core, which this does not need. Rust stays an option later for the offline sync engine if profiling demands it.
-3. **Installation website** will be a separate static folder (`site/`), plain HTML + Tailwind build, no framework.
+3. **Installation website** lives in its own repo (`SmartSchoolInstallationWeb`, deployed on Vercel). It was renamed to E-School | E-Skwela and redesigned in the "classroom warm" style on 2026-11-30.
 4. **Official forms need the real templates** in `docs/reference-forms/` before Phase 11 (list in section 5).
 5. **Security assessment** (the OWASP request) is report-only, no fixes, and runs as its own deliverable `docs/SECURITY-ASSESSMENT.md` against the local dev env with demo accounts. I recommend running it **before Phase 1** so findings feed every phase.
 6. **Sync (13)** waits for your confirmation of `docs/SYNC.md`.
@@ -80,7 +80,7 @@ Every phase: migrations on fresh DB + copy of current data, `php artisan test`, 
 - The DepEd Orders that go with them (DO 8 s.2015 grading, and the current order on school forms) so I can verify header/logo rules.
 - Optional: E-Class Record template.
 
-**CHED / tertiary** (no single national template for TOR exists; these are the reports colleges actually file, please get your school's or regional office's current copies):
+**CHED / tertiary:** there are no universal CHED forms, so colleges use the **custom document templates** feature (12.1) with starter presets: Transcript of Records, Certificate of Registration, Certificate of Grades, Good Moral, Honorable Dismissal. Useful reference files, if your school has them (no single national template for TOR exists; these are the reports colleges actually file, please get your school's or regional office's current copies):
 - Enrollment List (per term, submitted to the CHED regional office)
 - Promotional Report / Report of Grades (per term)
 - Application for Special Order (SO) + List of Candidates for Graduation / Graduates (private HEIs)
