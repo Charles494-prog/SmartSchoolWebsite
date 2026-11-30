@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Console\Commands\BackupDatabase;
+use App\Models\Backup;
 use App\Models\ClassSubject;
 use App\Models\Room;
 use App\Models\Section;
@@ -90,10 +92,15 @@ class BulkPayrollEmptyTest extends TestCase
         $this->post('/backups')->assertSessionHas('ok', fn ($m) => str_starts_with($m, 'Backup saved: backup-'));
         @unlink($db);
         $file = collect(Storage::disk('local')->files('backups'))->first();
-        $this->assertMatchesRegularExpression('/backup-\d{8}-\d{6}\.sqlite\.gz$/', $file);
-        $this->assertStringStartsWith('SQLite format 3', gzdecode(Storage::disk('local')->get($file)));
-        $this->get('/backups')->assertOk()->assertSee(basename($file));
-        $this->get('/backups/'.basename($file))->assertOk();
+        $this->assertMatchesRegularExpression('/backup-\d{8}-\d{6}\.zip$/', $file);
+        $zip = new \ZipArchive;
+        $zip->open(Storage::disk('local')->path($file));
+        $zip->setPassword(BackupDatabase::password());
+        $this->assertStringStartsWith('SQLite format 3', $zip->getFromName('database.sqlite'));
+        $zip->close();
+        $b = Backup::firstOrFail();
+        $this->get('/backups')->assertOk()->assertSee('Intact');
+        $this->get('/backups/'.$b->id)->assertOk();
         $this->get('/backups/..%2F.env')->assertNotFound();
     }
 

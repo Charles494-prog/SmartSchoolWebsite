@@ -5,25 +5,34 @@ namespace App\Console\Commands;
 use App\Models\AuditLog;
 use App\Models\Message;
 use App\Models\Setting;
+use App\Models\VisitorPass;
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
-/** Retention rules (Settings → Data and backups): old messages and routine activity log rows are removed. */
+/** Retention rules (Settings → Data and backups). Every period is a setting with a default in Setting::DEFAULTS. */
 class PruneOldData extends Command
 {
-    protected $signature = 'school:prune';
+    protected $signature = 'eschool:prune';
 
-    protected $description = 'Delete messages and routine activity-log rows older than the retention settings';
+    protected $aliases = ['school:prune'];
+
+    protected $description = 'Delete old messages, routine activity-log rows, read notifications and expired visitor passes';
 
     /** Security events are never pruned by this job. */
     private const ROUTINE = ['created', 'updated', 'deleted'];
 
     public function handle(): int
     {
-        $msgDays = (int) (Setting::get('message_retention_days') ?: 365);
-        $logDays = (int) (Setting::get('audit_retention_days') ?: 730);
-        $m = Message::where('created_at', '<', now()->subDays($msgDays))->delete();
-        $l = AuditLog::whereIn('action', self::ROUTINE)->where('created_at', '<', now()->subDays($logDays))->delete();
-        $this->info("Removed $m old messages and $l old activity rows.");
+        $days = fn (string $key) => max(1, (int) (Setting::get($key) ?: Setting::DEFAULTS[$key]));
+        $counts = [
+            'messages' => Message::where('created_at', '<', now()->subDays($days('message_retention_days')))->delete(),
+            'audit_logs' => AuditLog::whereIn('action', self::ROUTINE)->where('created_at', '<', now()->subDays($days('audit_retention_days')))->delete(),
+            'notifications' => DB::table('notifications')->whereNotNull('read_at')->where('read_at', '<', now()->subDays($days('notification_retention_days')))->delete(),
+            'visitor_passes' => VisitorPass::where('expires_at', '<', now()->subDays($days('visitor_pass_retention_days')))->delete(),
+        ];
+        Log::info('prune.done', $counts);
+        $this->info("Removed {$counts['messages']} old messages, {$counts['audit_logs']} old activity rows, {$counts['notifications']} read notifications and {$counts['visitor_passes']} expired visitor passes.");
 
         return self::SUCCESS;
     }

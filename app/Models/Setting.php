@@ -57,6 +57,12 @@ class Setting extends Model
         'notify_late' => '1',
         'library_fine_per_day' => '5',
         'library_loan_days' => '7',
+        'backup_keep_days' => '14',
+        'message_retention_days' => '365',
+        'audit_retention_days' => '730',
+        'notification_retention_days' => '90',
+        'visitor_pass_retention_days' => '30',
+        'backup_max_age_hours' => '36',
         'privacy_notice' => 'We collect personal information of students and their guardians only for enrollment, academic records, school services and legally required reports, in line with the Data Privacy Act of 2012 (RA 10173). Records are kept securely, shown only to authorized school personnel and the student\'s own guardians, and are never sold or shared without consent unless required by law.',
     ];
 

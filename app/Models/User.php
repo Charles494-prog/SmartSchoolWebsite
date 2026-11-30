@@ -10,10 +10,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
-    use Auditable, HasFactory, HasPersonName, Notifiable;
+    use Auditable, HasApiTokens, HasFactory, HasPersonName, Notifiable;
 
     protected $fillable = ['name', 'first_name', 'middle_name', 'last_name', 'suffix', 'no_middle_name', 'email', 'password', 'role', 'phone', 'is_active', 'must_change_password', 'last_login_at', 'bio', 'avatar_path', 'preferences', 'onboarded_at'];
 

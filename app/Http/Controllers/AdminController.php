@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Console\Commands\BackupDatabase;
 use App\Models\Assessment;
 use App\Models\AuditLog;
+use App\Models\Backup;
 use App\Models\GradeLevel;
 use App\Models\SchoolYear;
 use App\Models\Setting;
@@ -20,6 +20,7 @@ use App\Support\SchoolMail;
 use App\Support\TwoStep;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -177,24 +178,32 @@ class AdminController extends Controller
 
     public function backups()
     {
-        $files = collect(Storage::disk('local')->files('backups'))->filter(fn ($f) => BackupDatabase::isBackup($f))
-            ->map(fn ($f) => ['name' => basename($f), 'size' => Storage::disk('local')->size($f), 'time' => Storage::disk('local')->lastModified($f)])->sortByDesc('time');
-
-        return view('admin.backups', ['files' => $files]);
+        return view('admin.backups', ['backups' => Backup::with('starter')->latest('id')->paginate(30), 'keep' => (int) (Setting::get('backup_keep_days') ?: 14)]);
     }
 
     public function runBackup()
     {
-        $code = Artisan::call('school:backup');
+        $code = Artisan::call('eschool:backup');
 
         return back()->with($code === 0 ? 'ok' : 'error', trim(Artisan::output()));
     }
 
-    public function downloadBackup(string $name)
+    public function downloadBackup(Backup $backup)
     {
-        abort_unless(BackupDatabase::isBackup($name) && Storage::disk('local')->exists('backups/'.$name), 404);
-        AuditLog::record('download', null, [], ['file' => $name], 'Backup downloaded');
+        abort_unless($backup->status === 'ok' && Storage::disk('local')->exists($backup->path()), 404);
+        AuditLog::record('download', $backup, [], ['file' => $backup->file], 'Backup downloaded');
+        Log::warning('backup.download', ['backup_id' => $backup->id, 'user_id' => auth()->id()]);
 
-        return Storage::disk('local')->download('backups/'.$name);
+        return Storage::disk('local')->download($backup->path());
+    }
+
+    public function deleteBackup(Backup $backup)
+    {
+        if ($backup->file) {
+            Storage::disk('local')->delete($backup->path());
+        }
+        $backup->delete();
+
+        return back()->with('ok', 'Backup deleted.');
     }
 }
