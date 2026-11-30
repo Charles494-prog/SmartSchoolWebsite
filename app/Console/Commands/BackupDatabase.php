@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\AuditLog;
+use App\Models\Setting;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -10,7 +11,7 @@ use Symfony\Component\Process\Process;
 
 class BackupDatabase extends Command
 {
-    protected $signature = 'school:backup {--keep=30}';
+    protected $signature = 'school:backup {--keep=}';
 
     protected $description = 'Back up the database to storage/app/private/backups (gzip) and keep the newest N files';
 
@@ -50,12 +51,29 @@ class BackupDatabase extends Command
             }
             file_put_contents($disk->path('backups/'.$name), gzencode($p->getOutput(), 6));
         }
+        // A fingerprint next to each backup, so a damaged or changed file is noticed before a restore.
+        $disk->put('backups/'.$name.'.sha256', hash_file('sha256', $disk->path('backups/'.$name)));
+        $keep = (int) ($this->option('keep') ?: Setting::get('backup_keep_days') ?: 365);
         $files = collect($disk->files('backups'))->filter(fn ($f) => self::isBackup($f))->sortDesc()->values();
-        $files->slice((int) $this->option('keep'))->each(fn ($f) => $disk->delete($f));
+        $files->slice($keep)->each(function ($f) use ($disk) {
+            $disk->delete($f);
+            $disk->delete($f.'.sha256');
+        });
         AuditLog::record('backup', null, [], ['file' => $name], 'Database backup');
         $this->info("Backup saved: $name");
 
         return self::SUCCESS;
+    }
+
+    /** Is this backup intact? true = matches its fingerprint, false = damaged, null = no fingerprint saved. */
+    public static function verify(string $file): ?bool
+    {
+        $disk = Storage::disk('local');
+        if (! $disk->exists($file.'.sha256')) {
+            return null;
+        }
+
+        return hash_equals(trim((string) $disk->get($file.'.sha256')), hash_file('sha256', $disk->path($file)));
     }
 
     /** Backup files: MySQL/MariaDB dumps (.sql.gz) or SQLite snapshots (.sqlite.gz). */

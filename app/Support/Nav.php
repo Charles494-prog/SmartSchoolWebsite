@@ -235,6 +235,7 @@ class Nav
                 $crud('User accounts', 'users', 'shield', 'Staff logins and roles'),
                 $item('Activity log', 'audit', 'history', 'Who changed what, and when'),
                 $item('Backups', 'backups.index', 'database', 'Save a copy of all data'),
+                $item('Data and backups', 'data-settings.edit', 'history', 'How long backups, messages and the activity log are kept'),
             ];
         }
 

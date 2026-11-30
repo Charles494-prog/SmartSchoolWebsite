@@ -11,3 +11,6 @@ Schedule::call(function () {
     SectionAllocation::where('status', 'open')->where('deadline', '<=', now())->get()
         ->each(fn ($a) => AllocationController::closeWindow($a));
 })->everyMinute()->name('close-section-choice')->withoutOverlapping();
+
+// Retention: old messages and routine activity-log rows (Settings → Data and backups).
+Schedule::command('school:prune')->dailyAt('02:00')->withoutOverlapping();

@@ -10,6 +10,7 @@ use App\Http\Controllers\ChatController;
 use App\Http\Controllers\CommunicationController;
 use App\Http\Controllers\CrudController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DataSettingsController;
 use App\Http\Controllers\DevController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\FirstRunController;
@@ -322,6 +323,8 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
 
             return redirect()->route('crud.index', 'identifier-types')->with('ok', 'Country preset switched. Review the IDs below.');
         })->name('country-pack.apply');
+        Route::get('/settings/data', [DataSettingsController::class, 'edit'])->name('data-settings.edit');
+        Route::post('/settings/data', [DataSettingsController::class, 'update'])->name('data-settings.update');
         Route::get('/settings/modules', [ModuleController::class, 'edit'])->name('modules.edit');
         Route::post('/settings/modules', [ModuleController::class, 'update'])->name('modules.update');
         Route::get('/payment-methods', [OnlinePaymentController::class, 'channels'])->name('channels.index');
