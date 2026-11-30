@@ -12,6 +12,7 @@ use App\Models\PaymentPlan;
 use App\Models\ScheduleSlot;
 use App\Models\Student;
 use App\Models\Submission;
+use App\Services\AcademicCalendar;
 use App\Services\Billing;
 use App\Services\ClassCards;
 use App\Services\Grading;
@@ -116,6 +117,8 @@ class PortalController extends Controller
     public function schedule(Request $request)
     {
         return $this->view($request, 'portal.schedule', fn ($c, $e) => [
+            'noClass' => AcademicCalendar::noClassOn(today()),
+            'weekOff' => AcademicCalendar::between(today()->startOfWeek(), today()->endOfWeek())->filter->suspendsClasses(),
             'slots' => $e?->section_id ? ScheduleSlot::with('classSubject.subject', 'classSubject.teacher')->whereHas('classSubject', fn ($q) => $q->where('section_id', $e->section_id))->get()->sortBy('starts_at')->groupBy('day_of_week') : collect(),
         ]);
     }

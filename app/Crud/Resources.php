@@ -47,6 +47,18 @@ class Resources
                     }
                 },
             ],
+            'terms' => [
+                'model' => Models\Term::class, 'title' => 'Terms', 'singular' => 'term',
+                'roles' => [Role::ADMIN, Role::REGISTRAR], 'order' => ['starts_on', 'desc'], 'search' => ['name'], 'with' => ['schoolYear'],
+                'help' => 'Quarters, semesters or trimesters inside a school year. They show on the school calendar.',
+                'columns' => ['schoolYear.name' => 'School year', 'name' => 'Term', 'starts_on' => 'Starts', 'ends_on' => 'Ends'],
+                'fields' => [
+                    ['name' => 'school_year_id', 'label' => 'School year', 'type' => 'select', 'options' => fn () => Models\SchoolYear::orderByDesc('starts_on')->pluck('name', 'id')->all(), 'rules' => 'required|exists:school_years,id'],
+                    ['name' => 'name', 'label' => 'Name', 'rules' => 'required|max:60', 'placeholder' => '1st Quarter'],
+                    ['name' => 'starts_on', 'label' => 'Starts', 'type' => 'date', 'rules' => 'required|date'],
+                    ['name' => 'ends_on', 'label' => 'Ends', 'type' => 'date', 'rules' => 'required|date|after_or_equal:starts_on'],
+                ],
+            ],
             'rooms' => [
                 'model' => Models\Room::class, 'title' => 'Rooms', 'singular' => 'room',
                 'roles' => [Role::ADMIN, Role::REGISTRAR], 'order' => ['name', 'asc'], 'search' => ['name', 'building'],
@@ -318,6 +330,9 @@ class Resources
                     ['name' => 'type', 'label' => 'Type', 'type' => 'select', 'options' => fn () => Models\Event::TYPES, 'rules' => 'required'],
                     ['name' => 'starts_on', 'label' => 'Date', 'type' => 'date', 'rules' => 'required|date'],
                     ['name' => 'ends_on', 'label' => 'Until (optional)', 'type' => 'date', 'rules' => 'nullable|date|after_or_equal:starts_on'],
+                    ['name' => 'starts_at', 'label' => 'Starts at (leave empty for all day)', 'type' => 'time', 'rules' => 'nullable|date_format:H:i'],
+                    ['name' => 'ends_at', 'label' => 'Ends at', 'type' => 'time', 'rules' => 'nullable|date_format:H:i|after:starts_at'],
+                    ['name' => 'no_class', 'label' => 'No classes on these days (attendance and timetable skip them; holidays always do)', 'type' => 'checkbox', 'rules' => 'boolean'],
                     ['name' => 'description', 'label' => 'Details', 'type' => 'textarea', 'rules' => 'nullable|max:2000'],
                 ],
             ],

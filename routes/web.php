@@ -31,6 +31,7 @@ use App\Http\Controllers\GradeApprovalController;
 use App\Http\Controllers\GradebookController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\HelpController;
+use App\Http\Controllers\ImportController;
 use App\Http\Controllers\LibraryController;
 use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\OfficialFormController;
@@ -507,6 +508,19 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::post('/database-health/check', [DbHealthController::class, 'check'])->middleware('throttle:5,1')->name('db-health.check');
         Route::post('/database-health/archive/{schoolYear}', [DbHealthController::class, 'archive'])->middleware('throttle:5,1')->name('db-health.archive');
         Route::post('/database-health/restore/{run}', [DbHealthController::class, 'restore'])->middleware('throttle:5,1')->name('db-health.restore');
+    });
+
+    // Phase 12: bulk import wizard (each type also checks its own roles)
+    Route::middleware('role:admin,registrar,hr')->prefix('imports')->name('imports.')->group(function () {
+        Route::get('/', [ImportController::class, 'index'])->name('index');
+        Route::get('/template/{type}', [ImportController::class, 'template'])->whereIn('type', ['students', 'staff', 'sections', 'subjects'])->name('template');
+        Route::post('/', [ImportController::class, 'store'])->middleware('throttle:20,1')->name('store');
+        Route::get('/{batch}', [ImportController::class, 'show'])->name('show');
+        Route::post('/{batch}/map', [ImportController::class, 'map'])->middleware('throttle:30,1')->name('map');
+        Route::post('/{batch}/remap', [ImportController::class, 'remap'])->name('remap');
+        Route::post('/{batch}/commit', [ImportController::class, 'commit'])->middleware('throttle:10,1')->name('commit');
+        Route::post('/{batch}/rollback', [ImportController::class, 'rollback'])->middleware('throttle:10,1')->name('rollback');
+        Route::delete('/{batch}', [ImportController::class, 'destroy'])->name('destroy');
     });
 
     // Simple record screens (each resource checks its own roles)

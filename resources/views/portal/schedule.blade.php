@@ -10,7 +10,14 @@
             $todaySlots = ($slots[$today] ?? collect());
             $current = $todaySlots->first(fn ($s) => substr($s->starts_at, 0, 5) <= $nowT && substr($s->ends_at, 0, 5) > $nowT);
             $next = $todaySlots->first(fn ($s) => substr($s->starts_at, 0, 5) > $nowT);
+            if ($noClass ?? null) { $current = $next = null; }
         @endphp
+        @if($noClass ?? null)
+            <x-alert type="warning" class="mb-4" title="No classes today">{{ $noClass->title }} · {{ today()->format('M j, Y') }}</x-alert>
+        @endif
+        @foreach(($weekOff ?? collect())->reject(fn ($e) => $noClass && $e->is($noClass)) as $off)
+            <x-alert type="info" class="mb-4">No classes {{ \App\Services\AcademicCalendar::range($off->starts_on, $off->ends_on) }}: {{ $off->title }}</x-alert>
+        @endforeach
 
         <div class="mb-6 flex flex-wrap items-end gap-3">
             <div class="mr-auto">

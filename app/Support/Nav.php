@@ -320,6 +320,14 @@ class Nav
             ];
         }
 
+        // Phase 12: bulk import and academic terms
+        if ($is(Role::ADMIN, Role::REGISTRAR, Role::HR)) {
+            $g['Data import'] = [$item('Bulk import', 'imports.index', 'file', 'Add students, staff, sections or subjects from a spreadsheet', 'slate', 'imports.*')];
+        }
+        if ($is(Role::ADMIN, Role::REGISTRAR)) {
+            $g['Communication'][] = $crud('Terms', 'terms', 'calendar', 'Quarters or semesters of the school year');
+        }
+
         return $g;
     }
 
