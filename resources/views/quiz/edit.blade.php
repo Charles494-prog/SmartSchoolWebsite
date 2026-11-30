@@ -127,8 +127,11 @@
                     <label class="block"><span class="label">Time limit (minutes)</span><input name="time_limit" type="number" min="1" value="{{ $a->time_limit }}" class="input" placeholder="No limit"></label>
                     <label class="block"><span class="label">Attempts allowed</span>
                         <select name="attempts_allowed" class="input">@foreach([1, 2, 3, 5, 0] as $n)<option value="{{ $n }}" @selected($a->attempts_allowed === $n)>{{ $n ?: 'Unlimited' }}</option>@endforeach</select>
-                        <span class="text-xs text-slate-500">The best attempt counts.</span>
                     </label>
+                    <label class="block"><span class="label">Which attempt counts</span>
+                        <select name="attempt_grading" class="input">@foreach(\App\Models\Assignment::ATTEMPT_GRADING as $k => $v)<option value="{{ $k }}" @selected(($a->attempt_grading ?: 'highest') === $k)>{{ $v }}</option>@endforeach</select>
+                    </label>
+                    <label class="block"><span class="label">Wait between attempts (minutes)</span><input name="attempt_cooldown" type="number" min="1" max="10080" value="{{ $a->attempt_cooldown }}" class="input" placeholder="No wait"></label>
                     <label class="flex items-center gap-2"><input type="hidden" name="shuffle_questions" value="0"><input type="checkbox" name="shuffle_questions" value="1" @checked($a->shuffle_questions)> Shuffle questions</label>
                     <label class="flex items-center gap-2"><input type="hidden" name="shuffle_answers" value="0"><input type="checkbox" name="shuffle_answers" value="1" @checked($a->shuffle_answers)> Shuffle answer choices</label>
                     <label class="block"><span class="label">Students see answers and score</span>

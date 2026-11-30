@@ -5,11 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\Announcement;
 use App\Models\Assignment;
 use App\Models\AttendanceRecord;
+use App\Models\Certificate;
 use App\Models\ClassSubject;
 use App\Models\Event;
 use App\Models\ScheduleSlot;
 use App\Models\Student;
 use App\Models\Submission;
+use App\Services\ClassCards;
 use App\Services\Grading;
 use App\Support\Classwork;
 use App\Support\ParentAccess;
@@ -114,6 +116,7 @@ class PortalController extends Controller
         abort_unless(Classwork::gradable($assignment->type), 422, 'Nothing to turn in for this post.');
         $student = Student::where('user_id', $u->id)->firstOrFail();
         abort_unless($student->currentEnrollment()?->section_id === $assignment->classSubject->section_id, 403);
+        ClassCards::ensureOpenFor($assignment, $student);
         $data = $request->validate(['body' => 'nullable|max:20000|required_without:file', 'file' => 'nullable|file|max:10240|mimes:pdf,doc,docx,ppt,pptx,xls,xlsx,jpg,jpeg,png,zip,txt']);
         $sub = Submission::firstOrNew(['assignment_id' => $assignment->id, 'student_id' => $student->id]);
         if ($sub->score !== null) {
@@ -147,12 +150,20 @@ class PortalController extends Controller
 
         return $this->view($request, 'portal.class', function ($c, $e) use ($class) {
             abort_unless($e?->section_id === $class->section_id, 403);
+            // Posts in hidden sections stay out of the student view entirely.
+            $posts = $class->assignments()->with('classSubject.section.gradeLevel', 'classSubject.subject', 'comments.user', 'prerequisites.required')
+                ->where(fn ($q) => $q->whereNull('course_section_id')->orWhereHas('courseSection', fn ($s) => $s->where('hidden', false)))->latest()->get();
+            $subs = Submission::where('student_id', $c->id)->whereIn('assignment_id', $class->assignments()->select('id'))->get()->keyBy('assignment_id');
 
             return [
                 'class' => $class->load('subject', 'teacher', 'section.gradeLevel', 'slots'),
-                'posts' => $class->assignments()->with('classSubject.section.gradeLevel', 'classSubject.subject', 'comments.user')->latest()->get(),
+                'posts' => $posts,
+                'outline' => ClassCards::outline($class, $posts),
+                'locks' => $posts->mapWithKeys(fn ($p) => [$p->id => ClassCards::lockReason($p, $subs)])->filter(),
                 'muted' => PostCommentController::muted($class->id, (int) auth()->id()),
-                'submissions' => Submission::where('student_id', $c->id)->whereIn('assignment_id', $class->assignments()->select('id'))->get()->keyBy('assignment_id'),
+                'submissions' => $subs,
+                'progress' => $class->certificate_min_percent !== null ? ClassCards::progress($class, $c) : null,
+                'certificate' => Certificate::where('class_subject_id', $class->id)->where('student_id', $c->id)->whereNull('revoked_at')->first(),
             ];
         });
     }

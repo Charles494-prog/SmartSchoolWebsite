@@ -4,12 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Models\Assessment;
 use App\Models\Assignment;
+use App\Models\CardImport;
+use App\Models\CardPackage;
 use App\Models\ClassSubject;
 use App\Models\SchoolYear;
 use App\Models\Score;
 use App\Models\Student;
 use App\Models\Submission;
 use App\Notifications\GeneralNotice;
+use App\Services\ClassCards;
 use App\Support\Classwork;
 use App\Support\GradeComponents;
 use App\Support\LiveReports;
@@ -71,7 +74,11 @@ class AssignmentController extends Controller
 
         $mutedIds = DB::table('class_comment_mutes')->where('class_subject_id', $class->id)->pluck('user_id')->all();
 
-        return view('assignments.class', compact('class', 'students', 'posts', 'terms', 'mutedIds'));
+        $outline = ClassCards::outline($class, $posts);
+        $packages = CardPackage::where('created_by', auth()->id())->latest()->limit(20)->get(['id', 'title', 'item_count', 'created_at']);
+        $imports = CardImport::where('class_subject_id', $class->id)->latest()->limit(5)->get(['id', 'title', 'status', 'item_count', 'created_at', 'note']);
+
+        return view('assignments.class', compact('class', 'students', 'posts', 'terms', 'mutedIds', 'outline', 'packages', 'imports'));
     }
 
     public function store(Request $request)
@@ -255,6 +262,9 @@ class AssignmentController extends Controller
         abort_unless($u->isStaff()
             || ($u->role === 'student' && $u->student?->currentEnrollment()?->section_id === $section)
             || ($u->role === 'parent' && $u->children()->get()->contains(fn ($c) => $c->currentEnrollment()?->section_id === $section)), 403);
+        if ($u->role === Role::STUDENT) {
+            ClassCards::ensureVisibleTo($assignment, $u->student);
+        }
 
         $resize = 'const s=()=>parent.postMessage({ssFrame:'.$assignment->id.',h:document.documentElement.scrollHeight},"*");addEventListener("load",s);new ResizeObserver(s).observe(document.documentElement);';
         $code = (string) $assignment->body_html;
@@ -277,6 +287,9 @@ class AssignmentController extends Controller
         $student = $u->role === 'student' ? $u->student : null;
         abort_unless($u->isStaff() || $student?->currentEnrollment()?->section_id === $assignment->classSubject->section_id
             || ($u->role === 'parent' && $u->children()->get()->contains(fn ($c) => $c->currentEnrollment()?->section_id === $assignment->classSubject->section_id)), 403);
+        if ($student) {
+            ClassCards::ensureVisibleTo($assignment, $student);
+        }
 
         // Pictures and videos show inside the post (like a social feed); other files download.
         return request()->boolean('inline') && preg_match('/\.(jpe?g|png|gif|webp|mp4|webm|mov)$/i', $assignment->attachment_path)

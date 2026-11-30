@@ -6,7 +6,10 @@ use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\AssignmentController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CardImportController;
+use App\Http\Controllers\CertificateController;
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\ClassCardController;
 use App\Http\Controllers\CommunicationController;
 use App\Http\Controllers\CrudController;
 use App\Http\Controllers\DashboardController;
@@ -49,6 +52,7 @@ Route::get('/apply', [ApplicationController::class, 'create'])->name('apply.crea
 Route::post('/apply', [ApplicationController::class, 'store'])->middleware('throttle:10,60')->name('apply.store');
 Route::get('/apply/done', [ApplicationController::class, 'done'])->name('apply.done');
 Route::get('/apply/status', [ApplicationController::class, 'status'])->middleware('throttle:30,1')->name('apply.status');
+Route::get('/certificates/verify', [CertificateController::class, 'verify'])->middleware('throttle:30,1')->name('certificates.verify');
 
 Route::middleware('guest')->group(function () {
     Route::get('/setup', [FirstRunController::class, 'show'])->name('first-run');
@@ -258,6 +262,30 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::get('/assignments/{assignment}', [AssignmentController::class, 'show'])->name('assignments.show');
         Route::post('/submissions/{submission}/grade', [AssignmentController::class, 'grade'])->name('assignments.grade');
         Route::get('/submissions/{submission}/file', [AssignmentController::class, 'file'])->name('assignments.file');
+    });
+
+    // Phase 8: class card sections, order, rules, certificates, export/import (owner checks in the controller)
+    Route::middleware('role:admin,registrar,teacher')->group(function () {
+        Route::post('/class-cards/{class}/sections', [ClassCardController::class, 'storeSection'])->name('class-cards.sections.store');
+        Route::put('/course-sections/{section}', [ClassCardController::class, 'updateSection'])->name('class-cards.sections.update');
+        Route::delete('/course-sections/{section}', [ClassCardController::class, 'destroySection'])->name('class-cards.sections.destroy');
+        Route::post('/class-cards/{class}/order', [ClassCardController::class, 'reorder'])->name('class-cards.order');
+        Route::get('/assignments/{assignment}/rules', [ClassCardController::class, 'rules'])->name('class-cards.rules');
+        Route::put('/assignments/{assignment}/rules', [ClassCardController::class, 'saveRules'])->name('class-cards.rules.save');
+        Route::post('/class-cards/{class}/certificate', [ClassCardController::class, 'certificateSettings'])->name('class-cards.certificate');
+        Route::get('/class-cards/{class}/certificates', [ClassCardController::class, 'certificates'])->name('class-cards.certificates');
+        Route::post('/certificates/{certificate}/revoke', [ClassCardController::class, 'revoke'])->name('class-cards.certificates.revoke');
+        Route::get('/class-cards/{class}/export', [ClassCardController::class, 'export'])->name('class-cards.export');
+        Route::post('/class-cards/{class}/import', [ClassCardController::class, 'requestImport'])->middleware('throttle:10,1')->name('class-cards.import');
+    });
+    Route::middleware('role:admin,principal,dean,head,teacher')->group(function () {
+        Route::get('/card-imports', [CardImportController::class, 'index'])->name('card-imports.index');
+        Route::get('/card-imports/{import}', [CardImportController::class, 'show'])->name('card-imports.show');
+        Route::post('/card-imports/{import}', [CardImportController::class, 'decide'])->name('card-imports.decide');
+    });
+    Route::middleware('role:student,parent')->prefix('portal')->group(function () {
+        Route::post('/posts/{assignment}/unlock', [CertificateController::class, 'unlock'])->middleware(['role:student', 'throttle:10,1'])->name('portal.unlock');
+        Route::get('/classes/{class}/certificate', [CertificateController::class, 'download'])->name('portal.certificate');
     });
 
     // Finance

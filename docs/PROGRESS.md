@@ -14,7 +14,7 @@ Updated after each phase. Percentages are rough effort estimates.
 | 5 | Gate visitor passes + logbook | | 0% |
 | 6 | Students hub, promotion, assign sections, ID print fix, scholarships | | 0% |
 | 7 | Finance ledger, immutable payments, discount policy | | 0% |
-| 8 | Class cards overhaul | | 0% |
+| 8 | Class cards overhaul | Done (sections + drag-drop, prerequisites, open/close windows, access codes, attempt rules, certificates, export/import with approval) | 100% |
 | 9 | Dashboards, student home, announcements | | 0% |
 | 10 | Backups, reliability, mobile API + Expo app | | 0% |
 | 11 | Official forms (DepEd SF, CHED), custom templates | Waiting for templates in `docs/reference-forms/` | 0% |
@@ -36,3 +36,12 @@ Updated after each phase. Percentages are rough effort estimates.
 - [x] English/Filipino translation files (lang/en, lang/fil) for the new messages; older screens move over as they are rebuilt
 - [x] Double-submit protection on every POST form (one-time key + buttons locked while saving)
 - [ ] Offline draft queue for attendance/grades: moved to Phase 4 with the attendance rework
+
+## Phase 8 checklist (class cards)
+- [x] Sections (units/weeks) per class card, hideable; drag-and-drop order with keyboard move buttons (`course_sections`, `assignments.position`)
+- [x] Prerequisites per post, optional lowest score, loop check (`item_prerequisites`)
+- [x] Open/close windows; locked posts show only title and reason; enforced on submit, quiz start, attachment and page content
+- [x] Access codes (stored encrypted), unlock is rate-limited
+- [x] Quiz attempt rules: highest / last / first / average, wait time between attempts
+- [x] Certificates of completion (PDF with QR), public verify page shows first name + last initial only, teacher can revoke (`certificates`)
+- [x] Export card as JSON (no student data) saved to "My exports"; import goes to the department head / principal / dean for approval before it is applied (`card_packages`, `card_imports`)

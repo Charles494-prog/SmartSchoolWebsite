@@ -13,7 +13,24 @@ class Assignment extends Model
 
     protected $guarded = ['id'];
 
-    protected $casts = ['due_at' => 'datetime', 'max_score' => 'float', 'shuffle_questions' => 'boolean', 'shuffle_answers' => 'boolean', 'allow_comments' => 'boolean', 'track_reads' => 'boolean'];
+    protected $casts = ['due_at' => 'datetime', 'max_score' => 'float', 'shuffle_questions' => 'boolean', 'shuffle_answers' => 'boolean', 'allow_comments' => 'boolean', 'track_reads' => 'boolean', 'available_from' => 'datetime', 'available_until' => 'datetime', 'access_code' => 'encrypted', 'attempt_cooldown' => 'integer', 'position' => 'integer'];
+
+    public const ATTEMPT_GRADING = ['highest' => 'Highest attempt', 'latest' => 'Last attempt', 'first' => 'First attempt', 'average' => 'Average of all attempts'];
+
+    public function courseSection(): BelongsTo
+    {
+        return $this->belongsTo(CourseSection::class);
+    }
+
+    public function prerequisites(): HasMany
+    {
+        return $this->hasMany(ItemPrerequisite::class);
+    }
+
+    public function hasAccessCode(): bool
+    {
+        return filled($this->attributes['access_code'] ?? null);
+    }
 
     public function classSubject(): BelongsTo
     {
