@@ -36,30 +36,23 @@ class GradeScale
     /** number = only 0–100; scale = only the scale value; both = "1.25 (95)". */
     public const SHOW = ['number' => 'Number only (e.g. 95)', 'scale' => 'Scale only (e.g. 1.25)', 'both' => 'Both (e.g. 1.25 · 95)'];
 
-    /** @var array<int, array{scale: ?array, pass: ?float, dept: ?string}>|null every level's own scale, loaded once per request */
-    private static ?array $levels = null;
-
     /** Each grade level's own scale/passing score, read in ONE query (no N+1 when many students/sections are shown). */
     private static function levelMap(): array
     {
-        if (app()->runningUnitTests()) {
-            self::$levels = null;
-        }
-        if (self::$levels === null) {
+        // Kept per request (not in a static), so tests and long-running workers never see a stale copy.
+        return PerRequest::remember('grade_scale.levels', function () {
             try {
-                self::$levels = GradeLevel::query()->get(['id', 'grade_scale', 'passing_grade', 'department'])
+                return GradeLevel::query()->get(['id', 'grade_scale', 'passing_grade', 'department'])
                     ->mapWithKeys(fn ($g) => [$g->id => ['scale' => is_array($g->grade_scale) && $g->grade_scale !== [] ? $g->grade_scale : null, 'pass' => $g->passing_grade !== null ? (float) $g->passing_grade : null, 'dept' => $g->department]])->all();
             } catch (\Throwable) {
-                self::$levels = []; // no database (pure unit tests)
+                return []; // no database (pure unit tests)
             }
-        }
-
-        return self::$levels;
+        });
     }
 
     public static function flush(): void
     {
-        self::$levels = null;
+        PerRequest::forget('grade_scale.levels');
     }
 
     /** The school default scale (used by every level without its own). */

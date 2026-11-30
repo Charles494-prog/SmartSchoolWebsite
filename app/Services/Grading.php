@@ -11,6 +11,8 @@ use App\Models\Setting;
 use App\Models\Student;
 use App\Support\GradeComponents;
 use App\Support\GradeScale;
+use App\Support\Transmutation;
+use Illuminate\Support\Collection;
 
 /**
  * DepEd K-12 grading (DepEd Order No. 8, s. 2015), configurable per subject:
@@ -72,7 +74,7 @@ class Grading
             return null;
         }
 
-        return Setting::get('use_transmutation') === '1' ? self::transmute($initial) : (int) round($initial);
+        return Transmutation::enabled() ? Transmutation::apply($initial) : (int) round($initial);
     }
 
     /** Description of a grade on the level's scale (falls back to the school default). */
@@ -100,11 +102,12 @@ class Grading
      *
      * @return array<int, array{student: Student, totals: array, initial: ?float, quarterly: ?int}>
      */
-    public static function sheet(ClassSubject $cs, int $term): array
+    public static function sheet(ClassSubject $cs, int $term, ?Collection $students = null, ?Collection $scores = null): array
     {
-        $students = $cs->section->students()->get();
-        $assessments = $cs->assessments()->where('term', $term)->get();
-        $scores = Score::whereIn('assessment_id', $assessments->pluck('id'))->get()->groupBy('student_id');
+        // Callers grading many classes at once may pass the students and scores (grouped by student) they already loaded.
+        $students ??= $cs->section->students()->get();
+        $assessments = $cs->relationLoaded('assessments') ? $cs->assessments->where('term', $term)->values() : $cs->assessments()->where('term', $term)->get();
+        $scores ??= Score::whereIn('assessment_id', $assessments->pluck('id'))->get()->groupBy('student_id');
         $weights = $cs->weights($term);
         $att = $weights['at'] > 0 ? self::attendanceTotals($cs, $term) : [];
         $rows = [];

@@ -19,6 +19,7 @@ use App\Support\GradeScale;
 use App\Support\Role;
 use App\Support\School;
 use App\Support\SchoolMail;
+use App\Support\Transmutation;
 use App\Support\TwoStep;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -265,6 +266,7 @@ class SetupWizardController extends Controller
             'grading_periods' => 'nullable|in:2,3,4', 'honors_top_n' => 'nullable|integer|between:3,100',
             'honors_titles_when' => 'nullable|in:each_period,year_end', 'honors_titles_levels' => 'nullable|array', 'honors_titles_levels.*' => 'integer']);
         GradeScale::saveFrom($r);
+        Transmutation::saveFrom($r);
         GradeComponents::saveFrom($r);
         $levels = GradeComponents::pickedLevels($r);
         if (! empty($d['grading_periods'])) {

@@ -103,8 +103,8 @@ class School
         }
 
         // Not chosen yet (older installs): infer from levels that already hold sections or enrollments.
-        $used = GradeLevel::where(fn ($q) => $q->whereHas('sections')->orWhereExists(fn ($e) => $e->from('enrollments')->whereColumn('enrollments.grade_level_id', 'grade_levels.id')))
-            ->distinct()->pluck('department')->map(fn ($d) => $d === 'college' ? 'tertiary' : ($d === 'other' ? null : 'basic'))->filter()->unique();
+        $used = collect(PerRequest::remember('school.used_divisions', fn () => GradeLevel::where(fn ($q) => $q->whereHas('sections')->orWhereExists(fn ($e) => $e->from('enrollments')->whereColumn('enrollments.grade_level_id', 'grade_levels.id')))
+            ->distinct()->pluck('department')->map(fn ($d) => $d === 'college' ? 'tertiary' : ($d === 'other' ? null : 'basic'))->filter()->unique()->values()->all()));
         if ($used->isNotEmpty()) {
             return array_values(array_intersect(array_keys(self::DIVISIONS), $used->all()));
         }
@@ -227,7 +227,7 @@ class School
     /** The period count most grade levels use (what the admin picked in Settings). */
     public static function periods(): int
     {
-        return (int) (GradeLevel::selectRaw('terms, count(*) n')->groupBy('terms')->orderByDesc('n')->value('terms') ?: 4);
+        return PerRequest::remember('school.periods', fn () => (int) (GradeLevel::selectRaw('terms, count(*) n')->groupBy('terms')->orderByDesc('n')->value('terms') ?: 4));
     }
 
     /** Is a network-dependent feature available in the current mode? Unknown features are off. */

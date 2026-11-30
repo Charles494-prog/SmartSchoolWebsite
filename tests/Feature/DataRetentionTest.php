@@ -31,6 +31,14 @@ class DataRetentionTest extends TestCase
         $this->assertSame('30', Setting::get('backup_keep_days'));
     }
 
+    public function test_backups_are_kept_one_year_by_default(): void
+    {
+        $this->assertSame('365', Setting::DEFAULTS['backup_keep_days']);
+        Setting::where('key', 'backup_keep_days')->delete();
+        Setting::flush();
+        $this->assertSame('365', Setting::get('backup_keep_days'));
+    }
+
     public function test_critical_level_skips_routine_changes_but_keeps_security_events(): void
     {
         Setting::put('audit_level', 'critical');

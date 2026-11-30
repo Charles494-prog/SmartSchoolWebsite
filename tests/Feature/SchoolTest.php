@@ -299,7 +299,8 @@ class SchoolTest extends TestCase
         $this->assertSame('14:00', $slot['end']);
         $this->patchJson("/slots/{$slot['id']}", ['day' => 1, 'start' => '07:30'])->assertStatus(422);
         $this->patchJson("/slots/{$slot['id']}", ['day' => 6, 'start' => '10:00', 'minutes' => 90])->assertOk()->assertJsonPath('end', '11:30');
-        // Assigning a teacher who is busy at this subject's time is refused
+        // Assigning a teacher who is busy at this subject's time is refused (by the Superadmin: registrars may not assign teachers)
+        $this->as('admin@school.test');
         $other = ScheduleSlot::where('day_of_week', 1)->where('starts_at', '07:30')->first();
         $free->slots()->create(['day_of_week' => 1, 'starts_at' => '07:30', 'ends_at' => '08:30', 'room' => 'Room 106']);
         $this->put("/classes/{$free->id}", ['teacher_id' => $other->classSubject->teacher_id])->assertSessionHas('error');
