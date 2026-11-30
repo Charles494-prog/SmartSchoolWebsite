@@ -148,14 +148,28 @@ function Test-Web {
 }
 
 # The Windows firewall only lets other devices in on a Private network.
-$public = @(Get-NetConnectionProfile -ErrorAction SilentlyContinue | Where-Object { $_.NetworkCategory -eq 'Public' })
-if ($mode -eq 'lan' -and $public.Count -gt 0) {
+function Get-PublicProfiles { @(Get-NetConnectionProfile -ErrorAction SilentlyContinue | Where-Object { $_.NetworkCategory -eq 'Public' }) }
+function Set-PrivateNetwork {
+    $public = Get-PublicProfiles
+    if ($public.Count -eq 0) { return $true }
+    $ids = ($public | ForEach-Object { $_.InterfaceIndex }) -join ','
+    try { Start-Process powershell.exe -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList "-NoProfile -Command Set-NetConnectionProfile -InterfaceIndex $ids -NetworkCategory Private" } catch { }
+    return ((Get-PublicProfiles).Count -eq 0)
+}
+function Ask-PrivateNetwork {
+    $public = Get-PublicProfiles
+    if ($public.Count -eq 0) { return }
     $msg = "This computer's network ($($public[0].Name)) is set to Public, so phones and other computers can't reach SmartSchool.`n`nMake it Private now? (Windows will ask for permission.)`n`nOn every other Windows computer that will use SmartSchool, also set the school network (Wi-Fi or cable) to Private."
-    if ([System.Windows.Forms.MessageBox]::Show($msg, 'SmartSchool - network', 'YesNo', 'Warning') -eq 'Yes') {
-        $ids = ($public | ForEach-Object { $_.InterfaceIndex }) -join ','
-        try { Start-Process powershell.exe -Verb RunAs -Wait -ArgumentList "-NoProfile -Command Set-NetConnectionProfile -InterfaceIndex $ids -NetworkCategory Private" } catch {}
+    # A hidden PowerShell window has no foreground; give the question a top-most owner so it is never hidden behind the installer.
+    $owner = New-Object System.Windows.Forms.Form -Property @{ TopMost = $true; ShowInTaskbar = $false; WindowState = 'Minimized' }
+    $owner.Show(); $owner.Hide()
+    $answer = [System.Windows.Forms.MessageBox]::Show($owner, $msg, 'SmartSchool - network', 'YesNo', 'Warning')
+    $owner.Dispose()
+    if ($answer -eq 'Yes' -and -not (Set-PrivateNetwork)) {
+        [System.Windows.Forms.MessageBox]::Show("The network is still Public. Open Settings > Network & internet > Wi-Fi (or Ethernet), click the network, and choose 'Private network'.", 'SmartSchool - network', 'OK', 'Information') | Out-Null
     }
 }
+if ($mode -eq 'lan') { Ask-PrivateNetwork }
 
 # ---- window
 $green = [System.Drawing.Color]::FromArgb(22, 163, 74); $amber = [System.Drawing.Color]::FromArgb(217, 119, 6)
@@ -196,7 +210,8 @@ $sub = New-Text 'Please wait a moment.' 56 56 470 24 10 $false $muted
 $sep1 = New-Object System.Windows.Forms.Label; $sep1.Location = New-Object System.Drawing.Point(28, 92); $sep1.Size = New-Object System.Drawing.Size(504, 1); $sep1.BackColor = $line; $s.Controls.Add($sep1)
 $webDot = New-Dot 30 112 12;  New-Text 'Website' 52 105 160 26 | Out-Null; $webState = New-Text '' 220 105 310 26 11 $false $muted
 $jobDot = New-Dot 30 146 12;  New-Text 'Background jobs' 52 139 160 26 | Out-Null; $jobState = New-Text '' 220 139 310 26 11 $false $muted
-$netDot = New-Dot 30 180 12;  New-Text 'Network' 52 173 160 26 | Out-Null; $netState = New-Text '' 220 173 310 26 11 $false $muted
+$netDot = New-Dot 30 180 12;  New-Text 'Network' 52 173 160 26 | Out-Null; $netState = New-Text '' 220 173 210 26 11 $false $muted
+$makePrivate = New-Button 'Make Private' 432 166 100 $true; $makePrivate.Visible = $false
 
 # address
 $sep2 = New-Object System.Windows.Forms.Label; $sep2.Location = New-Object System.Drawing.Point(28, 214); $sep2.Size = New-Object System.Drawing.Size(504, 1); $sep2.BackColor = $line; $s.Controls.Add($sep2)
@@ -214,6 +229,7 @@ $logs = New-Button 'Open logs' 352 380 180
 
 $copy.Add_Click({ [System.Windows.Forms.Clipboard]::SetText($script:url); $copy.Text = 'Copied' })
 $open.Add_Click({ Start-Process $script:url })
+$makePrivate.Add_Click({ $makePrivate.Enabled = $false; Set-PrivateNetwork | Out-Null; $makePrivate.Enabled = $true; Update-Status })
 $logs.Add_Click({ Start-Process explorer.exe (Join-Path $App 'storage\logs') })
 
 $script:wanted = $true   # should the server be running?
@@ -247,6 +263,7 @@ function Update-Status {
     elseif ($prof.Count -eq 0) { Set-Dot $netDot $red; $netState.Text = 'Not connected' }
     elseif ($isPublic) { Set-Dot $netDot $amber; $netState.Text = 'Public - other devices are blocked' }
     else { Set-Dot $netDot $green; $netState.Text = 'Private - ' + $prof[0].Name }
+    $makePrivate.Visible = ($mode -eq 'lan' -and $isPublic)
     $addr.Text = $script:url
 }
 
