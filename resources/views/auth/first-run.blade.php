@@ -1,4 +1,4 @@
-<x-layouts.guest title="Set up SmartSchool">
+<x-layouts.guest title="Set up E-School">
     <div class="mx-auto max-w-md">
         <p class="text-sm font-semibold text-slate-500">First-time setup</p>
         <h1 class="mt-1 text-2xl font-semibold text-slate-900">Create the Superadmin account</h1>

@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\Tuition;
 use App\Support\Admission;
 use App\Support\AuditPresenter;
+use App\Support\GradeComponents;
 use App\Support\GradeScale;
 use App\Support\School;
 use App\Support\SchoolMail;
@@ -52,10 +53,11 @@ class AdminController extends Controller
     {
         $rules = ['school_name' => 'required|max:150', 'passing_grade' => 'required|numeric|between:50,100', 'late_after' => 'required|date_format:H:i', 'use_transmutation' => 'boolean', 'notify_absent' => 'boolean', 'notify_late' => 'boolean',
             'honors_with_highest' => 'required|numeric', 'honors_with_high' => 'required|numeric', 'honors_with' => 'required|numeric', 'honors_top_n' => 'nullable|integer|between:3,100', 'library_loan_days' => 'required|integer|min:1', 'library_fine_per_day' => 'required|numeric|min:0',
-            'privacy_notice' => 'required|max:5000', 'logo' => 'nullable|image|mimes:png,jpg,jpeg,webp|max:2048',
+            'privacy_notice' => 'required|max:5000',
             'deployment_mode' => 'nullable|in:lan,hosted', 'grading_periods' => 'nullable|in:2,3,4', 'honors_titles_when' => 'nullable|in:each_period,year_end', 'honors_titles_levels' => 'nullable|array', 'honors_titles_levels.*' => 'integer', 'school_type' => 'nullable|in:public,private', 'tuition_mode' => 'required_if:school_type,private|in:same,per_level',
             'tuition_all' => 'nullable|required_if:tuition_mode,same|numeric|min:0|max:10000000', 'tuition' => 'array', 'tuition.*' => 'nullable|numeric|min:0|max:10000000'];
-        $data = $request->validate($rules + Admission::rules() + collect(self::SETTINGS)->flatMap(fn ($g) => $g)->map(fn () => 'nullable|max:255')->except(array_keys($rules))->all());
+        $rules += Setting::logoRules();
+        $data = $request->validate($rules + Admission::rules() + collect(self::SETTINGS)->flatMap(fn ($g) => $g)->map(fn () => 'nullable|max:255')->except(array_keys($rules))->all(), Setting::logoMessages());
         foreach (collect(self::SETTINGS)->flatMap(fn ($g) => array_keys($g))->push('privacy_notice') as $k) {
             $v = (self::TYPES[$k] ?? '') === 'toggle' ? ($request->boolean($k) ? '1' : '0') : ($data[$k] ?? '');
             Setting::put($k, $v);
@@ -68,6 +70,9 @@ class AdminController extends Controller
             Setting::put('locked_features', json_encode($locked));
         }
         GradeScale::saveFrom($request);
+        if ($request->boolean('weights_apply')) {
+            GradeComponents::saveFrom($request);
+        }
         if ($request->has('honors_titles_when')) {
             Setting::put('honors_titles_when', $data['honors_titles_when'] ?? 'each_period');
             Setting::put('honors_titles_levels', implode(',', $data['honors_titles_levels'] ?? []));
@@ -109,14 +114,14 @@ class AdminController extends Controller
     public function testEmail(Request $request)
     {
         if (! School::allows('email_notifications')) {
-            return back()->with('error', 'Email is only available when SmartSchool runs Online.');
+            return back()->with('error', 'Email is only available when E-School runs Online.');
         }
         if (! SchoolMail::configured()) {
             return back()->with('error', 'Save the email (SMTP) settings first.');
         }
         SchoolMail::apply();
         try {
-            Mail::raw('This is a test from SmartSchool. Email is working.', fn ($m) => $m->to($request->user()->email)->subject('SmartSchool test email'));
+            Mail::raw('This is a test from E-School. Email is working.', fn ($m) => $m->to($request->user()->email)->subject('E-School test email'));
         } catch (\Throwable $e) {
             report($e);
 

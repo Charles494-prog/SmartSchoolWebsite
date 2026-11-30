@@ -32,7 +32,7 @@
                     <x-field name="event_at" label="Event date and time (optional)" type="datetime-local" />
                     <details class="rounded-xl border border-slate-200 p-3 dark:border-slate-700">
                         <summary class="cursor-pointer text-sm font-semibold">Design it yourself (HTML / CSS / JS) – optional</summary>
-                        <p class="mt-2 text-xs text-slate-500">Paste one block of code. It shows inside its own box on the post, so it never changes the rest of SmartSchool.</p>
+                        <p class="mt-2 text-xs text-slate-500">Paste one block of code. It shows inside its own box on the post, so it never changes the rest of E-School.</p>
                         <textarea name="body_html" rows="8" spellcheck="false" class="input mt-2 font-mono text-xs" placeholder="<style>.hero{…}</style><div class=&quot;hero&quot;>Family Day!</div><script>…</script>">{{ old('body_html') }}</textarea>
                     </details>
                     <div class="grid gap-3 sm:grid-cols-2">

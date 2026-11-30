@@ -51,7 +51,7 @@
                         <label class="block"><span class="label">Counts toward</span>
                             <select name="component" class="input" x-model="counts">
                                 <option value="">Not included in the grade</option>
-                                @foreach($CW::COMPONENTS as $k => $label)<option value="{{ $k }}">{{ $label }}</option>@endforeach
+                                @foreach(\App\Support\GradeComponents::scorable($a->classSubject->subject->grade_level_id) as $k => $label)<option value="{{ $k }}">{{ $label }}</option>@endforeach
                             </select></label>
                         <label class="block" x-show="counts"><span class="label">Grading period</span>
                             <select name="term" class="input">@foreach(range(1, $terms) as $t)<option value="{{ $t }}" @selected((int) old('term', $a->term) === $t)>{{ \App\Support\School::periodName($terms) }} {{ $t }}{{ $a->classSubject->isLocked($t) ? ' – submitted' : '' }}</option>@endforeach</select></label>

@@ -1,4 +1,4 @@
-@php $locked = in_array($submission?->status, ['submitted', 'approved']); $w = $cs->weights(); $labels = ['ww' => 'Quizzes', 'pt' => 'Projects', 'qa' => 'Exams / summative', 'at' => 'Attendance']; $isAdmin = auth()->user()->isAdmin(); @endphp
+@php $locked = in_array($submission?->status, ['submitted', 'approved']); $w = $cs->weights($term); $labels = \App\Support\GradeComponents::all($cs->subject->grade_level_id); $GC = \App\Support\GradeComponents::class; $isAdmin = auth()->user()->isAdmin(); @endphp
 <x-layouts.app :title="$cs->subject->name.' · '.$cs->section->label()" :hideErrorSummary="true">
     @php $online = \App\Support\School::allows('classwork'); @endphp
     @if($online)
@@ -21,20 +21,21 @@
     @endif
 
     {{-- How this class is graded --}}
-    <div class="card mb-4" x-data="{ edit: {{ $errors->has('ww') || $errors->has('reason') ? 'true' : 'false' }}, w: @js(['ww' => old('ww', $w['ww']), 'pt' => old('pt', $w['pt']), 'qa' => old('qa', $w['qa']), 'at' => old('at', $w['at'])]) }">
+    <div class="card mb-4" x-data="{ edit: {{ $errors->has('w') || $errors->has('reason') ? 'true' : 'false' }}, w: @js(collect($w)->map(fn ($v, $k) => (int) old('w.'.$k, $v))->all()), get total() { return Object.values(this.w).reduce((a, b) => a + (Number(b) || 0), 0) } }">
         <div class="flex flex-wrap items-center gap-3">
             <h2 class="h2">How this class is graded</h2>
-            @if($cs->hasCustomWeights())<span class="badge bg-violet-100 text-violet-700">Custom for this class</span>@endif
+            @if(is_array($cs->term_weights[$term] ?? null))<span class="badge bg-violet-100 text-violet-700">Special for {{ \App\Support\School::term($term, $cs->section->gradeLevel->terms ?? 4) }}</span>
+            @elseif($cs->hasCustomWeights())<span class="badge bg-violet-100 text-violet-700">Custom for this class</span>@endif
             <span class="flex-1"></span>
             @if($weightRequest?->status === 'pending')<span class="badge bg-amber-100 text-amber-800">Change waiting for admin approval</span>@endif
             <button @click="edit=!edit" class="btn btn-sm" x-text="edit ? 'Cancel' : '{{ $isAdmin ? 'Change weights' : 'Request a change' }}'"></button>
             @if($isAdmin && $cs->hasCustomWeights())<form method="post" action="{{ route('gradebook.weights.reset', $cs) }}">@csrf @method('delete')<button class="btn btn-sm">Use standard weights</button></form>@endif
         </div>
         <div class="mt-4 flex h-3 overflow-hidden rounded-full">
-            @foreach(['ww' => 'bg-brand-500', 'pt' => 'bg-emerald-500', 'qa' => 'bg-amber-500', 'at' => 'bg-sky-500'] as $k => $c)<div class="{{ $c }}" style="width: {{ $w[$k] }}%"></div>@endforeach
+            @foreach($w as $k => $wt)<div class="{{ $GC::color($k, $cs->subject->grade_level_id) }}" style="width: {{ $wt }}%"></div>@endforeach
         </div>
         <div class="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">
-            @foreach(['ww' => 'bg-brand-500', 'pt' => 'bg-emerald-500', 'qa' => 'bg-amber-500', 'at' => 'bg-sky-500'] as $k => $c)<span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full {{ $c }}"></span>{{ $labels[$k] }} <b>{{ $w[$k] }}%</b></span>@endforeach
+            @foreach($w as $k => $wt)@continue(! $wt && ! in_array($k, ['ww', 'pt', 'qa'], true))<span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full {{ $GC::color($k, $cs->subject->grade_level_id) }}"></span>{{ $labels[$k] ?? $k }} <b>{{ $wt }}%</b></span>@endforeach
         </div>
         @if($w['at'] > 0)<p class="mt-2 text-xs text-slate-500">Attendance: present = full, late = half, absent = 0, counted within this grading period (class scans; daily attendance if none).</p>@endif
         @if($weightRequest && $weightRequest->status !== 'pending' && $weightRequest->reviewed_at?->gt(now()->subDays(14)))
@@ -43,19 +44,27 @@
 
         <form x-show="edit" x-cloak method="post" action="{{ route('gradebook.weights', $cs) }}" class="mt-5 border-t border-slate-100 pt-5">
             @csrf
-            <div class="grid gap-4 sm:grid-cols-4">
+            <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                 @foreach($labels as $k => $label)
-                    <div><label class="label">{{ $label }}</label>
-                        <div class="relative"><input type="number" min="0" max="100" name="{{ $k }}" x-model.number="w.{{ $k }}" class="input pr-8"><span class="absolute top-1/2 right-3 -translate-y-1/2 text-sm text-slate-400">%</span></div></div>
+                    <div><label class="label" for="w_{{ $k }}">{{ $label }}</label>
+                        <div class="relative"><input id="w_{{ $k }}" type="number" min="0" max="100" name="w[{{ $k }}]" x-model.number="w['{{ $k }}']" class="input pr-8"><span class="absolute top-1/2 right-3 -translate-y-1/2 text-sm text-slate-400">%</span></div></div>
                 @endforeach
             </div>
-            <p class="mt-3 text-sm font-semibold" :class="(w.ww + w.pt + w.qa + w.at) === 100 ? 'text-emerald-700' : 'text-rose-600'">Total: <span x-text="w.ww + w.pt + w.qa + w.at"></span>% <span class="font-normal" x-show="(w.ww + w.pt + w.qa + w.at) !== 100">– must be exactly 100%</span></p>
-            @error('ww')<p class="field-error">{{ $message }}</p>@enderror
+            <p class="mt-3 text-sm font-semibold" :class="total === 100 ? 'text-emerald-700' : 'text-rose-600'">Total: <span x-text="total"></span>% <span class="font-normal" x-show="total !== 100">– must be exactly 100%</span></p>
+            <fieldset class="mt-4"><legend class="label">Apply to</legend>
+                <div class="grid gap-2 sm:grid-cols-2">
+                    <label class="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 px-3 text-sm has-[:checked]:border-brand-600 dark:border-white/10"><input type="radio" name="scope" value="all" checked> From now on (every grading period)</label>
+                    <label class="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 px-3 text-sm has-[:checked]:border-brand-600 dark:border-white/10"><input type="radio" name="scope" value="term"> Only {{ \App\Support\School::term($term, $cs->section->gradeLevel->terms ?? 4) }}</label>
+                </div>
+                <input type="hidden" name="term" value="{{ $term }}">
+            </fieldset>
+            <p class="mt-2 text-xs text-slate-500">Need a part that isn't listed (e.g. Culminating activity)? The admin adds it in Settings → Grading, or in the setup wizard.</p>
+            @error('w')<p class="field-error">{{ $message }}</p>@enderror
             @unless($isAdmin)
                 <div class="mt-4"><x-field name="reason" label="Why? (the admin will see this)" type="textarea" placeholder="e.g. Move 10% from quizzes to attendance because many students skip class." /></div>
             @endunless
             <div class="mt-4 flex items-center gap-3">
-                <button class="btn btn-primary" :disabled="(w.ww + w.pt + w.qa + w.at) !== 100">{{ $isAdmin ? 'Apply to this class' : 'Send to admin for approval' }}</button>
+                <button class="btn btn-primary" :disabled="total !== 100">{{ $isAdmin ? 'Apply to this class' : 'Send to admin for approval' }}</button>
                 <span class="text-xs text-slate-500">{{ $isAdmin ? 'Applies right away and recomputes the grades.' : 'Nothing changes until the admin approves.' }}</span>
             </div>
         </form>
@@ -76,7 +85,7 @@
             <summary class="cursor-pointer font-semibold text-brand-700">+ Add quiz, task or exam</summary>
             <form method="post" action="{{ route('gradebook.assessments.store', $cs) }}" class="mt-3 grid gap-3 sm:grid-cols-5">
                 @csrf <input type="hidden" name="term" value="{{ $term }}">
-                <x-field name="component" label="Type" type="select" :options="\App\Models\Assessment::COMPONENTS" required />
+                <x-field name="component" label="Type" type="select" :options="$GC::scorable($cs->subject->grade_level_id)" required />
                 <x-field name="title" label="Title" placeholder="Quiz 1" required class="sm:col-span-2" />
                 <x-field name="max_score" label="Highest possible score" type="number" step="0.5" required />
                 <x-field name="given_on" label="Date" type="date" :value="now()->toDateString()" />
@@ -117,7 +126,7 @@
                         <th class="sticky left-0 bg-slate-50">Learner</th>
                         @foreach($assessments as $a)
                             <th class="text-center">
-                                <div class="text-[10px] text-slate-400">{{ \App\Models\Assessment::COMPONENTS[$a->component] }}</div>
+                                <div class="text-[10px] text-slate-400">{{ $GC::label($a->component) }}</div>
                                 {{ $a->title }}<div class="font-normal normal-case text-slate-400">/{{ rtrim(rtrim(number_format($a->max_score, 2), '0'), '.') }}</div>
                                 @unless($locked)
                                     <button form="del-{{ $a->id }}" class="text-[10px] font-normal text-red-500 hover:underline">delete</button>
@@ -146,7 +155,7 @@
                         <td colspan="99" class="bg-slate-50 px-4 py-4 dark:bg-white/5">
                             @php
                                 $used = collect($w)->filter(fn ($wt, $c) => $wt > 0 && (($row['totals'][$c][1] ?? 0) > 0))->sum();
-                                $compLabel = ['ww' => 'Quizzes / written work', 'pt' => 'Projects / performance', 'qa' => 'Exams / summative', 'at' => 'Attendance'];
+                                $compLabel = $labels;
                                 $f = fn ($v) => rtrim(rtrim(number_format((float) $v, 2), '0'), '.');
                             @endphp
                             <p class="mb-3 text-sm font-semibold">How {{ $row['student']->first_name }}'s grade is computed</p>

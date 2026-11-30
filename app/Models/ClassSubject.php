@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use App\Services\Timetable;
+use App\Support\GradeComponents;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -14,6 +15,8 @@ class ClassSubject extends Model
     use Auditable;
 
     protected $guarded = ['id'];
+
+    protected $casts = ['extra_weights' => 'array', 'term_weights' => 'array'];
 
     /** A new teacher must be free at every time this class already meets. */
     protected static function booted(): void
@@ -59,11 +62,18 @@ class ClassSubject extends Model
         return $this->hasMany(GradeSubmission::class);
     }
 
-    /** This class's own weights if the admin approved a change, otherwise the subject's. */
-    public function weights(): array
+    /**
+     * Weights in use: an approved one-quarter change for that term, else this class's own approved weights,
+     * else the subject's.
+     */
+    public function weights(?int $term = null): array
     {
+        $level = $this->subject?->grade_level_id;
+        if ($term && is_array($this->term_weights[$term] ?? null)) {
+            return GradeComponents::merge($this->term_weights[$term], null, $level);
+        }
         if ($this->ww_weight !== null) {
-            return ['ww' => (int) $this->ww_weight, 'pt' => (int) $this->pt_weight, 'qa' => (int) $this->qa_weight, 'at' => (int) $this->at_weight];
+            return GradeComponents::merge(['ww' => $this->ww_weight, 'pt' => $this->pt_weight, 'qa' => $this->qa_weight, 'at' => $this->at_weight], $this->extra_weights, $level);
         }
 
         return $this->subject->weights();

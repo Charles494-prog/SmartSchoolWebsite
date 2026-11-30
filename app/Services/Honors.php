@@ -16,11 +16,13 @@ use Illuminate\Support\Collection;
 class Honors
 {
     /** How many to list: the adviser's choice for their section, else the school's (setup/settings). */
-    public static function topN(?Section $section = null): int
+    public static function topN(?Section $section = null, ?int $levelId = null): int
     {
         $own = $section ? Setting::get('honors_top_n_section_'.$section->id) : null;
+        $level = $levelId ?? $section?->grade_level_id;
+        $levelN = $level ? Setting::get('honors_top_n_level_'.$level) : null;
 
-        return max(3, (int) ($own ?: Setting::get('honors_top_n') ?: 10));
+        return max(3, (int) ($own ?: $levelN ?: Setting::get('honors_top_n') ?: 10));
     }
 
     /**

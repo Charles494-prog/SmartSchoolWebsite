@@ -56,6 +56,6 @@ class Classwork
         $w = $a->classSubject->weights()[$a->component] ?? null;
         $terms = $a->classSubject->section->gradeLevel->terms ?: 4;
 
-        return 'Counts toward '.self::COMPONENTS[$a->component].($w !== null ? ' ('.$w.'%)' : '').' · '.School::term((int) $a->term, $terms);
+        return 'Counts toward '.GradeComponents::label($a->component).($w !== null ? ' ('.$w.'%)' : '').' · '.School::term((int) $a->term, $terms);
     }
 }

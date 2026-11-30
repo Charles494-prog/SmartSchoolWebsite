@@ -18,10 +18,12 @@ use App\Models\User;
 use App\Notifications\GeneralNotice;
 use App\Services\Grading;
 use App\Services\Honors;
+use App\Support\GradeComponents;
 use App\Support\Role;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Validation\Rule;
 
 class GradebookController extends Controller
 {
@@ -77,7 +79,7 @@ class GradebookController extends Controller
         $this->authorizeClass($class);
         $data = $request->validate([
             'term' => 'required|integer|min:1|max:6',
-            'component' => 'required|in:ww,pt,qa',
+            'component' => ['required', Rule::in(array_keys(GradeComponents::scorable($class->subject->grade_level_id)))],
             'title' => 'required|max:120',
             'max_score' => 'required|numeric|min:1|max:1000',
             'given_on' => 'nullable|date',
@@ -187,26 +189,41 @@ class GradebookController extends Controller
     {
         $this->authorizeClass($class);
         $u = $request->user();
+        $keys = array_keys(GradeComponents::all($class->subject->grade_level_id));
         $data = $request->validate([
-            'ww' => 'required|integer|min:0|max:100', 'pt' => 'required|integer|min:0|max:100',
-            'qa' => 'required|integer|min:0|max:100', 'at' => 'required|integer|min:0|max:100',
+            'w' => 'required|array', 'w.*' => 'nullable|integer|min:0|max:100',
+            'scope' => 'nullable|in:all,term', 'term' => 'nullable|integer|min:1|max:6',
             'reason' => [$u->isAdmin() ? 'nullable' : 'required', 'max:1000'],
         ], ['reason.required' => 'Tell the admin why you want this change.']);
-        if ($data['ww'] + $data['pt'] + $data['qa'] + $data['at'] !== 100) {
-            return back()->withInput()->withErrors(['ww' => 'The parts must add up to 100%. Right now they add up to '.($data['ww'] + $data['pt'] + $data['qa'] + $data['at']).'%.']);
+        $weights = collect($keys)->mapWithKeys(fn ($k) => [$k => (int) ($data['w'][$k] ?? 0)])->all();
+        if (array_sum($weights) !== 100) {
+            return back()->withInput()->withErrors(['w' => 'The parts must add up to 100%. Right now they add up to '.array_sum($weights).'%.']);
         }
-        $w = ['ww_weight' => $data['ww'], 'pt_weight' => $data['pt'], 'qa_weight' => $data['qa'], 'at_weight' => $data['at']];
+        $term = ($data['scope'] ?? 'all') === 'term' ? (int) ($data['term'] ?? 0) ?: null : null;
+        $w = GradeComponents::split($weights);
         if ($u->isAdmin()) {
-            $class->update($w);
+            $this->applyWeights($class, $w, $term);
 
-            return back()->with('ok', 'Grading changed for this class. Grades are recomputed with the new weights.');
+            return back()->with('ok', ($term ? 'Grading changed for this grading period only.' : 'Grading changed for this class.').' Grades are recomputed with the new weights.');
         }
         $class->gradingRequests()->where('status', 'pending')->update(['status' => 'rejected', 'review_note' => 'Replaced by a newer request']);
-        $req = $class->gradingRequests()->create($w + ['requested_by' => $u->id, 'reason' => $data['reason']]);
+        $req = $class->gradingRequests()->create($w + ['term' => $term, 'requested_by' => $u->id, 'reason' => $data['reason']]);
         Notification::send(User::where('role', Role::ADMIN)->where('is_active', true)->get(), new GeneralNotice(
             'Grading change request', "{$u->name} wants to change grading for {$class->subject->name} – {$class->section->label()}.", route('gradebook.index', [], false)));
 
         return back()->with('ok', 'Request sent to the admin. The current weights stay in use until it is approved.');
+    }
+
+    /** Save weights on a class: for every grading period, or for one period only. */
+    private function applyWeights(ClassSubject $class, array $w, ?int $term): void
+    {
+        if ($term) {
+            $flat = ['ww' => $w['ww_weight'], 'pt' => $w['pt_weight'], 'qa' => $w['qa_weight'], 'at' => $w['at_weight']] + (array) ($w['extra_weights'] ?? []);
+            $class->update(['term_weights' => array_replace((array) $class->term_weights, [$term => $flat])]);
+
+            return;
+        }
+        $class->update($w);
     }
 
     public function reviewWeights(Request $request, GradingRequest $gradingRequest)
@@ -217,7 +234,7 @@ class GradebookController extends Controller
         $gradingRequest->update(['status' => $data['action'] === 'approve' ? 'approved' : 'rejected', 'reviewed_by' => $request->user()->id, 'reviewed_at' => now(), 'review_note' => $data['note'] ?? null]);
         $cs = $gradingRequest->classSubject;
         if ($data['action'] === 'approve') {
-            $cs->update(collect($gradingRequest->only(['ww_weight', 'pt_weight', 'qa_weight', 'at_weight']))->all());
+            $this->applyWeights($cs, $gradingRequest->only(['ww_weight', 'pt_weight', 'qa_weight', 'at_weight', 'extra_weights']), $gradingRequest->term);
         }
         $gradingRequest->requester->notify(new GeneralNotice(
             $data['action'] === 'approve' ? 'Grading change approved' : 'Grading change not approved',
@@ -229,7 +246,7 @@ class GradebookController extends Controller
     public function resetWeights(ClassSubject $class)
     {
         abort_unless(auth()->user()->isAdmin(), 403);
-        $class->update(['ww_weight' => null, 'pt_weight' => null, 'qa_weight' => null, 'at_weight' => null]);
+        $class->update(['ww_weight' => null, 'pt_weight' => null, 'qa_weight' => null, 'at_weight' => null, 'extra_weights' => null, 'term_weights' => null]);
 
         return back()->with('ok', 'This class uses the subject\'s standard weights again.');
     }
@@ -277,7 +294,7 @@ class GradebookController extends Controller
         // Perfect attendance and special awards: the section only (or everything the admin is looking at).
         $own = $scope === 'section' ? collect([$section])->filter() : $sections;
 
-        $n = $scope === 'section' ? Honors::topN($section) : Honors::topN();
+        $n = $scope === 'section' ? Honors::topN($section) : Honors::topN(null, $scope === 'level' ? (int) $levelId : null);
         // One level up, for the "also Top 2 in the whole grade level / school" surprises in the show.
         $upRows = match ($scope) {
             'section' => $section ? Honors::rows($all->where('grade_level_id', $section->grade_level_id)->values(), $term) : collect(),

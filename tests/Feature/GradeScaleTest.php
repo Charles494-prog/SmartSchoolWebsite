@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\ClassSubject;
+use App\Models\GradeComponent;
 use App\Models\GradeLevel;
 use App\Models\SchoolYear;
 use App\Models\Section;
@@ -9,6 +11,7 @@ use App\Models\Setting;
 use App\Models\Subject;
 use App\Models\User;
 use App\Services\Grading;
+use App\Services\Honors;
 use App\Support\GradeScale;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -109,18 +112,44 @@ class GradeScaleTest extends TestCase
         $this->get('/setup-wizard/levels')->assertOk()->assertSee('College');
     }
 
-    public function test_each_level_can_have_its_own_scale_and_passing_score(): void
+    public function test_ticked_levels_get_their_own_scale_passing_periods_and_top_n(): void
     {
-        $level = GradeLevel::where('name', 'Grade 12')->firstOrFail();
-        $this->get('/setup-wizard/subjects?scale_level='.$level->id)->assertOk()->assertSee('Passing score for Grade 12');
-        $this->post('/setup-wizard/subjects', ['ww' => 30, 'pt' => 50, 'qa' => 20, 'grade_scale_level' => $level->id, 'level_passing_grade' => 80] + $this->scale('college', 'scale'))->assertSessionHasNoErrors();
-        $this->assertSame('1.25', GradeScale::format(95, $level->id));
+        $g7 = GradeLevel::where('name', 'Grade 7')->firstOrFail();
+        $g8 = GradeLevel::where('name', 'Grade 8')->firstOrFail();
+        $this->get('/setup-wizard/subjects')->assertOk()->assertSee('Which grade levels are you setting up?')->assertSee('Select all');
+        $this->post('/setup-wizard/subjects', ['levels' => [$g7->id, $g8->id], 'stay' => 1, 'ww' => 25, 'pt' => 45, 'qa' => 30, 'passing_grade' => 80,
+            'grading_periods' => 2, 'honors_top_n' => 15] + $this->scale('college', 'scale'))
+            ->assertRedirect('/setup-wizard/subjects')->assertSessionHasNoErrors();
+        $this->assertSame('1.25', GradeScale::format(95, $g7->id));
+        $this->assertSame('1.25', GradeScale::format(95, $g8->id));
         $this->assertSame('95', GradeScale::label(95)); // rest of the school unchanged
-        $this->assertSame(80.0, GradeScale::passing($level->id));
+        $this->assertSame(80.0, GradeScale::passing($g8->id));
         $this->assertSame(75.0, GradeScale::passing());
-        $this->post('/setup-wizard/subjects', ['ww' => 30, 'pt' => 50, 'qa' => 20, 'grade_scale_level' => $level->id, 'grade_scale_reset' => 1])->assertSessionHasNoErrors();
-        $this->assertSame('95', GradeScale::label(95, $level->id));
-        $this->assertSame(75.0, GradeScale::passing($level->id));
+        $this->assertSame(2, $g7->fresh()->terms);
+        $this->assertSame(4, GradeLevel::where('name', 'Grade 1')->value('terms'));
+        $this->assertSame(15, Honors::topN(null, $g7->id));
+        $this->assertSame(['ww' => 25, 'pt' => 45, 'qa' => 30, 'at' => 0], Subject::where('grade_level_id', $g7->id)->first()->weights());
+        $this->assertNotSame(30, Subject::where('grade_level_id', GradeLevel::where('name', 'Grade 1')->value('id'))->first()->weights()['qa']);
+    }
+
+    public function test_custom_category_like_culminating_activity(): void
+    {
+        $this->post('/setup-wizard/subjects', ['ww' => 25, 'pt' => 45, 'qa' => 20, 'custom_present' => 1, 'custom' => [['label' => 'Culminating activity', 'weight' => 10]]] + $this->scale('deped', 'number'))->assertSessionHasNoErrors();
+        $c = GradeComponent::where('label', 'Culminating activity')->firstOrFail();
+        $subject = Subject::first();
+        $this->assertSame(10, $subject->weights()[$c->key]);
+        // teachers can score it and it counts
+        $cs = ClassSubject::where('subject_id', $subject->id)->firstOrFail();
+        $teacher = User::find($cs->teacher_id) ?? User::where('email', 'admin@school.test')->first();
+        $this->actingAs($teacher)->post(route('gradebook.assessments.store', $cs), ['term' => 1, 'component' => $c->key, 'title' => 'Final showcase', 'max_score' => 50])->assertSessionHasNoErrors();
+        $this->get(route('gradebook.show', $cs))->assertOk()->assertSee('Culminating activity');
+        // one-quarter weights through the admin
+        $this->actingAs(User::where('email', 'admin@school.test')->first())->post("/gradebook/{$cs->id}/weights", ['w' => ['ww' => 20, 'pt' => 40, 'qa' => 20, 'at' => 0, $c->key => 20], 'scope' => 'term', 'term' => 2])->assertSessionHas('ok');
+        $cs->refresh();
+        $this->assertSame(20, $cs->weights(2)[$c->key]);
+        $this->assertSame(10, $cs->weights(1)[$c->key]);
+        // over/under 100 rejected
+        $this->post('/setup-wizard/subjects', ['ww' => 25, 'pt' => 45, 'qa' => 20, 'custom' => [['label' => 'Extra', 'weight' => 50]]] + $this->scale('deped', 'number'))->assertSessionHasErrors('ww');
     }
 
     public function test_section_can_add_several_subjects_or_create_a_new_one(): void

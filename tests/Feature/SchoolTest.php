@@ -348,9 +348,9 @@ class SchoolTest extends TestCase
         $t = $this->as('teacher@school.test');
         $cs = ClassSubject::where('teacher_id', $t->id)->first();
         $before = $cs->weights();
-        $this->post("/gradebook/{$cs->id}/weights", ['ww' => 20, 'pt' => 50, 'qa' => 20, 'at' => 5, 'reason' => 'x'])->assertSessionHasErrors('ww'); // 95%
-        $this->post("/gradebook/{$cs->id}/weights", ['ww' => 20, 'pt' => 50, 'qa' => 20, 'at' => 10])->assertSessionHasErrors('reason');
-        $this->post("/gradebook/{$cs->id}/weights", ['ww' => 20, 'pt' => 50, 'qa' => 20, 'at' => 10, 'reason' => 'Attendance matters'])->assertSessionHas('ok');
+        $this->post("/gradebook/{$cs->id}/weights", ['w' => ['ww' => 20, 'pt' => 50, 'qa' => 20, 'at' => 5], 'reason' => 'x'])->assertSessionHasErrors('w'); // 95%
+        $this->post("/gradebook/{$cs->id}/weights", ['w' => ['ww' => 20, 'pt' => 50, 'qa' => 20, 'at' => 10]])->assertSessionHasErrors('reason');
+        $this->post("/gradebook/{$cs->id}/weights", ['w' => ['ww' => 20, 'pt' => 50, 'qa' => 20, 'at' => 10], 'reason' => 'Attendance matters'])->assertSessionHas('ok');
         $this->assertSame($before, $cs->fresh()->weights(), 'nothing changes before approval');
         $req = GradingRequest::where('class_subject_id', $cs->id)->firstOrFail();
         $this->post("/grading-requests/{$req->id}", ['action' => 'approve'])->assertForbidden(); // teacher cannot approve

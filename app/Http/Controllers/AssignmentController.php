@@ -11,6 +11,7 @@ use App\Models\Student;
 use App\Models\Submission;
 use App\Notifications\GeneralNotice;
 use App\Support\Classwork;
+use App\Support\GradeComponents;
 use App\Support\LiveReports;
 use App\Support\Role;
 use App\Support\School;
@@ -81,9 +82,9 @@ class AssignmentController extends Controller
             'type' => ['required', Rule::in(array_keys(Classwork::TYPES))],
             'title' => 'required|max:150', 'instructions' => 'nullable|max:10000',
             'due_at' => 'nullable|date', 'max_score' => 'nullable|numeric|min:1|max:1000',
-            'component' => 'nullable|in:ww,pt,qa', 'term' => 'nullable|required_with:component|integer|min:1|max:6',
+            'component' => ['nullable', Rule::in(array_keys(GradeComponents::scorable(ClassSubject::find($request->input('class_subject_id'))?->subject?->grade_level_id)))], 'term' => 'nullable|required_with:component|integer|min:1|max:6',
             'body_html' => 'nullable|max:200000',
-            'attachment' => 'nullable|file|max:20480',
+            'attachment' => 'nullable|file|max:20480|mimes:pdf,doc,docx,ppt,pptx,xls,xlsx,txt,zip,jpg,jpeg,png,gif,webp,mp4,webm,mov',
         ]);
         $class = ClassSubject::with('subject', 'section.gradeLevel')->findOrFail($data['class_subject_id']);
         abort_unless($this->classes()->contains('id', $class->id), 403);
@@ -130,8 +131,8 @@ class AssignmentController extends Controller
         $this->own($assignment);
         $data = $request->validate([
             'title' => 'required|max:150', 'instructions' => 'nullable|max:10000', 'due_at' => 'nullable|date', 'max_score' => 'nullable|numeric|min:1|max:1000',
-            'component' => 'nullable|in:ww,pt,qa', 'term' => 'nullable|required_with:component|integer|min:1|max:6', 'body_html' => 'nullable|max:200000',
-            'attachment' => 'nullable|file|max:20480', 'remove_attachment' => 'boolean',
+            'component' => ['nullable', Rule::in(array_keys(GradeComponents::scorable($assignment->classSubject->subject->grade_level_id)))], 'term' => 'nullable|required_with:component|integer|min:1|max:6', 'body_html' => 'nullable|max:200000',
+            'attachment' => 'nullable|file|max:20480|mimes:pdf,doc,docx,ppt,pptx,xls,xlsx,txt,zip,jpg,jpeg,png,gif,webp,mp4,webm,mov', 'remove_attachment' => 'boolean',
         ]);
         $cs = $assignment->classSubject;
         $graded = Classwork::gradable($assignment->type);
@@ -244,7 +245,7 @@ class AssignmentController extends Controller
 
     /**
      * Teacher-designed content (HTML/CSS/JS) as its own page, shown in a sandboxed frame:
-     * it can animate and run scripts, but cannot touch the rest of SmartSchool (see SecurityHeaders).
+     * it can animate and run scripts, but cannot touch the rest of E-School (see SecurityHeaders).
      */
     public function content(Assignment $assignment)
     {

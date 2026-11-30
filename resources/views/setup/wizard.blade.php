@@ -79,7 +79,7 @@
                                 <x-field name="school_phone" label="Phone" :value="$S('school_phone')" />
                             </div>
                             <x-field name="school_email" label="School email" type="email" :value="$S('school_email')" />
-                            <div x-data="{ preview: @js(\App\Models\Setting::logoUrl()) }">
+                            <div x-data="{ preview: @js(\App\Models\Setting::logoUrl()), err: '', max: {{ \App\Models\Setting::logoMaxKb() * 1024 }} }">
                                 <span class="label">School logo <span class="font-normal text-slate-500">(optional)</span></span>
                                 <div class="flex items-center gap-4">
                                     <span class="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-slate-100 ring-1 ring-slate-200 dark:bg-white/5 dark:ring-white/10">
@@ -87,8 +87,9 @@
                                         <x-icon name="cap" class="h-6 w-6 text-slate-400" x-show="!preview" />
                                     </span>
                                     <div>
-                                        <label class="btn min-h-11 cursor-pointer">Choose logo<input type="file" name="logo" accept="image/png,image/jpeg,image/webp" class="sr-only" x-on:change="preview = $event.target.files[0] ? URL.createObjectURL($event.target.files[0]) : preview"></label>
-                                        <p class="mt-1.5 text-xs text-slate-500">Square PNG, JPG or WebP, up to 2 MB. Shown on the menu, report cards and the browser tab.</p>
+                                        <label class="btn min-h-11 cursor-pointer">Choose logo<input type="file" name="logo" accept="image/png,image/jpeg,image/webp" class="sr-only" x-on:change="const f = $event.target.files[0]; err = ''; if (f && f.size > max) { err = 'This file is too large. Choose one up to ' + (max / 1048576).toFixed(1) + ' MB.'; $event.target.value = ''; } else if (f) { preview = URL.createObjectURL(f); }"></label>
+                                        <p class="field-error" x-show="err" x-text="err" role="alert"></p>
+                                        <p class="mt-1.5 text-xs text-slate-500">Square PNG, JPG or WebP, up to {{ round(\App\Models\Setting::logoMaxKb() / 1024, 1) }} MB. Shown on the menu, report cards and the browser tab.</p>
                                         @error('logo')<p class="field-error">{{ $message }}</p>@enderror
                                     </div>
                                 </div>
@@ -179,14 +180,12 @@
                             @break
 
                         @case('subjects')
-                            <div x-data="{ ww: {{ $weights->ww_weight ?? 30 }}, pt: {{ $weights->pt_weight ?? 50 }}, qa: {{ $weights->qa_weight ?? 20 }}, at: {{ $weights->at_weight ?? 0 }} }" class="space-y-4">
-                                @foreach(['ww' => ['Written work', 'Quizzes, seatwork, long tests'], 'pt' => ['Performance tasks', 'Projects, activities, recitation'], 'qa' => ['Quarterly exam', 'The exam at the end of each quarter'], 'at' => ['Attendance', 'Days present ÷ school days, from daily attendance. Leave 0 to not count it']] as $k => [$t, $d])
-                                    <div class="grid grid-cols-[1fr_6rem] items-center gap-4">
-                                        <div><div class="text-sm font-medium text-slate-900">{{ $t }}</div><div class="text-xs text-slate-500">{{ $d }}</div></div>
-                                        <div class="relative"><input class="input pr-8" type="number" min="0" max="100" name="{{ $k }}" x-model.number="{{ $k }}" aria-label="{{ $t }} percent"><span class="absolute top-1/2 right-3 -translate-y-1/2 text-sm text-slate-400">%</span></div>
-                                    </div>
-                                @endforeach
-                                <p class="text-sm" :class="ww + pt + qa + at === 100 ? 'text-emerald-700' : 'text-rose-700'">Total: <b x-text="ww + pt + qa + at"></b>% <span x-show="ww + pt + qa + at !== 100">– must be 100%</span></p>
+                            <div class="space-y-4">
+                                <div class="rounded-xl border border-brand-200 bg-brand-50/40 p-3 dark:border-brand-500/30 dark:bg-brand-500/5">
+                                    <x-level-picker name="levels" label="Which grade levels are you setting up?" help="Everything below is saved for the ticked levels. Tick another group after saving (e.g. Grades 1–6, then 7–10)." />
+                                    <button type="submit" name="stay" value="1" class="btn btn-sm mt-2">Save for these levels</button>
+                                </div>
+                                @include('partials.grade-components')
                                 <div class="grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-2 dark:border-white/10">
                                     <label class="block"><span class="label">Grading periods</span>
                                         <select name="grading_periods" class="input">@foreach([4 => 'Quarters (4)', 3 => 'Trimesters (3)', 2 => 'Semesters (2)'] as $n => $l)<option value="{{ $n }}" @selected(\App\Support\School::periods() === $n)>{{ $l }}</option>@endforeach</select>
@@ -202,12 +201,7 @@
                                         <option value="year_end" @selected(\App\Models\Setting::get('honors_titles_when') === 'year_end')>End of school year only</option>
                                     </select>
                                     @php $hl = array_filter(explode(',', (string) \App\Models\Setting::get('honors_titles_levels'))); @endphp
-                                    <p class="mt-2 text-xs text-slate-500">Only for some grade levels (e.g. graduating)? Tick them – leave all unticked for every level.</p>
-                                    <div class="mt-1 flex flex-wrap gap-2">
-                                        @foreach(\App\Models\GradeLevel::orderBy('sort_order')->get() as $gl)
-                                            <label class="flex items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 py-1 text-sm"><input type="checkbox" name="honors_titles_levels[]" value="{{ $gl->id }}" @checked(in_array((string) $gl->id, $hl, true))> {{ $gl->name }}</label>
-                                        @endforeach
-                                    </div>
+                                    <x-level-picker class="mt-2" name="honors_titles_levels" label="Grade levels that get honor titles" :selected="$hl ?: null" help="All ticked = every level." />
                                 </div>
                                 <div class="border-t border-slate-100 pt-4 dark:border-white/10">
                                     <h3 class="text-sm font-semibold text-slate-900">Grading scale</h3>
@@ -398,7 +392,7 @@
 
                         @case('documents')
                             @unless(\App\Support\School::allows('online_application'))
-                                <p class="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600">Online applications are off while SmartSchool runs on the school network only (LAN). This list is used if you switch to Hosted later.</p>
+                                <p class="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600">Online applications are off while E-School runs on the school network only (LAN). This list is used if you switch to Hosted later.</p>
                             @endunless
                             <x-document-requirements />
                             @break
@@ -455,7 +449,7 @@
                                         </div>
                                         <div class="flex gap-3 rounded-lg bg-slate-50 p-3 {{ $isLan ? 'opacity-70' : '' }} dark:bg-white/5">
                                             <x-icon name="home" class="mt-0.5 h-5 w-5 shrink-0 text-brand-700 dark:text-brand-300" />
-                                            <div class="text-sm"><p class="font-medium text-slate-900">From home</p><p class="mt-0.5 text-slate-600 dark:text-slate-300">{{ $isLan ? 'Only on the school Wi-Fi while SmartSchool runs offline. Switch to Online mode to allow this.' : 'Share the link on your Facebook page or group chat. No login needed.' }}</p></div>
+                                            <div class="text-sm"><p class="font-medium text-slate-900">From home</p><p class="mt-0.5 text-slate-600 dark:text-slate-300">{{ $isLan ? 'Only on the school Wi-Fi while E-School runs offline. Switch to Online mode to allow this.' : 'Share the link on your Facebook page or group chat. No login needed.' }}</p></div>
                                         </div>
                                     </div>
                                     <div>

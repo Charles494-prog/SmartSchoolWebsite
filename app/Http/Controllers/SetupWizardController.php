@@ -13,6 +13,7 @@ use App\Models\Subject;
 use App\Models\User;
 use App\Services\Tuition;
 use App\Support\Admission;
+use App\Support\GradeComponents;
 use App\Support\GradeScale;
 use App\Support\Role;
 use App\Support\School;
@@ -38,16 +39,16 @@ class SetupWizardController extends Controller
         'levels' => ['Grade levels', 'Which grade levels does your school offer?'],
         'rooms' => ['Rooms', 'What rooms do you have, and how many students fit in each?'],
         'subjects' => ['Subjects & grading', 'How are grades computed?'],
-        'staff' => ['Staff accounts', 'Who will use SmartSchool with you?'],
+        'staff' => ['Staff accounts', 'Who will use E-School with you?'],
         'sections' => ['Sections', "Let's create your sections."],
         'fees' => ['Fees', 'Is your school public or private?'],
         'documents' => ['Admission documents', 'Which documents should families submit?'],
-        'email' => ['Email & sign-in', 'Which email account should SmartSchool send from?'],
+        'email' => ['Email & sign-in', 'Which email account should E-School send from?'],
         'students' => ['Students & QR IDs', "Almost done! Here's how students get in."],
         'done' => ['Done', "You're all set!"],
     ];
 
-    /** Steps for this school: email/sign-in security only matter when SmartSchool runs Online. */
+    /** Steps for this school: email/sign-in security only matter when E-School runs Online. */
     public static function steps(): array
     {
         $steps = self::STEPS;
@@ -89,6 +90,9 @@ class SetupWizardController extends Controller
     {
         abort_unless(isset(self::steps()[$step]), 404);
         $message = $this->{'save'.Str::studly($step)}($request);
+        if ($request->boolean('stay')) {
+            return redirect()->route('setup.wizard', $step)->with('wizard_ok', $message);
+        }
         $keys = array_keys(self::steps());
         $next = $keys[array_search($step, $keys, true) + 1] ?? 'done';
         if (session('wizard_accounts')) {
@@ -128,7 +132,7 @@ class SetupWizardController extends Controller
 
     private function saveSchool(Request $r): string
     {
-        $d = $r->validate(['school_name' => 'required|max:150', 'school_address' => 'nullable|max:255', 'school_head' => 'nullable|max:150', 'school_phone' => 'nullable|max:50', 'school_email' => 'nullable|email|max:150', 'logo' => 'nullable|image|mimes:png,jpg,jpeg,webp|max:2048']);
+        $d = $r->validate(['school_name' => 'required|max:150', 'school_address' => 'nullable|max:255', 'school_head' => 'nullable|max:150', 'school_phone' => 'nullable|max:50', 'school_email' => 'nullable|email|max:150'] + Setting::logoRules(), Setting::logoMessages());
         foreach (collect($d)->except('logo') as $k => $v) {
             Setting::put($k, (string) $v);
         }
@@ -242,34 +246,44 @@ class SetupWizardController extends Controller
 
     private function saveSubjects(Request $r): string
     {
-        $d = $r->validate(['ww' => 'required|integer|between:0,100', 'pt' => 'required|integer|between:0,100', 'qa' => 'required|integer|between:0,100', 'at' => 'nullable|integer|between:0,100',
+        $d = $r->validate([
+            'levels' => 'nullable|array', 'levels.*' => 'integer|exists:grade_levels,id',
             'grading_periods' => 'nullable|in:2,3,4', 'honors_top_n' => 'nullable|integer|between:3,100',
             'honors_titles_when' => 'nullable|in:each_period,year_end', 'honors_titles_levels' => 'nullable|array', 'honors_titles_levels.*' => 'integer']);
-        $r->validate(['passing_grade' => 'nullable|numeric|between:50,100']);
         GradeScale::saveFrom($r);
-        if ($r->filled('passing_grade')) {
-            Setting::put('passing_grade', (string) $r->input('passing_grade'));
-        }
-        $d['at'] = (int) ($d['at'] ?? 0);
-        if ($d['ww'] + $d['pt'] + $d['qa'] + $d['at'] !== 100) {
-            throw ValidationException::withMessages(['ww' => 'The weights must add up to 100%.']);
-        }
-        Subject::query()->update(['ww_weight' => $d['ww'], 'pt_weight' => $d['pt'], 'qa_weight' => $d['qa'], 'at_weight' => $d['at']]);
-        if (! empty($d['grading_periods']) && ! Assessment::where('term', '>', (int) $d['grading_periods'])->exists()) {
-            GradeLevel::query()->update(['terms' => (int) $d['grading_periods']]);
+        GradeComponents::saveFrom($r);
+        $levels = GradeComponents::pickedLevels($r);
+        if (! empty($d['grading_periods'])) {
+            // Never shrink a level below a grading period that already has scores.
+            GradeLevel::when($levels, fn ($q, $l) => $q->whereIn('id', $l))->get()
+                ->reject(fn ($gl) => Assessment::where('term', '>', (int) $d['grading_periods'])->whereHas('classSubject.section', fn ($q) => $q->where('grade_level_id', $gl->id))->exists())
+                ->each(fn ($gl) => $gl->update(['terms' => (int) $d['grading_periods']]));
         }
         Setting::put('honors_titles_when', $d['honors_titles_when'] ?? 'each_period');
-        Setting::put('honors_titles_levels', implode(',', $d['honors_titles_levels'] ?? []));
+        $titled = GradeComponents::pickedLevels($r, 'honors_titles_levels');
+        Setting::put('honors_titles_levels', implode(',', $titled ?? []));
         if (! empty($d['honors_top_n'])) {
-            Setting::put('honors_top_n', (string) $d['honors_top_n']);
+            if ($levels) {
+                foreach ($levels as $l) {
+                    Setting::put('honors_top_n_level_'.$l, (string) $d['honors_top_n']);
+                }
+            } else {
+                Setting::put('honors_top_n', (string) $d['honors_top_n']);
+                foreach (GradeLevel::pluck('id') as $l) {
+                    Setting::put('honors_top_n_level_'.$l, '');
+                }
+            }
         }
         if (! Award::exists()) {
             foreach (Award::DEFAULTS as [$name, $desc]) {
                 Award::create(['name' => $name, 'description' => $desc]);
             }
         }
+        if ($levels) {
+            return 'Saved for '.GradeLevel::whereIn('id', $levels)->orderBy('sort_order')->pluck('name')->implode(', ').'. Tick another group to set it up, or press Save and continue.';
+        }
 
-        return 'Grading weights applied to every subject.';
+        return 'Grading set up for every grade level.';
     }
 
     private function saveStaff(Request $r): string

@@ -149,9 +149,9 @@ class GradeScale
     /** Validate and store the scale from a form (grade_scale[i][min|label|desc], grade_scale_show). */
     public static function saveFrom(Request $r): void
     {
-        $level = $r->filled('grade_scale_level') ? GradeLevel::findOrFail((int) $r->input('grade_scale_level')) : null;
-        if ($level && $r->boolean('grade_scale_reset')) {
-            $level->update(['grade_scale' => null, 'passing_grade' => null]);
+        $levels = GradeComponents::pickedLevels($r);
+        if ($levels && $r->boolean('grade_scale_reset')) {
+            GradeLevel::whereIn('id', $levels)->update(['grade_scale' => null, 'passing_grade' => null]);
 
             return;
         }
@@ -173,11 +173,19 @@ class GradeScale
         if ((float) $rows->last()['min'] !== 0.0) {
             throw ValidationException::withMessages(['grade_scale' => 'The last row must start at 0 so every grade has a place on the scale.']);
         }
-        if ($level) {
-            $pass = $r->validate(['level_passing_grade' => 'nullable|numeric|between:50,100'])['level_passing_grade'] ?? null;
-            $level->update(['grade_scale' => $rows->all(), 'passing_grade' => $pass]);
+        $pass = $r->validate(['passing_grade' => 'nullable|numeric|between:50,100'])['passing_grade'] ?? null;
+        if ($levels) {
+            // Only the ticked levels get this scale and passing score.
+            GradeLevel::whereIn('id', $levels)->update(['grade_scale' => $rows->toJson(), 'passing_grade' => $pass]);
         } else {
+            // Every level: this becomes the school's scale and no level keeps its own.
             Setting::put('grade_scale', $rows->toJson());
+            if ($pass !== null) {
+                Setting::put('passing_grade', (string) $pass);
+            }
+            if ($r->has('levels')) {   // every level was ticked on purpose
+                GradeLevel::query()->update(['grade_scale' => null, 'passing_grade' => null]);
+            }
         }
         Setting::put('grade_scale_show', $d['grade_scale_show']);
     }

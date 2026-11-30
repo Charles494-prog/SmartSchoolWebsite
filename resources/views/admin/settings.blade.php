@@ -34,7 +34,7 @@
             {{-- Section nav --}}
             <nav class="hidden lg:block">
                 <ul class="sticky top-24 space-y-0.5 text-sm">
-                    @foreach($sections + ['tuition' => ['Tuition'], 'periods' => ['Grading periods & honors'], 'personal' => ['Personal setup'], 'mode' => ['How SmartSchool runs'], 'email' => ['Email (SMTP)'], 'security' => ['Sign-in security'], 'admission' => ['Admission documents'], 'privacy' => ['Privacy notice']] as $id => [$title])
+                    @foreach($sections + ['tuition' => ['Tuition'], 'periods' => ['Grading periods & honors'], 'personal' => ['Personal setup'], 'mode' => ['How E-School runs'], 'email' => ['Email (SMTP)'], 'security' => ['Sign-in security'], 'admission' => ['Admission documents'], 'privacy' => ['Privacy notice']] as $id => [$title])
                         <li><a href="#{{ $id }}" class="block rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/5">{{ $title }}</a></li>
                     @endforeach
                     <li class="pt-3"><a href="{{ route('crud.index', 'school-years') }}" class="block rounded-lg px-3 py-2 text-slate-500 hover:bg-slate-100">School years →</a></li>
@@ -59,7 +59,7 @@
                                             <template x-if="preview"><img :src="preview" class="h-full w-full object-contain" alt=""></template>
                                             <template x-if="!preview"><x-icon name="cap" class="h-6 w-6 text-slate-300" /></template>
                                         </div>
-                                        <label class="btn btn-sm cursor-pointer">Upload new logo<input type="file" name="logo" accept="image/*" class="sr-only" @change="preview = URL.createObjectURL($event.target.files[0])"></label>
+                                        <label class="btn btn-sm cursor-pointer">Upload new logo<input type="file" name="logo" accept="image/png,image/jpeg,image/webp" class="sr-only" @change="const f = $event.target.files[0]; if (f && f.size > {{ \App\Models\Setting::logoMaxKb() * 1024 }}) { alert('This logo is too large. Choose one up to {{ round(\App\Models\Setting::logoMaxKb() / 1024, 1) }} MB.'); $event.target.value = ''; } else if (f) { preview = URL.createObjectURL(f); }"></label>
                                         @error('logo')<p class="field-error">{{ $message }}</p>@enderror
                                     </div>
                                 </div>
@@ -88,6 +88,8 @@
                                 </div>
                             @endforeach
                             @if($id === 'grading')
+                                <div class="px-6 py-5"><x-level-picker name="levels" label="Grade levels these grading settings apply to" help="Tick a group (e.g. Grades 7–10) to give it its own weights, scale and passing score." /></div>
+                                <div class="px-6 py-5"><div class="mb-3"><div class="text-sm font-medium text-slate-900">Grade categories and weights</div><p class="text-xs text-slate-500">What a grade is made of, e.g. add "Culminating activity".</p></div>@include('partials.grade-components', ['gcConfirm' => true])</div>
                                 <div class="px-6 py-5"><div class="mb-3"><div class="text-sm font-medium text-slate-900">Grading scale and passing score</div><p class="text-xs text-slate-500">How grades are shown: 0–100, 1.00–5.00, 4.0 GPA, letters, or your own.</p></div>@include('partials.grade-scale')</div>
                             @endif
                         </div>
@@ -209,8 +211,8 @@
 
                 <section id="mode" class="card scroll-mt-24 p-0" x-data="{ mode: @js(\App\Support\School::mode()) }">
                     <div class="border-b border-slate-100 px-6 py-5 dark:border-white/10">
-                        <h2 class="text-base font-semibold text-slate-900">How SmartSchool runs</h2>
-                        <p class="mt-0.5 text-sm text-slate-500">Chosen in the installer. Change it when your school moves from the school Wi-Fi to the internet, or back. <a class="link" href="{{ route('help.go-online') }}">How to put SmartSchool online →</a></p>
+                        <h2 class="text-base font-semibold text-slate-900">How E-School runs</h2>
+                        <p class="mt-0.5 text-sm text-slate-500">Chosen in the installer. Change it when your school moves from the school Wi-Fi to the internet, or back. <a class="link" href="{{ route('help.go-online') }}">How to put E-School online →</a></p>
                     </div>
                     <div class="space-y-4 px-6 py-5">
                         <div class="grid gap-3 sm:grid-cols-2">
@@ -224,10 +226,10 @@
                         <div x-show="mode !== @js(\App\Support\School::mode())" x-cloak class="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
                             <p class="font-semibold" x-text="mode === 'hosted' ? 'Before switching to Online' : 'Before switching to LAN'"></p>
                             <ul class="mt-1 list-disc space-y-1 pl-5" x-show="mode === 'hosted'">
-                                <li><b>SmartSchool becomes fully online: everyone needs internet to use it.</b> If the school's internet is down, nobody can sign in – including teachers taking attendance and the gate scanner.</li>
+                                <li><b>E-School becomes fully online: everyone needs internet to use it.</b> If the school's internet is down, nobody can sign in – including teachers taking attendance and the gate scanner.</li>
                                 <li>New features turn on: parent and student accounts, the online application form, email alerts, <b>Email (SMTP)</b> settings and <b>two-step sign-in</b> (both below on this page).</li>
                                 <li>Make a backup first (School setup → Backups).</li>
-                                <li>This turns on the online features. To reach SmartSchool from outside the school, it must also run on a web host – install it there with the Online option and restore your backup.</li>
+                                <li>This turns on the online features. To reach E-School from outside the school, it must also run on a web host – install it there with the Online option and restore your backup.</li>
                             </ul>
                             <a x-show="mode === 'hosted'" href="{{ route('help.go-online') }}" class="btn btn-sm mt-3 min-h-11 bg-white"><x-icon name="sparkles" class="h-4 w-4 text-violet-500" /> Step-by-step guide to go online</a>
                             <ul class="mt-1 list-disc space-y-1 pl-5" x-show="mode === 'lan'">
@@ -243,7 +245,7 @@
                     <input type="hidden" name="mail_present" value="1">
                     <div class="border-b border-slate-100 px-6 py-5 dark:border-white/10">
                         <h2 class="text-base font-semibold text-slate-900">Email (SMTP)</h2>
-                        <p class="mt-0.5 text-sm text-slate-500">The account SmartSchool sends email from: absence and late alerts, announcements, receipts and sign-in codes. Get these values from your email provider (Gmail with an app password, Brevo, Mailgun, your web host…).</p>
+                        <p class="mt-0.5 text-sm text-slate-500">The account E-School sends email from: absence and late alerts, announcements, receipts and sign-in codes. Get these values from your email provider (Gmail with an app password, Brevo, Mailgun, your web host…).</p>
                     </div>
                     <div class="space-y-4 px-6 py-5">
                         @unless($online)

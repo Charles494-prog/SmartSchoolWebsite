@@ -108,7 +108,7 @@ class StudentController extends Controller
                 'url' => route('students.show', $s),
             ]);
         }
-        if (mb_strlen($t) < 2 || ! $u->isStaff()) {
+        if (mb_strlen($t) < 2 || ! $u->hasRole(Role::ADMIN, Role::REGISTRAR, Role::CASHIER, Role::NURSE, Role::GUIDANCE, Role::LIBRARIAN, Role::TEACHER)) {
             return response()->json([]);
         }
         $q = Student::query()->where(fn ($w) => $w->where('last_name', 'like', "%$t%")->orWhere('first_name', 'like', "%$t%")->orWhere('student_no', 'like', "%$t%")->orWhere('lrn', 'like', "%$t%"));

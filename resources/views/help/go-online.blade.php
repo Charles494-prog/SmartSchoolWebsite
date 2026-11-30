@@ -7,7 +7,7 @@
          'note' => $latest ? 'Latest backup: '.$latest : null],
         ['title' => 'Choose where to host', 'done' => null, 'partial' => 'help._hosting-choose',
          'body' => 'Pick the kind of hosting that fits your school. Each option shows its own install steps in step 3.'],
-        ['title' => 'Install SmartSchool on the host', 'done' => null, 'partial' => 'help._hosting-install',
+        ['title' => 'Install E-School on the host', 'done' => null, 'partial' => 'help._hosting-install',
          'body' => 'Same program, now on the internet. The steps depend on what you picked in step 2.'],
         ['title' => 'Move your data', 'done' => null,
          'body' => 'Put the backup from step 1 on the host.',
@@ -20,20 +20,20 @@
          'note' => $mailReady ? 'Email is set up on this computer.' : 'Email is not set up on this computer yet.'],
         ['title' => 'Switch to Online and tell families', 'done' => $mode === 'hosted',
          'body' => 'Turns on parent and student accounts, online applications and email notices.',
-         'items' => ['Log in on the new address, open <b>School settings → How SmartSchool runs</b>, choose <b>Online</b> and click <b>Save changes</b>.', 'Check a parent login and the <b>/apply</b> form from a phone on mobile data (not the school Wi-Fi).', 'Share the new address with parents, students and staff.'],
+         'items' => ['Log in on the new address, open <b>School settings → How E-School runs</b>, choose <b>Online</b> and click <b>Save changes</b>.', 'Check a parent login and the <b>/apply</b> form from a phone on mobile data (not the school Wi-Fi).', 'Share the new address with parents, students and staff.'],
          'link' => [route('settings.edit').'#mode', 'Open School settings'],
          'note' => $mode === 'hosted' ? 'This copy is already set to Online.' : 'This copy is set to LAN.'],
     ];
 @endphp
-<x-layouts.app title="Put SmartSchool online">
+<x-layouts.app title="Put E-School online">
     <div class="mx-auto max-w-3xl">
         <a href="{{ route('settings.edit') }}#mode" class="mb-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-900"><x-icon name="arrow-left" class="h-4 w-4" />School settings</a>
-        <h1 class="h1">Put SmartSchool online</h1>
+        <h1 class="h1">Put E-School online</h1>
         <p class="muted mt-1 mb-6">Moving from the school Wi-Fi (LAN) to the internet so parents and students can log in from home. Follow these 6 steps in order. Your data is not lost at any point.</p>
 
         <div class="mb-6 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
             <p class="font-semibold">Online means internet is required</p>
-            <p class="mt-1">Once SmartSchool runs on a web host, everyone – staff, the gate scanner, parents – needs a working internet connection to use it. If the school's internet goes down, nobody at school can sign in until it is back. Consider a backup connection (e.g. mobile data / pocket Wi-Fi) for the office and the gate.</p>
+            <p class="mt-1">Once E-School runs on a web host, everyone – staff, the gate scanner, parents – needs a working internet connection to use it. If the school's internet goes down, nobody at school can sign in until it is back. Consider a backup connection (e.g. mobile data / pocket Wi-Fi) for the office and the gate.</p>
             <p class="mt-2 font-semibold">What you get</p>
             <ul class="mt-1 list-disc space-y-0.5 pl-5">
                 <li>Parent and student accounts (grades, attendance, payments from home)</li>

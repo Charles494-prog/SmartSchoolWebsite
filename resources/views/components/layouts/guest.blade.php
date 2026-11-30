@@ -31,7 +31,7 @@
     </main>
     <footer class="border-t border-slate-200">
         <div class="mx-auto flex max-w-5xl flex-wrap justify-between gap-2 px-4 py-6 text-xs text-slate-500 sm:px-6">
-            <span>© {{ date('Y') }} {{ \App\Models\Setting::get('school_name') }} · Powered by SmartSchool</span>
+            <span>© {{ date('Y') }} {{ \App\Models\Setting::get('school_name') }} · Powered by E-School</span>
             <a href="{{ route('privacy') }}" class="hover:text-slate-900">Privacy notice</a>
         </div>
     </footer>

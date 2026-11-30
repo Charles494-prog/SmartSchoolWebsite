@@ -1,4 +1,4 @@
-<x-layouts.app title="Set up SmartSchool for you">
+<x-layouts.app title="Set up E-School for you">
     @php
         $keys = array_keys($steps); $first = explode(' ', $u->name)[0];
         $stepIcon = ['hello' => 'sparkles', 'look' => 'settings', 'menu' => 'list', 'classes' => 'clipboard', 'parents' => 'users', 'payments' => 'wallet', 'teaching' => 'book-open', 'family' => 'bell', 'done' => 'check-circle'];
@@ -35,7 +35,7 @@
             {{-- Welcome --}}
             <section x-show="keys[i] === 'hello'">
                 <span class="flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-300"><x-icon name="sparkles" class="h-6 w-6" /></span>
-                <h1 class="mt-5 text-2xl font-bold">Hi {{ $first }}! Let's set SmartSchool up for you.</h1>
+                <h1 class="mt-5 text-2xl font-bold">Hi {{ $first }}! Let's set E-School up for you.</h1>
                 <p class="mt-2 text-slate-600 dark:text-slate-300">A few quick choices so the app fits the way you work. It takes about a minute, and you can change everything later in <b>My profile → Personal setup</b>.</p>
             </section>
 
@@ -91,7 +91,7 @@
                         <span><b class="block">Show my to-do list on Home</b><span class="text-sm text-slate-500">Everything you haven't turned in yet, with a link straight to it. It stays until you turn it in.</span></span></label>
                     <label class="flex items-start gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700"><input type="hidden" name="hide_turned_in" value="0"><input type="checkbox" name="hide_turned_in" value="1" class="mt-1" @checked($u->pref('hide_turned_in'))>
                         <span><b class="block">Hide work I already turned in</b><span class="text-sm text-slate-500">My classes shows everything by default. Tick this to see only what's left.</span></span></label>
-                    @unless($online)<p class="text-xs text-slate-500">Class cards appear when your school runs SmartSchool Online.</p>@endunless
+                    @unless($online)<p class="text-xs text-slate-500">Class cards appear when your school runs E-School Online.</p>@endunless
                 </section>
                 <section x-show="keys[i] === 'parents'" x-cloak class="space-y-4">
                     <h2 class="text-xl font-bold">Your parents or guardian</h2>

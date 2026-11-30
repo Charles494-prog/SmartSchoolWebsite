@@ -68,8 +68,8 @@
                     @forelse($s['items'] as $it)
                         @php $pct = $it['score'] !== null && $it['a']->max_score > 0 ? $it['score'] / $it['a']->max_score * 100 : null; @endphp
                         <div class="flex items-center gap-3 py-1.5 text-sm">
-                            <span class="h-2 w-2 shrink-0 rounded-full {{ $compDot[$it['a']->component] ?? 'bg-slate-400' }}"></span>
-                            <span class="min-w-0 flex-1 truncate text-slate-700 dark:text-slate-200">{{ $it['a']->title }} <span class="text-xs text-slate-400">{{ $compName[$it['a']->component] ?? '' }}@unless($term) · {{ \App\Support\School::term($it['a']->term, $terms) }}@endunless</span></span>
+                            <span class="h-2 w-2 shrink-0 rounded-full {{ $compDot[$it['a']->component] ?? \App\Support\GradeComponents::color($it['a']->component) }}"></span>
+                            <span class="min-w-0 flex-1 truncate text-slate-700 dark:text-slate-200">{{ $it['a']->title }} <span class="text-xs text-slate-400">{{ $compName[$it['a']->component] ?? \App\Support\GradeComponents::label($it['a']->component) ?? '' }}@unless($term) · {{ \App\Support\School::term($it['a']->term, $terms) }}@endunless</span></span>
                             <span class="h-1.5 w-20 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"><span class="block h-full rounded-full bg-slate-700 dark:bg-slate-300" style="width: {{ $pct ?? 0 }}%"></span></span>
                             <span class="w-16 text-right tabular-nums font-medium">{{ $it['score'] !== null ? $fmt($it['score']) : '—' }}<span class="font-normal text-slate-400">/{{ $fmt($it['a']->max_score) }}</span></span>
                         </div>

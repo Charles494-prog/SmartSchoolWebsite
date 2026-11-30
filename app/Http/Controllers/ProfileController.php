@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Conversation;
 use App\Models\User;
 use App\Support\Photo;
 use Illuminate\Http\Request;
@@ -53,9 +54,15 @@ class ProfileController extends Controller
         return back()->with('ok', 'Password changed.');
     }
 
-    /** Profile photos are private files: only signed-in users can see them. */
+    /** Profile photos are private: the owner, staff, and people who share a conversation with them. */
     public function photo(User $user)
     {
+        $me = auth()->user();
+        // Staff photos are visible to everyone signed in; students' and parents' photos are not.
+        $allowed = $me->id === $user->id || $me->isStaff() || $user->isStaff()
+            || ($me->role === 'parent' && $me->children()->where('user_id', $user->id)->exists())
+            || Conversation::whereHas('users', fn ($q) => $q->where('users.id', $me->id))->whereHas('users', fn ($q) => $q->where('users.id', $user->id))->exists();
+        abort_unless($allowed, 404);
         abort_unless($user->avatar_path && Storage::disk('local')->exists($user->avatar_path), 404);
 
         return response()->file(Storage::disk('local')->path($user->avatar_path), ['Cache-Control' => 'private, max-age=600']);

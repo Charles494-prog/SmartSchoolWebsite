@@ -169,7 +169,7 @@ return [
     |
     */
 
-    'secure' => env('SESSION_SECURE_COOKIE'),
+    'secure' => env('SESSION_SECURE_COOKIE', env('SMARTSCHOOL_MODE', 'hosted') === 'hosted' && env('APP_ENV') === 'production'),
 
     /*
     |--------------------------------------------------------------------------

@@ -6,6 +6,8 @@ use App\Models\Concerns\Auditable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class Setting extends Model
 {
@@ -74,10 +76,54 @@ class Setting extends Model
     }
 
     /** Saves a newly uploaded school logo and removes the one it replaces. */
+    /** Largest logo the server accepts, in KB (the PHP upload limit, capped at 8 MB). */
+    public static function logoMaxKb(): int
+    {
+        $v = trim((string) ini_get('upload_max_filesize'));
+        $n = (int) $v;
+        $kb = match (strtoupper(substr($v, -1))) {
+            'G' => $n * 1048576, 'M' => $n * 1024, 'K' => $n, default => intdiv($n, 1024)
+        };
+
+        return max(256, min(8192, $kb ?: 2048));
+    }
+
+    public static function logoRules(): array
+    {
+        return ['logo' => 'nullable|file|mimes:png,jpg,jpeg,webp|max:'.self::logoMaxKb()];
+    }
+
+    public static function logoMessages(): array
+    {
+        $mb = round(self::logoMaxKb() / 1024, 1);
+
+        return [
+            'logo.uploaded' => "The logo did not upload. It is probably larger than {$mb} MB; use a smaller PNG or JPG.",
+            'logo.max' => "The logo must be {$mb} MB or smaller.",
+            'logo.mimes' => 'Upload the logo as PNG, JPG or WebP.',
+        ];
+    }
+
     public static function storeLogo(UploadedFile $file): void
     {
         $old = self::get('logo_path');
-        self::put('logo_path', $file->store('branding', 'local'));
+        // Re-encode to a PNG of at most 512px: strips metadata and anything hidden in the file.
+        $img = @imagecreatefromstring((string) file_get_contents($file->getRealPath()));
+        if ($img === false) {
+            throw ValidationException::withMessages(['logo' => 'This picture could not be read. Save it as PNG or JPG and try again.']);
+        }
+        $w = imagesx($img);
+        $h = imagesy($img);
+        $scale = min(1, 512 / max($w, $h));
+        $out = imagecreatetruecolor(max(1, (int) round($w * $scale)), max(1, (int) round($h * $scale)));
+        imagealphablending($out, false);
+        imagesavealpha($out, true);
+        imagecopyresampled($out, $img, 0, 0, 0, 0, imagesx($out), imagesy($out), $w, $h);
+        ob_start();
+        imagepng($out, null, 9);
+        $path = 'branding/logo-'.Str::random(12).'.png';
+        Storage::disk('local')->put($path, (string) ob_get_clean());
+        self::put('logo_path', $path);
         if ($old && $old !== self::get('logo_path')) {
             Storage::disk('local')->delete($old);
         }

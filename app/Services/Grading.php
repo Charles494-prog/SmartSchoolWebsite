@@ -2,7 +2,6 @@
 
 namespace App\Services;
 
-use App\Models\Assessment;
 use App\Models\AttendanceRecord;
 use App\Models\ClassSubject;
 use App\Models\Enrollment;
@@ -10,6 +9,7 @@ use App\Models\Score;
 use App\Models\Section;
 use App\Models\Setting;
 use App\Models\Student;
+use App\Support\GradeComponents;
 use App\Support\GradeScale;
 
 /**
@@ -104,7 +104,7 @@ class Grading
         $students = $cs->section->students()->get();
         $assessments = $cs->assessments()->where('term', $term)->get();
         $scores = Score::whereIn('assessment_id', $assessments->pluck('id'))->get()->groupBy('student_id');
-        $weights = $cs->weights();
+        $weights = $cs->weights($term);
         $att = $weights['at'] > 0 ? self::attendanceTotals($cs, $term) : [];
         $rows = [];
         foreach ($students as $s) {
@@ -140,7 +140,7 @@ class Grading
                 $totals[$a->component][0] += (float) ($scores[$a->id]->score ?? 0);
                 $totals[$a->component][1] += (float) $a->max_score;
             }
-            $w = $cs->weights();
+            $w = $cs->weights((int) $t);
             if ($w['at'] > 0 && ($a = self::attendanceTotalsMemo($cs, $t)[$s->id] ?? null)) {
                 $totals['at'] = $a;
             }
@@ -279,6 +279,6 @@ class Grading
 
     public static function componentLabel(string $c): string
     {
-        return Assessment::COMPONENTS[$c] ?? ($c === 'at' ? 'Attendance' : $c);
+        return GradeComponents::label($c);
     }
 }

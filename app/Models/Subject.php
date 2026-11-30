@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Support\GradeComponents;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -12,7 +13,7 @@ class Subject extends Model
 
     protected $guarded = ['id'];
 
-    protected $casts = ['is_active' => 'boolean'];
+    protected $casts = ['is_active' => 'boolean', 'extra_weights' => 'array'];
 
     public function gradeLevel(): BelongsTo
     {
@@ -21,6 +22,6 @@ class Subject extends Model
 
     public function weights(): array
     {
-        return ['ww' => (int) $this->ww_weight, 'pt' => (int) $this->pt_weight, 'qa' => (int) $this->qa_weight, 'at' => (int) $this->at_weight];
+        return GradeComponents::merge(['ww' => $this->ww_weight, 'pt' => $this->pt_weight, 'qa' => $this->qa_weight, 'at' => $this->at_weight], $this->extra_weights, $this->grade_level_id);
     }
 }

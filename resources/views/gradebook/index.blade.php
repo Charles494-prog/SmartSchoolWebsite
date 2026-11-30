@@ -5,12 +5,12 @@
             <h2 class="h2 mb-3">Grading changes waiting for your approval</h2>
             <div class="space-y-3">
                 @foreach($weightRequests as $r)
-                    @php $old = $r->classSubject->weights(); $names = ['ww' => 'Quizzes', 'pt' => 'Projects', 'qa' => 'Exams', 'at' => 'Attendance']; @endphp
+                    @php $old = $r->classSubject->weights($r->term); @endphp
                     <div class="rounded-xl p-4 ring-1 ring-slate-200" x-data="{ no:false }">
-                        <div class="flex flex-wrap items-center gap-2"><div class="flex-1"><b>{{ $r->classSubject->subject->name }}</b> · {{ $r->classSubject->section->label() }} <span class="text-slate-500">· {{ $r->requester->name }} · {{ $r->created_at->diffForHumans() }}</span></div></div>
+                        <div class="flex flex-wrap items-center gap-2"><div class="flex-1"><b>{{ $r->classSubject->subject->name }}</b> · {{ $r->classSubject->section->label() }} <span class="text-slate-500">· {{ $r->requester->name }} · {{ $r->created_at->diffForHumans() }}</span> <span class="badge bg-violet-100 text-violet-700">{{ $r->term ? 'Only '.\App\Support\School::term($r->term, $r->classSubject->section->gradeLevel->terms ?? 4) : 'Every grading period' }}</span></div></div>
                         <div class="mt-3 flex flex-wrap gap-2 text-sm">
                             @foreach($r->weights() as $k => $v)
-                                <span class="rounded-lg px-2.5 py-1 {{ $v != $old[$k] ? 'bg-amber-50 ring-1 ring-amber-200' : 'bg-slate-50' }}">{{ $names[$k] }}: @if($v != $old[$k])<s class="text-slate-400">{{ $old[$k] }}%</s> → @endif<b>{{ $v }}%</b></span>
+                                @continue(! $v && ! ($old[$k] ?? 0))<span class="rounded-lg px-2.5 py-1 {{ $v != ($old[$k] ?? 0) ? 'bg-amber-50 ring-1 ring-amber-200' : 'bg-slate-50' }}">{{ \App\Support\GradeComponents::label($k) }}: @if($v != ($old[$k] ?? 0))<s class="text-slate-400">{{ $old[$k] ?? 0 }}%</s> → @endif<b>{{ $v }}%</b></span>
                             @endforeach
                         </div>
                         <p class="mt-2 text-sm text-slate-600">“{{ $r->reason }}”</p>

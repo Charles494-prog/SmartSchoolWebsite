@@ -2,6 +2,7 @@
     @php
         $CW = \App\Support\Classwork::class;
         $weights = $class->weights();
+        $comps = \App\Support\GradeComponents::scorable($class->subject->grade_level_id);
         $slot = $class->slots->sortBy('starts_at')->first();
         $work = $posts->filter(fn ($p) => $CW::gradable($p->type));
         $openTerm = collect(range(1, $terms))->first(fn ($t) => ! $class->isLocked($t)) ?? 1;
@@ -74,7 +75,8 @@
                 <div class="card">
                     <h2 class="font-semibold">How this class is graded</h2>
                     <ul class="mt-3 space-y-1.5 text-sm">
-                        @foreach($CW::COMPONENTS as $k => $label)
+                        @foreach(\App\Support\GradeComponents::all($class->subject->grade_level_id) as $k => $label)
+                            @continue(! ($weights[$k] ?? 0))
                             <li class="flex justify-between gap-2"><span>{{ $label }}</span><b>{{ $weights[$k] ?? 0 }}%</b></li>
                         @endforeach
                     </ul>
@@ -130,7 +132,7 @@
                                 <label class="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 p-3 text-sm has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50 dark:border-slate-700 dark:has-[:checked]:bg-brand-500/10">
                                     <input type="radio" name="component" value="" x-model="counts"> <span><b>Not included</b><span class="block text-xs text-slate-500">Practice only – students still see the score</span></span>
                                 </label>
-                                @foreach($CW::COMPONENTS as $k => $label)
+                                @foreach($comps as $k => $label)
                                     <label class="flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 p-3 text-sm has-[:checked]:border-brand-600 has-[:checked]:bg-brand-50 dark:border-slate-700 dark:has-[:checked]:bg-brand-500/10">
                                         <input type="radio" name="component" value="{{ $k }}" x-model="counts"> <span><b>{{ $label }}</b><span class="block text-xs text-slate-500">{{ $weights[$k] ?? 0 }}% of the grade</span></span>
                                     </label>
@@ -154,7 +156,7 @@
                             <span :class="design && 'rotate-90'" class="transition"><x-icon name="chevron" class="h-4 w-4" /></span>
                         </button>
                         <div x-show="design" x-cloak class="space-y-3 border-t border-slate-100 p-4 dark:border-slate-800">
-                            <p class="text-xs text-slate-500">Shown inside its own box on the post, so your styles and scripts only affect that box – never the rest of SmartSchool. You can paste embed codes too (YouTube, an <b>H5P</b> embed from h5p.org or Lumi, Google Slides).</p>
+                            <p class="text-xs text-slate-500">Shown inside its own box on the post, so your styles and scripts only affect that box – never the rest of E-School. You can paste embed codes too (YouTube, an <b>H5P</b> embed from h5p.org or Lumi, Google Slides).</p>
                             <label class="block"><span class="label">Your code</span>
                                 <textarea name="body_html" rows="14" spellcheck="false" class="input font-mono text-xs" placeholder="Paste one whole block – HTML with <style> and <script> inside, or a full page (<!doctype html>…). Embed codes work too.">{{ old('body_html') }}</textarea>
                             </label>
