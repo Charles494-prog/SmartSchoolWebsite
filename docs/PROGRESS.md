@@ -12,7 +12,7 @@ Updated after each phase. Percentages are rough effort estimates.
 | 3 | Principal/Dean/Head roles, approval chain, Sign Mode | | 0% |
 | 4 | Timetable on schedule templates, attendance rework | | 0% |
 | 5 | Gate visitor passes + logbook | | 0% |
-| 6 | Students hub, promotion, assign sections, ID print fix, scholarships | | 0% |
+| 6 | Students hub, promotion, assign sections, ID print fix, scholarships, room reservations | Done | 100% |
 | 7 | Finance ledger, immutable payments, discount policy | | 0% |
 | 8 | Class cards overhaul | | 0% |
 | 9 | Dashboards, student home, announcements | | 0% |
@@ -36,3 +36,11 @@ Updated after each phase. Percentages are rough effort estimates.
 - [x] English/Filipino translation files (lang/en, lang/fil) for the new messages; older screens move over as they are rebuilt
 - [x] Double-submit protection on every POST form (one-time key + buttons locked while saving)
 - [ ] Offline draft queue for attendance/grades: moved to Phase 4 with the attendance rework
+
+## Phase 6 checklist
+- [x] Students hub (`/students-hub`): counts that need attention (no section, no LRN, scholarships to review) and every student tool
+- [x] Promotion stepper: years → dry-run preview per grade (students without a general average flagged) → sectioning → confirm
+- [x] Assign sections: drag board gains tap-to-move (touch), search; N+1 on transferee tags removed; student choice unchanged
+- [x] ID card print fix: fixed 2×5 grid per A4 page with cut lines, rows never split across pages, cards sorted by name
+- [x] Scholarships: programs (CRUD, slots, window, linked discount), portal apply/withdraw, review with slot limit, notices, access logged
+- [x] Room reservations: staff request, admin/registrar/principal approve, clashes with approved reservations and timetable classes refused

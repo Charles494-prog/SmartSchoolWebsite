@@ -13,6 +13,7 @@ use App\Models\Section;
 use App\Models\SectionAllocation;
 use App\Models\Student;
 use App\Models\Subject;
+use App\Models\Transfer;
 use App\Models\User;
 use App\Notifications\GeneralNotice;
 use App\Services\Allocator;
@@ -64,6 +65,7 @@ class AllocationController extends Controller
         $plan = array_intersect_key($plan, $students);
         $prevStatus = Enrollment::whereIn('student_id', $enrollments->pluck('student_id'))->where('school_year_id', '!=', $a->school_year_id)->latest('enrolled_on')->get()->unique('student_id')->pluck('status', 'student_id');
         $apps = Application::whereIn('student_id', $enrollments->pluck('student_id'))->pluck('reference_no', 'student_id');
+        $transferees = Transfer::whereIn('student_id', $enrollments->pluck('student_id'))->where('direction', 'in')->pluck('student_id')->flip();
 
         return view('allocation.wizard', [
             'step' => $step, 'a' => $a, 'sections' => $sections, 'enrollments' => $enrollments, 'students' => $students, 'plan' => $plan,
@@ -71,7 +73,7 @@ class AllocationController extends Controller
             'tags' => $enrollments->mapWithKeys(fn ($e) => [$e->id => array_values(array_filter([
                 ($prevStatus[$e->student_id] ?? null) === 'retained' ? 'Retained' : null,
                 isset($apps[$e->student_id]) ? 'New · '.$apps[$e->student_id] : null,
-                $e->student->transfers()->where('direction', 'in')->exists() ? 'Transferee' : null,
+                isset($transferees[$e->student_id]) ? 'Transferee' : null,
             ]))]),
             'teachers' => User::where('role', Role::TEACHER)->where('is_active', true)->orderBy('name')->pluck('name', 'id'),
             'rooms' => Room::where('is_active', true)->where(fn ($q) => $q->where('grade_level_id', $a->grade_level_id)->orWhereNull('grade_level_id'))->orderBy('name')->get(),

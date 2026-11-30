@@ -26,6 +26,8 @@ use App\Http\Controllers\PortalController;
 use App\Http\Controllers\PostCommentController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\QuizController;
+use App\Http\Controllers\RoomBookingController;
+use App\Http\Controllers\ScholarshipController;
 use App\Http\Controllers\SectionController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\SetupWizardController;
@@ -111,6 +113,9 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::post('/assignments/{assignment}', [PortalController::class, 'submit'])->name('portal.submit');
         Route::get('/classes', [PortalController::class, 'classes'])->name('portal.classes');
         Route::get('/id-card', [PortalController::class, 'idCard'])->name('portal.id');
+        Route::get('/scholarships', [ScholarshipController::class, 'portal'])->name('portal.scholarships');
+        Route::post('/scholarships', [ScholarshipController::class, 'apply'])->middleware('throttle:10,1')->name('portal.scholarships.apply');
+        Route::post('/scholarships/{application}/withdraw', [ScholarshipController::class, 'withdraw'])->name('portal.scholarships.withdraw');
         Route::get('/services', [ServiceController::class, 'index'])->middleware('module:document_requests')->name('portal.services');
         Route::post('/services/{student}', [ServiceController::class, 'request'])->middleware('module:document_requests')->name('portal.services.request');
         Route::get('/shop', [ShopController::class, 'store'])->middleware('module:bookstore')->name('portal.shop');
@@ -121,6 +126,20 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::post('/quiz-attempts/{attempt}', [QuizController::class, 'submit'])->name('quiz.submit');
         Route::get('/classes/{class}', [PortalController::class, 'classroom'])->name('portal.class');
         Route::post('/classes/{class}/color', [PortalController::class, 'color'])->name('portal.color');
+    });
+
+    // Phase 6: students hub, scholarships, room reservations
+    Route::get('/students-hub', [StudentController::class, 'hub'])->middleware('role:admin,registrar,principal,dean')->name('students.hub');
+    Route::middleware('role:admin,registrar,principal')->group(function () {
+        Route::get('/scholarships', [ScholarshipController::class, 'index'])->name('scholarships.index');
+        Route::get('/scholarships/{application}', [ScholarshipController::class, 'show'])->name('scholarships.show');
+        Route::post('/scholarships/{application}/decide', [ScholarshipController::class, 'decide'])->name('scholarships.decide');
+        Route::post('/room-bookings/{booking}/decide', [RoomBookingController::class, 'decide'])->name('rooms.bookings.decide');
+    });
+    Route::middleware('role:admin,registrar,principal,dean,head,teacher,cashier,librarian,nurse,guidance,hr,bookstore')->group(function () {
+        Route::get('/room-bookings', [RoomBookingController::class, 'index'])->name('rooms.bookings');
+        Route::post('/room-bookings', [RoomBookingController::class, 'store'])->middleware('throttle:30,1')->name('rooms.bookings.store');
+        Route::post('/room-bookings/{booking}/cancel', [RoomBookingController::class, 'cancel'])->name('rooms.bookings.cancel');
     });
 
     // Students (view rules are checked per student inside the controller)

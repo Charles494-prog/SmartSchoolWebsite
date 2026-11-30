@@ -8,7 +8,11 @@
 <style>
     @page { margin: 22px 24px; }
     /* CR80 card size: 243 x 153 pt. Laid out with tables (dompdf-friendly) so text never overlaps. */
-    .card { width: 241px; height: 151px; border: 1px solid #cbd5e1; border-radius: 6px; display: inline-block; margin: 4px; overflow: hidden; vertical-align: top; }
+    /* Print fix: cards sit in a fixed 2 x 5 grid per A4 page (no inline-block wrapping), and a row never splits across pages. */
+    .sheet { border-collapse: collapse; }
+    .sheet tr { page-break-inside: avoid; }
+    .slot { width: 251px; height: 157px; padding: 0; vertical-align: top; border: 0.5px dashed #cbd5e1; } /* dashed = cut line */
+    .card { width: 241px; height: 151px; border: 1px solid #cbd5e1; margin: 2px auto; overflow: hidden; page-break-inside: avoid; }
     .top { background: #0f172a; color: #fff; height: 20px; }
     .top td { padding: 0 7px; height: 20px; vertical-align: middle; }
     .top img { width: 14px; height: 14px; }
@@ -21,14 +25,18 @@
     .val { font-weight: bold; font-size: 8px; }
     .qr { width: 70px; height: 70px; }
 </style></head><body>
-@foreach($students as $s)
+@foreach($students->values()->chunk(10) as $page)
+<table class="sheet" align="center" cellpadding="0" cellspacing="0" @if(! $loop->last) style="page-break-after: always" @endif>
+@foreach($page->values()->chunk(2) as $row)
+<tr>
+@foreach($row as $s)
     @php
         $e = $enrollments[$s->id] ?? null;
         $photo = \App\Support\Photo::dataUri($s->photo_path);
         $name = trim(preg_replace('/\s+/', ' ', $s->first_name.' '.($s->middle_name ? mb_substr($s->middle_name, 0, 1).'.' : '').' '.$s->last_name.' '.$s->suffix));
         $size = mb_strlen($name) > 30 ? 7 : (mb_strlen($name) > 20 ? 8 : 9.5);
     @endphp
-    <div class="card">
+    <td class="slot"><div class="card">
         <table class="top" width="100%" cellpadding="0" cellspacing="0"><tr>
             @if($logo)<td style="width:14px;padding-right:0"><img src="{{ $logo }}"></td>@endif
             <td class="school">{{ $school }}</td>
@@ -46,6 +54,11 @@
             <td style="width:58%;padding-left:7px;vertical-align:top"><div class="lbl">GRADE &amp; SECTION</div><div class="val">{{ $e?->gradeLevel?->name }}{{ $e?->section?->name ? ' – '.$e->section->name : '' }}{{ $e ? '' : '—' }}</div></td>
             <td style="padding-right:7px;vertical-align:top"><div class="lbl">LRN</div><div class="val">{{ $s->lrn ?: '—' }}</div></td>
         </tr></table>
-    </div>
+    </div></td>
+@endforeach
+@if($row->count() < 2)<td class="slot" style="border:0"></td>@endif
+</tr>
+@endforeach
+</table>
 @endforeach
 </body></html>

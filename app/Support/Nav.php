@@ -8,6 +8,7 @@ use App\Models\Assignment;
 use App\Models\Department;
 use App\Models\GradeSubmission;
 use App\Models\PaymentProof;
+use App\Models\ScholarshipApplication;
 use App\Models\ServiceRequest;
 use App\Models\Setting;
 use App\Models\ShopOrder;
@@ -88,6 +89,7 @@ class Nav
                 'Registrar' => [
                     ...(School::module('document_requests') ? [$item('Request documents', 'portal.services', 'file', 'TOR, certificates and other documents', 'sky', 'portal.services*')] : []),
                     $item('Print ID card', 'portal.id', 'qr', 'Your QR ID card for the gate and class', 'emerald'),
+                    $item('Scholarships', 'portal.scholarships', 'award', 'Apply for a scholarship and see the result', 'amber', 'portal.scholarships*'),
                 ],
                 'Bookstore' => School::module('bookstore') ? [$item('Bookstore', 'portal.shop', 'tag', 'Order books, uniforms and school merch', 'amber')] : [],
                 'School news' => [
@@ -121,6 +123,8 @@ class Nav
                 $item('Sign Mode', 'sign.index', 'check-square', 'Everything waiting for your approval, one at a time', 'emerald') + ['badge' => $signCount],
                 $item('Grade approvals', 'approvals.index', 'check-square', 'Grades by section and status', 'amber', 'approvals.*'),
                 $is(Role::PRINCIPAL, Role::DEAN) ? $item('Students', 'students.index', 'users', 'Find a student, profiles and guardians', 'indigo', 'students.*') : null,
+                $is(Role::PRINCIPAL, Role::DEAN) ? $item('Students hub', 'students.hub', 'layers', 'What needs attention, and every student tool', 'indigo') : null,
+                $is(Role::PRINCIPAL) ? $item('Scholarships', 'scholarships.index', 'award', 'Review scholarship applications', 'amber', 'scholarships.*') : null,
                 $is(Role::PRINCIPAL, Role::DEAN) ? $item('Honor roll', 'honors', 'award', 'Ranking and honors per section', 'amber') : null,
                 $is(Role::PRINCIPAL, Role::DEAN) ? $item('Timetable', 'timetable', 'clock', 'Weekly schedule by room, section or teacher', 'sky') : null,
                 $is(Role::PRINCIPAL, Role::DEAN) ? $crud('Departments and heads', 'departments', 'layers', 'Learning areas or colleges, and who heads each') : null,
@@ -135,6 +139,8 @@ class Nav
             $students[] = $item('Students', 'students.index', 'users', 'Find a student, profiles and guardians', 'indigo', 'students.*');
         }
         if ($is(Role::ADMIN, Role::REGISTRAR)) {
+            $students[] = $item('Students hub', 'students.hub', 'layers', 'What needs attention, and every student tool', 'indigo');
+            $students[] = $item('Scholarships', 'scholarships.index', 'award', 'Review scholarship applications', 'amber', 'scholarships.*') + ['badge' => ScholarshipApplication::where('status', 'pending')->count()];
             $students[] = $item('Classes & sections', 'sections.index', 'layers', 'Sections, teachers and schedules', 'sky', 'sections.*');
             if ($r === Role::REGISTRAR) {
                 $students[] = $crud('Rooms', 'rooms', 'home', 'Classrooms and how many seats each has');
@@ -210,6 +216,9 @@ class Nav
         ];
         if ($is(Role::ADMIN, Role::REGISTRAR)) {
             $comm[] = $crud('Add events', 'events', 'calendar-plus', 'Put dates on the school calendar');
+        }
+        if (! $is(Role::AUDITOR)) {
+            $comm[] = $item('Room reservations', 'rooms.bookings', 'calendar', 'Reserve a room for a meeting or event', 'sky', 'rooms.bookings*');
         }
         $g['Communication'] = $comm;
 

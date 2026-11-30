@@ -424,11 +424,20 @@ class SectionController extends Controller
         return implode(', ', array_map(fn ($x) => $d[$x], $days));
     }
 
-    public function promotion()
+    /** Promotion stepper: 1 pick years -> 2 check the preview -> 3 how to section -> 4 confirm. Steps 2-4 need both years. */
+    public function promotion(Request $request)
     {
+        $years = SchoolYear::orderByDesc('starts_on')->get();
+        $from = $years->firstWhere('id', (int) $request->query('from'));
+        $to = $years->firstWhere('id', (int) $request->query('to'));
+        $ready = $from && $to && ! $from->is($to);
+
         return view('sections.promotion', [
-            'years' => SchoolYear::orderByDesc('starts_on')->get(),
+            'years' => $years, 'from' => $from, 'to' => $to, 'ready' => $ready,
             'passing' => Setting::get('passing_grade'),
+            'preview' => $ready ? EnrollmentService::preview($from->id, (float) Setting::get('passing_grade')) : null,
+            'sectionsReady' => $ready ? Section::where('school_year_id', $to->id)->distinct()->pluck('grade_level_id')->all() : [],
+            'choiceAllowed' => School::allows('student_section_choice'),
         ]);
     }
 

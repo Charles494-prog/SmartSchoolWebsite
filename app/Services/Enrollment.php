@@ -88,14 +88,47 @@ class Enrollment
      *
      * @return array{promoted: int, retained: int, graduated: int}
      */
+    /** The promotion rule for one enrollment: [general average or null, passed?, next grade level or null when graduating]. */
+    private static function decide(EnrollmentModel $e, float $passing): array
+    {
+        $ga = $e->general_average ?? ($e->section ? Grading::reportCard($e)['general_average'] : null);
+        $passed = $ga !== null && $ga >= (float) ($e->gradeLevel->passing_grade ?? $passing);
+
+        return [$ga, $passed, $passed ? $e->gradeLevel->next : $e->gradeLevel];
+    }
+
+    /**
+     * Dry run of promote(): nothing is saved. Per grade: how many would be promoted, retained or graduate,
+     * plus the students with no general average yet (they would be retained, so the registrar should check them first).
+     *
+     * @return array{grades: array<int, array{name: string, promoted: int, retained: int, graduated: int}>, missing: array<int, array{name: string, grade: string, section: ?string}>, total: int}
+     */
+    public static function preview(int $fromYearId, float $passing): array
+    {
+        $out = ['grades' => [], 'missing' => [], 'total' => 0];
+        $enrollments = EnrollmentModel::with(['gradeLevel', 'section', 'student'])->where('school_year_id', $fromYearId)->where('status', 'enrolled')->get()
+            ->sortBy(fn ($e) => [$e->gradeLevel->sort_order, $e->student->last_name]);
+        foreach ($enrollments as $e) {
+            [$ga, $passed, $next] = self::decide($e, $passing);
+            $g = &$out['grades'][$e->grade_level_id];
+            $g ??= ['name' => $e->gradeLevel->name, 'promoted' => 0, 'retained' => 0, 'graduated' => 0];
+            $g[$passed ? ($next ? 'promoted' : 'graduated') : 'retained']++;
+            unset($g);
+            if ($ga === null) {
+                $out['missing'][] = ['name' => $e->student->full_name, 'grade' => $e->gradeLevel->name, 'section' => $e->section?->name];
+            }
+            $out['total']++;
+        }
+
+        return $out;
+    }
+
     public static function promote(int $fromYearId, int $toYearId, float $passing): array
     {
         $out = ['promoted' => 0, 'retained' => 0, 'graduated' => 0];
         $enrollments = EnrollmentModel::with(['gradeLevel', 'section', 'student'])->where('school_year_id', $fromYearId)->where('status', 'enrolled')->get();
         foreach ($enrollments as $e) {
-            $ga = $e->general_average ?? ($e->section ? Grading::reportCard($e)['general_average'] : null);
-            $passed = $ga !== null && $ga >= (float) ($e->gradeLevel->passing_grade ?? $passing);
-            $next = $passed ? $e->gradeLevel->next : $e->gradeLevel;
+            [$ga, $passed, $next] = self::decide($e, $passing);
             if ($passed && ! $next) {
                 $e->update(['status' => 'graduated', 'general_average' => $ga]);
                 $e->student->update(['status' => 'graduated']);
