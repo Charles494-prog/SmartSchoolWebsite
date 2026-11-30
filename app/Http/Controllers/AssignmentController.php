@@ -18,6 +18,7 @@ use App\Support\GradeComponents;
 use App\Support\LiveReports;
 use App\Support\Role;
 use App\Support\School;
+use App\Support\Trash;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -56,7 +57,7 @@ class AssignmentController extends Controller
         }
         $classes = $this->classes()->load('teacher', 'slots')->loadCount(['assignments' => fn ($q) => $q->whereNotIn('type', ['announcement', 'material'])]);
         $ids = $classes->pluck('id');
-        $toReview = Submission::whereNull('submissions.score')->join('assignments', 'assignments.id', '=', 'submissions.assignment_id')->whereIn('assignments.class_subject_id', $ids)
+        $toReview = Submission::whereNull('submissions.score')->join('assignments', 'assignments.id', '=', 'submissions.assignment_id')->whereNull('assignments.deleted_at')->whereIn('assignments.class_subject_id', $ids)
             ->selectRaw('assignments.class_subject_id, count(*) as n')->groupBy('assignments.class_subject_id')->pluck('n', 'class_subject_id');
         $next = Assignment::whereIn('class_subject_id', $ids)->whereNotNull('due_at')->where('due_at', '>=', now())->orderBy('due_at')->get()->groupBy('class_subject_id')->map->first();
 
@@ -199,12 +200,10 @@ class AssignmentController extends Controller
             return back()->with('error', 'This work is part of grades that were already submitted, so it can\'t be deleted.');
         }
         $class = $assignment->class_subject_id;
-        DB::transaction(function () use ($assignment) {
-            Assessment::whereKey($assignment->assessment_id)->delete();
-            $assignment->delete();
-        });
+        Trash::moveToTrash($assignment, auth()->id());
 
-        return redirect()->route('assignments.class', $class)->with('ok', 'Deleted.');
+        return redirect()->route('assignments.class', $class)->with('ok', 'Moved to the trash.')
+            ->with('undo', ['type' => 'assignments', 'ids' => [$assignment->id]]);
     }
 
     public function show(Assignment $assignment)

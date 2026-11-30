@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class Event extends Model
 {
-    use Auditable;
+    use Auditable, Concerns\Trashable;
 
     protected $guarded = ['id'];
 

@@ -19,6 +19,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DataSettingsController;
 use App\Http\Controllers\DbHealthController;
 use App\Http\Controllers\DevController;
+use App\Http\Controllers\EarlyWarningController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\FinanceSettingsController;
 use App\Http\Controllers\FirstRunController;
@@ -46,6 +47,8 @@ use App\Http\Controllers\SetupWizardController;
 use App\Http\Controllers\ShopController;
 use App\Http\Controllers\SignModeController;
 use App\Http\Controllers\StudentController;
+use App\Http\Controllers\SystemHealthController;
+use App\Http\Controllers\TrashController;
 use App\Http\Controllers\WelcomeController;
 use App\Http\Middleware\ThrottleWrites;
 use App\Mail\SignInCodeMail;
@@ -488,6 +491,16 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::post('/enrollments/{enrollment}/grades', [CollegeController::class, 'grades'])->middleware('throttle:60,1')->name('enrollment.grades');
         Route::post('/enrollments/{enrollment}/assess', [CollegeController::class, 'assess'])->middleware('throttle:30,1')->name('enrollment.assess');
     });
+
+    // Phase 12: trash and undo, early-warning digest, system health.
+    Route::get('/trash', [TrashController::class, 'index'])->name('trash.index');
+    Route::post('/trash/undo', [TrashController::class, 'undo'])->middleware('throttle:30,1')->name('trash.undo');
+    Route::post('/trash/{type}/{id}/restore', [TrashController::class, 'restore'])->whereNumber('id')->middleware('throttle:60,1')->name('trash.restore');
+    Route::delete('/trash/{type}/{id}', [TrashController::class, 'destroy'])->whereNumber('id')->middleware('throttle:60,1')->name('trash.destroy');
+    Route::get('/early-warnings', [EarlyWarningController::class, 'index'])->middleware('role:admin,principal,guidance,teacher')->name('early-warning.index');
+    Route::post('/early-warnings/settings', [EarlyWarningController::class, 'settings'])->middleware(['role:admin', 'throttle:30,1'])->name('early-warning.settings');
+    Route::get('/system-health', [SystemHealthController::class, 'index'])->middleware('role:admin')->name('system-health.index');
+
     Route::get('/manage/{resource}', [CrudController::class, 'index'])->name('crud.index');
     Route::get('/manage/{resource}/create', [CrudController::class, 'create'])->name('crud.create');
     Route::post('/manage/{resource}', [CrudController::class, 'store'])->name('crud.store');

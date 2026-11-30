@@ -167,6 +167,17 @@
                 </div>
             @endif
         @endforeach
+        @if(is_array(session('undo')) && ! empty(session('undo')['ids']))
+            <form method="post" action="{{ route('trash.undo') }}" x-data="{ show: true, busy: false }" x-show="show" x-init="setTimeout(() => show = false, 15000)" x-on:submit="busy = true" x-transition
+                  class="pointer-events-auto flex max-w-xl items-center gap-3 rounded-2xl bg-slate-800 px-4 py-2 text-sm text-white shadow-lg" data-undo-toast>
+                @csrf
+                <input type="hidden" name="type" value="{{ session('undo')['type'] }}">
+                @foreach(session('undo')['ids'] as $undoId)<input type="hidden" name="ids[]" value="{{ (int) $undoId }}">@endforeach
+                <x-icon name="trash" class="h-5 w-5 shrink-0" /><span class="flex-1">In the trash.</span>
+                <button class="min-h-11 rounded-lg px-3 font-semibold underline hover:bg-white/10" x-bind:disabled="busy"><span x-show="!busy">Undo</span><span x-show="busy" x-cloak>Restoring…</span></button>
+                <button type="button" x-on:click="show=false" class="flex h-11 w-11 items-center justify-center opacity-70 hover:opacity-100" aria-label="Dismiss"><x-icon name="x" class="h-4 w-4" /></button>
+            </form>
+        @endif
     </div>
 
     <main id="app-main" @if($ajaxForms ?? false) data-ajax-forms @endif class="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 {{ $isPortal ? 'pb-28 lg:pb-8' : '' }}">

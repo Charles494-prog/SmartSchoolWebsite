@@ -248,6 +248,12 @@ class Nav
         if ($is(Role::GUIDANCE) && School::module('guidance')) {
             $more[] = $crud('Guidance', 'guidance-records', 'compass', 'Counseling notes (confidential)', 'violet');
         }
+        if ($is(Role::ADMIN, Role::PRINCIPAL, Role::GUIDANCE, Role::TEACHER)) {
+            $more[] = $item('Early warnings', 'early-warning.index', 'alert', 'Students with rising absences, falling scores or missing work', 'rose');
+        }
+        if ($is(Role::REGISTRAR)) {
+            $more[] = $item('Trash', 'trash.index', 'trash', 'Restore or permanently delete removed records');
+        }
         if ($is(Role::ADMIN) && School::module('assets')) {
             $more[] = $crud('School property', 'school-assets', 'layers', 'Equipment and furniture, location and custodian');
         }
@@ -288,6 +294,8 @@ class Nav
                 $item('Activity log', 'audit', 'history', 'Who changed what, and when'),
                 $item('Backups', 'backups.index', 'database', 'Save a copy of all data'),
                 $item('Database health', 'db-health.index', 'database', 'Table sizes, missing indexes and archiving old school years'),
+                $item('System health', 'system-health.index', 'database', 'Background jobs, backups, disk space and database size'),
+                $item('Trash', 'trash.index', 'trash', 'Restore or permanently delete removed records'),
                 $item('Data and backups', 'data-settings.edit', 'history', 'How long backups, messages and the activity log are kept'),
                 ...(School::module('finance') ? [$item('Finance settings', 'finance-settings.edit', 'wallet', 'Discount policy and payment plan choice')] : []),
             ];

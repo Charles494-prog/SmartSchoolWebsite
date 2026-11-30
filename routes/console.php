@@ -29,3 +29,9 @@ Schedule::command('eschool:db-health')->dailyAt('03:00')->withoutOverlapping();
 
 // Superadmin daily summary of the alerts set to "Once a day" (Section 1.8).
 Schedule::call(fn () => AdminAlerts::sendDigest())->dailyAt('07:00')->name('admin-digest');
+
+// Trash: delete for good what has been in the trash longer than the retention period (Settings default 30 days).
+Schedule::command('eschool:trash-purge')->dailyAt('02:30')->withoutOverlapping();
+
+// Early-warning digest for advisers and guidance (weekly on Mondays, or daily per Settings).
+Schedule::command('eschool:early-warning')->dailyAt('06:00')->withoutOverlapping();

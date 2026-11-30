@@ -93,7 +93,7 @@ class Dashboard
         $classes = ClassSubject::with('subject', 'section.gradeLevel')->where('teacher_id', $u->id)
             ->whereHas('section', fn ($s) => $s->where('school_year_id', $sy?->id))->get();
         $toCheck = Submission::query()->whereNull('submissions.score')
-            ->join('assignments', 'assignments.id', '=', 'submissions.assignment_id')
+            ->join('assignments', 'assignments.id', '=', 'submissions.assignment_id')->whereNull('assignments.deleted_at')
             ->whereIn('assignments.class_subject_id', $classes->pluck('id'))
             ->groupBy('assignments.class_subject_id')->selectRaw('assignments.class_subject_id, count(*) c')->pluck('c', 'class_subject_id');
 

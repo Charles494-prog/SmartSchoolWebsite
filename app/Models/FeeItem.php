@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class FeeItem extends Model
 {
-    use Auditable;
+    use Auditable, Concerns\Trashable;
 
     protected $guarded = ['id'];
 
