@@ -8,6 +8,7 @@ use App\Http\Middleware\RequestId;
 use App\Http\Middleware\RequireModule;
 use App\Http\Middleware\RoleMiddleware;
 use App\Http\Middleware\SecurityHeaders;
+use App\Http\Middleware\SetLocale;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -29,6 +30,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->append(SecurityHeaders::class);
         $middleware->appendToGroup('web', AccountGuard::class);
         $middleware->appendToGroup('web', LanOnlyAccess::class);
+        $middleware->appendToGroup('web', SetLocale::class);
         $middleware->appendToGroup('web', EnsureOnboarded::class);
         $middleware->appendToGroup('web', Idempotency::class);
         $middleware->redirectGuestsTo(fn () => route('login'));

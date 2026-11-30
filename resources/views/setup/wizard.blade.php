@@ -10,6 +10,7 @@
         'school' => 'This goes on report cards, receipts and ID cards.',
         'year' => 'Two dates matter here, and they are different: when families can start registering, and the first day students go to class.',
         'levels' => 'Untick the levels you don\'t offer. Levels that already have sections or students are never removed.',
+        'schedule' => 'Tick several grade levels and apply one schedule to all of them, then change breaks for any single grade. College levels get no breaks unless you type them.',
         'rooms' => 'Room capacity is used to warn you when a section has more students than its room fits.',
         'subjects' => 'I already added common subjects for every grade level. Set how grades are weighted – you can still change a single subject later.',
         'staff' => 'Each person gets their own login. Pick what they can open – a teacher only sees their own classes, a guard only sees the gate scanner.',
@@ -496,6 +497,11 @@
                                     </div>
                                 </div>
                             </div>
+                            @break
+
+                        @case('schedule')
+                            @include('partials.session-templates')
+                            <p class="text-xs text-slate-500">Need a different school day? Add one under <a class="underline" href="{{ route('crud.index', 'session-templates') }}">Class schedules</a>. You can change this later in Settings → Schedules per grade.</p>
                             @break
 
                         @case('done')

@@ -1,8 +1,8 @@
 @php
     $u = auth()->user();
-    $nav = \App\Support\Nav::for($u);
-    $primary = \App\Support\Nav::primary($u);
-    $palette = collect($nav)->flatMap(fn ($items, $group) => collect($items)->map(fn ($i) => ['label' => $i['label'], 'hint' => $i['desc'], 'url' => $i['url'], 'group' => $group ?: 'Go to']))->values();
+    $nav = \App\Support\Nav::localize(\App\Support\Nav::for($u));
+    $primary = \App\Support\Nav::localizeItems(\App\Support\Nav::primary($u));
+    $palette = collect($nav)->flatMap(fn ($items, $group) => collect($items)->map(fn ($i) => ['label' => $i['label'], 'hint' => $i['desc'], 'url' => $i['url'], 'group' => $group ?: __('nav.ui.go_to')]))->values();
     $unread = $u->unreadNotifications()->count();
     $school = \App\Models\Setting::get('school_name');
     $logo = \App\Models\Setting::logoUrl();
@@ -11,7 +11,7 @@
     $canSearch = $u->hasRole('admin', 'registrar', 'teacher', 'cashier', 'nurse', 'guidance', 'librarian');
 @endphp
 <!DOCTYPE html>
-<html lang="en" class="h-full bg-slate-50 dark:bg-slate-950" x-data :class="{ dark: $store.theme.dark }">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full bg-slate-50 dark:bg-slate-950" x-data :class="{ dark: $store.theme.dark }">
 <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">if (localStorage.theme === 'dark') document.documentElement.classList.add('dark')</script>
 <head>
     <meta charset="utf-8">
@@ -73,6 +73,11 @@
 <div :class="mini ? 'lg:pl-20' : 'lg:pl-72'" class="lg:pl-72 transition-[padding] duration-300">
     {{-- Top bar --}}
     <header class="sticky top-0 z-30 border-b border-slate-200/70 bg-white dark:border-white/10 dark:bg-slate-900">
+        @if(\App\Support\School::isSandbox())
+            <div class="flex items-center justify-center gap-2 bg-amber-100 px-4 py-2 text-center text-sm font-medium text-amber-950" role="status" data-sandbox-banner>
+                <x-icon name="alert" class="h-4 w-4 shrink-0" /> <span>{{ __('nav.ui.sandbox_banner') }}</span>
+            </div>
+        @endif
         @if(\App\Http\Controllers\DevController::impersonating())
             <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-fuchsia-800 px-4 py-2 text-sm font-medium text-white" role="status">
                 <x-icon name="key" class="h-4 w-4" /> <span>Viewing as <b>{{ $u->roleLabel() }}</b> – {{ $u->name }}</span>
@@ -82,7 +87,7 @@
         <div class="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6">
             <button class="rounded-xl p-2 text-slate-600 hover:bg-slate-100 lg:hidden" @click="menu=true" aria-label="Open menu"><x-icon name="menu" /></button>
             <button @click="$dispatch('palette')" class="flex min-w-0 max-w-md flex-1 items-center gap-3 rounded-md bg-slate-100 px-3.5 py-2.5 text-left text-sm text-slate-400 hover:bg-slate-200/70 dark:bg-white/5 dark:hover:bg-white/10">
-                <x-icon name="search" class="h-4 w-4" /><span class="flex-1 truncate">{{ $canSearch ? 'Search students or jump to a page…' : 'Search…' }}</span>
+                <x-icon name="search" class="h-4 w-4" /><span class="flex-1 truncate">{{ $canSearch ? __('nav.ui.search_students') : __('nav.ui.search') }}</span>
                 <kbd class="hidden rounded-md bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-500 shadow-sm sm:inline dark:bg-white/10">Ctrl K</kbd>
             </button>
             <div class="ml-auto flex items-center gap-1">
@@ -99,8 +104,8 @@
                     </button>
                     <div x-show="o" x-cloak x-transition @click.outside="o=false" class="absolute right-0 mt-2 max-h-[80vh] w-72 overflow-y-auto rounded-2xl bg-white shadow-xl ring-1 ring-slate-900/10 dark:bg-slate-900 dark:ring-white/10">
                         <div class="border-b border-slate-100 px-4 py-3"><div class="text-sm font-semibold">{{ $u->name }}</div><div class="truncate text-xs text-slate-500">{{ $u->email }}</div></div>
-                        <a href="{{ route('profile.edit') }}" class="flex min-h-11 items-center gap-2 px-4 py-2.5 text-sm hover:bg-slate-50 dark:hover:bg-white/5"><x-icon name="user" class="h-4 w-4 text-slate-400" /> My profile</a>
-                        @if($u->role !== 'admin')<a href="{{ route('welcome') }}" class="flex min-h-11 items-center gap-2 px-4 py-2.5 text-sm hover:bg-slate-50 dark:hover:bg-white/5"><x-icon name="sparkles" class="h-4 w-4 text-slate-400" /> Personal setup</a>@endif
+                        <a href="{{ route('profile.edit') }}" class="flex min-h-11 items-center gap-2 px-4 py-2.5 text-sm hover:bg-slate-50 dark:hover:bg-white/5"><x-icon name="user" class="h-4 w-4 text-slate-400" /> {{ __('nav.ui.my_profile') }}</a>
+                        @if($u->role !== 'admin')<a href="{{ route('welcome') }}" class="flex min-h-11 items-center gap-2 px-4 py-2.5 text-sm hover:bg-slate-50 dark:hover:bg-white/5"><x-icon name="sparkles" class="h-4 w-4 text-slate-400" /> {{ __('nav.ui.personal_setup') }}</a>@endif
                         <a href="{{ route('privacy') }}" class="flex items-center gap-2 px-4 py-2.5 text-sm hover:bg-slate-50"><x-icon name="shield" class="h-4 w-4 text-slate-400" /> Privacy</a>
                         <button type="button" @click="$store.theme.toggle()" class="flex min-h-11 w-full items-center gap-2 px-4 py-2.5 text-left text-sm hover:bg-slate-50 dark:hover:bg-white/5">
                             <svg x-show="!$store.theme.dark" class="h-4 w-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
@@ -149,7 +154,15 @@
                                 </div>
                             </div>
                         @endif
-                        <form method="post" action="{{ route('logout') }}" data-logout>@csrf<button class="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-rose-600 hover:bg-rose-50"><x-icon name="logout" class="h-4 w-4" /> Log out</button></form>
+                        <form method="post" action="{{ route('locale.update') }}" class="border-t border-slate-100 px-4 py-3 dark:border-white/10">@csrf
+                            <span class="mb-1.5 block text-xs font-semibold text-slate-500" id="lang-label">{{ __('nav.ui.language') }}</span>
+                            <div class="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-white/5" role="group" aria-labelledby="lang-label">
+                                @foreach(config('smartschool.locales') as $code => $name)
+                                    <button name="locale" value="{{ $code }}" lang="{{ $code }}" class="min-h-11 rounded-lg text-sm {{ app()->getLocale() === $code ? 'bg-white font-semibold text-slate-900 shadow-sm dark:bg-slate-800 dark:text-white' : 'text-slate-600 dark:text-slate-300' }}" @if(app()->getLocale() === $code) aria-pressed="true" @else aria-pressed="false" @endif>{{ $name }}</button>
+                                @endforeach
+                            </div>
+                        </form>
+                        <form method="post" action="{{ route('logout') }}" data-logout>@csrf<button class="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-rose-600 hover:bg-rose-50"><x-icon name="logout" class="h-4 w-4" /> {{ __('nav.ui.log_out') }}</button></form>
                     </div>
                 </div>
             </div>

@@ -8,9 +8,11 @@ use App\Models\GradeLevel;
 use App\Models\Room;
 use App\Models\SchoolYear;
 use App\Models\Section;
+use App\Models\SessionTemplate;
 use App\Models\Setting;
 use App\Models\Subject;
 use App\Models\User;
+use App\Services\ClassSchedules;
 use App\Services\SetupSections;
 use App\Services\Tuition;
 use App\Support\Admission;
@@ -43,6 +45,7 @@ class SetupWizardController extends Controller
         'school' => ['Your school', 'Tell me about your school.'],
         'year' => ['School year', 'Which school year are we setting up?'],
         'levels' => ['Grade levels', 'Which grade levels does your school offer?'],
+        'schedule' => ['Class schedules', 'What time does each grade level go to school?'],
         'rooms' => ['Rooms', 'What rooms do you have, and how many students fit in each?'],
         'subjects' => ['Subjects & grading', 'How are grades computed?'],
         'staff' => ['Staff accounts', 'Who will use E-Skwela with you?'],
@@ -72,6 +75,9 @@ class SetupWizardController extends Controller
     public function show(string $step = 'welcome')
     {
         abort_unless(isset(self::steps()[$step]), 404);
+        if ($step === 'schedule') {
+            ClassSchedules::ensurePresets();
+        }
         $accounts = $step === 'staff' ? session('wizard_accounts') : null;
         session()->forget('wizard_accounts');
         $keys = array_keys(self::steps());
@@ -88,6 +94,7 @@ class SetupWizardController extends Controller
             'year' => $year,
             'levels' => GradeLevel::orderBy('sort_order')->whereIn('department', School::departments())->get(),
             'keptLevels' => $step === 'levels' ? GradeLevel::whereNotIn('department', School::departments())->where(fn ($q) => $q->whereHas('sections')->orWhereExists(fn ($e) => $e->from('enrollments')->whereColumn('enrollments.grade_level_id', 'grade_levels.id')))->orderBy('sort_order')->pluck('name') : collect(),
+            'templates' => $step === 'schedule' ? SessionTemplate::orderBy('name')->get() : collect(),
             'rooms' => Room::orderBy('name')->get(),
             'teachers' => User::where('role', Role::TEACHER)->orderBy('name')->pluck('name', 'id'),
             'staff' => User::whereNotIn('role', [Role::STUDENT, Role::PARENT])->where('id', '!=', auth()->id())->orderBy('name')->get(),
@@ -137,6 +144,14 @@ class SetupWizardController extends Controller
         Setting::put('two_step', $two);
 
         return SchoolMail::configured() ? 'Email settings saved. Send a test from School settings any time.' : 'Saved. You can set up email later in School settings.';
+    }
+
+    private function saveSchedule(Request $r): string
+    {
+        $d = $r->validate(ClassSchedules::rules());
+        $n = ClassSchedules::save($d['template'] ?? [], $d['breaks'] ?? []);
+
+        return "Class schedules saved for {$n} grade levels.";
     }
 
     private function saveDocuments(Request $r): string

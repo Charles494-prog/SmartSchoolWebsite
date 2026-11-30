@@ -307,6 +307,7 @@ class Nav
                 $crud('Grade levels', 'grade-levels', 'cap', 'Kinder to Grade 12'),
                 $crud('Departments and heads', 'departments', 'layers', 'Learning areas or colleges, and who heads each'),
                 $crud('Class schedules', 'session-templates', 'clock', 'School day, periods and breaks per grade'),
+                $item('Schedules per grade', 'schedules.edit', 'clock', 'Which schedule each grade follows, and its own breaks'),
                 $crud('Learner & staff IDs', 'identifier-types', 'key', 'LRN and other ID numbers, and their rules'),
                 $crud('Rooms', 'rooms', 'home', 'Classrooms and how many seats each has'),
                 $crud('User accounts', 'users', 'shield', 'Staff logins and roles'),
@@ -352,10 +353,37 @@ class Nav
         return $items->values()->all();
     }
 
+    /** A menu word in the person's language (lang/<locale>/nav.php); unknown words stay in English. */
+    public static function t(string $text): string
+    {
+        $map = trans('nav.labels');
+
+        return is_array($map) && isset($map[$text]) ? $map[$text] : $text;
+    }
+
+    /**
+     * Translate labels, descriptions and group names for display only. The English label stays in
+     * 'key' because hidden/locked features and the start page are stored by it.
+     */
+    public static function localize(array $groups): array
+    {
+        $out = [];
+        foreach ($groups as $group => $items) {
+            $out[$group === '' ? '' : self::t($group)] = self::localizeItems($items);
+        }
+
+        return $out;
+    }
+
+    public static function localizeItems(array $items): array
+    {
+        return array_map(fn ($i) => ['key' => $i['label'], 'label' => self::t($i['label']), 'desc' => self::t($i['desc'])] + $i, $items);
+    }
+
     /** Items for the "What would you like to do?" section, grouped by category (Home left out). */
     public static function groupedTiles(User $u): array
     {
-        return collect(self::for($u))
+        return collect(self::localize(self::for($u)))
             ->map(fn ($items) => array_values(array_filter($items, fn ($i) => $i['icon'] !== 'home' || $i['label'] !== 'Home')))
             ->filter()
             ->mapWithKeys(fn ($items, $group) => [$group ?: 'General' => $items])

@@ -8,6 +8,9 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-full bg-slate-50 font-sans text-slate-800 antialiased">
+@if(\App\Support\School::isSandbox())
+    <div class="bg-amber-100 px-4 py-2 text-center text-sm font-medium text-amber-950" role="status" data-sandbox-banner>{{ __('nav.ui.sandbox_banner') }}</div>
+@endif
     <header class="border-b border-slate-200 bg-white text-slate-900">
         <div class="mx-auto flex h-16 max-w-5xl items-center gap-3 px-4 sm:px-6">
             <a href="{{ url('/') }}" class="flex items-center gap-3">

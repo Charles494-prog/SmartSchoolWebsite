@@ -19,7 +19,7 @@
 <div class="mb-8 grid gap-4 lg:grid-cols-3">
     @if($may['schedule'])
         <section class="card" aria-labelledby="today-h">
-            <div class="mb-3 flex items-center justify-between gap-2"><h2 id="today-h" class="h2">Today's classes</h2><a href="{{ route('portal.schedule') }}" class="text-sm font-medium text-brand-600 hover:underline">Full schedule</a></div>
+            <div class="mb-3 flex items-center justify-between gap-2"><h2 id="today-h" class="h2">{{ __('home.today_classes') }}</h2><a href="{{ route('portal.schedule') }}" class="text-sm font-medium text-brand-600 hover:underline">{{ __('home.full_schedule') }}</a></div>
             <ul class="space-y-2">
                 @forelse($todaySlots as $s)
                     <li class="flex items-center gap-3 rounded-xl bg-slate-50 p-3 dark:bg-white/5">
@@ -27,7 +27,7 @@
                         <span class="min-w-0"><span class="block truncate text-sm font-semibold text-slate-900">{{ $s->classSubject->subject->name }}</span><span class="block truncate text-xs text-slate-500">{{ $s->classSubject->teacher?->name }}{{ $s->room ? ' · '.$s->room : '' }}</span></span>
                     </li>
                 @empty
-                    <li class="muted">No classes today.</li>
+                    <li class="muted">{{ __('home.no_classes_today') }}</li>
                 @endforelse
             </ul>
         </section>
@@ -35,7 +35,7 @@
 
     @if($may['grades'])
         <section class="card" aria-labelledby="grades-h">
-            <div class="mb-3 flex items-center justify-between gap-2"><h2 id="grades-h" class="h2">Latest grades</h2><a href="{{ route('portal.grades') }}" class="text-sm font-medium text-brand-600 hover:underline">All grades</a></div>
+            <div class="mb-3 flex items-center justify-between gap-2"><h2 id="grades-h" class="h2">{{ __('home.latest_grades') }}</h2><a href="{{ route('portal.grades') }}" class="text-sm font-medium text-brand-600 hover:underline">{{ __('home.all_grades') }}</a></div>
             <ul class="divide-y divide-slate-100 dark:divide-white/5">
                 @forelse($latestGrades as $g)
                     <li class="flex min-h-11 items-center justify-between gap-3 py-2 text-sm">
@@ -43,7 +43,7 @@
                         <b class="tabular-nums text-slate-900">{{ $g['grade'] }}</b>
                     </li>
                 @empty
-                    <li class="muted">No grades posted yet.</li>
+                    <li class="muted">{{ __('home.no_grades') }}</li>
                 @endforelse
             </ul>
         </section>
@@ -51,9 +51,9 @@
 
     @if($may['attendance'])
         <section class="card" aria-labelledby="att-h">
-            <div class="mb-3 flex items-center justify-between gap-2"><h2 id="att-h" class="h2">Attendance this month</h2><a href="{{ route('portal.attendance') }}" class="text-sm font-medium text-brand-600 hover:underline">Details</a></div>
+            <div class="mb-3 flex items-center justify-between gap-2"><h2 id="att-h" class="h2">{{ __('home.attendance_month') }}</h2><a href="{{ route('portal.attendance') }}" class="text-sm font-medium text-brand-600 hover:underline">{{ __('home.details') }}</a></div>
             @if($rate === null)
-                <p class="muted">No attendance taken yet this month.</p>
+                <p class="muted">{{ __('home.no_attendance') }}</p>
             @else
                 <x-chart.donut :value="$rate" title="Days present this month" :caption="$marked.' school days · '.$absent.' absent · '.$late.' late'" />
             @endif
@@ -63,7 +63,7 @@
 
 @if($balances->count() > 1 && \App\Support\School::module('finance'))
     <section class="card mb-8" aria-labelledby="bal-h">
-        <h2 id="bal-h" class="h2 mb-3">Balances</h2>
+        <h2 id="bal-h" class="h2 mb-3">{{ __('home.balances') }}</h2>
         <ul class="divide-y divide-slate-100 dark:divide-white/5">
             @foreach($balances as $b)
                 <li><a href="{{ route('portal.account', ['child' => $b['child']->id]) }}" class="flex min-h-11 items-center justify-between gap-3 py-2 text-sm hover:text-brand-600"><span class="truncate font-medium">{{ $b['child']->full_name }}</span><b class="tabular-nums">{{ $b['balance'] === null ? '—' : \App\Services\Billing::peso($b['balance']) }}</b></a></li>

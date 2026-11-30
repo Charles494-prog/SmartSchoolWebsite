@@ -19,10 +19,11 @@
 @endphp
 <x-layouts.app title="Home">
     @include('portal._switch')
+    @include('partials.onboarding')
     @if(($todo ?? collect())->isNotEmpty())
         <div class="mb-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-            <div class="mb-3 flex items-center gap-2"><h2 class="text-lg font-semibold">To do</h2><span class="rounded-full bg-amber-100 px-2 text-xs font-bold text-amber-800">{{ $todo->count() }}</span>
-                <a href="{{ route('welcome') }}" class="ml-auto text-xs text-slate-400 hover:text-slate-600">Change</a></div>
+            <div class="mb-3 flex items-center gap-2"><h2 class="text-lg font-semibold">{{ __('home.to_do') }}</h2><span class="rounded-full bg-amber-100 px-2 text-xs font-bold text-amber-800">{{ $todo->count() }}</span>
+                <a href="{{ route('welcome') }}" class="ml-auto text-xs text-slate-400 hover:text-slate-600">{{ __('home.change') }}</a></div>
             <ul class="divide-y divide-slate-100 dark:divide-slate-800">
                 @foreach($todo as $t)
                     <li><a href="{{ $t->type === 'quiz' && auth()->user()->role === 'student' ? route('quiz.take', $t) : route('portal.class', $t->class_subject_id) }}" class="flex items-center gap-3 py-2.5 hover:text-brand-600">
@@ -35,7 +36,7 @@
         </div>
     @endif
     @if($child)
-        <x-page-header :title="auth()->user()->role === 'parent' ? 'Welcome, '.auth()->user()->name : 'Welcome, '.$child->first_name"
+        <x-page-header :title="auth()->user()->role === 'parent' ? __('home.welcome', ['name' => auth()->user()->name]) : __('home.welcome', ['name' => $child->first_name])"
                        :subtitle="$child->full_name.' · '.($enrollment?->gradeLevel?->name ?? '').($enrollment?->section ? ' – '.$enrollment->section->name : '')" />
 
         @include('portal._today')
@@ -43,7 +44,7 @@
         <div class="grid gap-6 lg:grid-cols-[1fr_22rem]">
             {{-- Announcements feed --}}
             <div class="space-y-4">
-                <h2 class="text-lg font-semibold text-slate-900">Announcements</h2>
+                <h2 class="text-lg font-semibold text-slate-900">{{ __('home.announcements') }}</h2>
                 @forelse($announcements as $a)
                     @php $initials = collect(explode(' ', $a->author?->name ?? 'School'))->filter()->map(fn ($p) => mb_substr($p, 0, 1))->take(2)->implode(''); @endphp
                     <article class="card p-0">
@@ -74,7 +75,7 @@
                 <div class="card p-5">
                     <div class="mb-3 flex items-center justify-between">
                         <h2 class="font-semibold text-slate-900">{{ $month->format('F Y') }}</h2>
-                        <a href="{{ route('calendar') }}" class="text-sm font-medium text-brand-600 hover:underline">Full calendar</a>
+                        <a href="{{ route('calendar') }}" class="text-sm font-medium text-brand-600 hover:underline">{{ __('home.full_calendar') }}</a>
                     </div>
                     <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-slate-400">
                         @foreach(['S', 'M', 'T', 'W', 'T', 'F', 'S'] as $d)<div>{{ $d }}</div>@endforeach
@@ -101,14 +102,14 @@
                                 </div>
                             </li>
                         @empty
-                            <li class="text-sm text-slate-500">Nothing coming up.</li>
+                            <li class="text-sm text-slate-500">{{ __('home.nothing_coming') }}</li>
                         @endforelse
                     </ul>
                 </div>
 
                 {{-- Your portal, in short --}}
                 <div class="card p-5">
-                    <h2 class="mb-3 font-semibold text-slate-900">Your portal, in short</h2>
+                    <h2 class="mb-3 font-semibold text-slate-900">{{ __('home.portal_short') }}</h2>
                     <ul class="space-y-1">
                         @foreach($guide as [$icon, $title, $text, $url])
                             <li>

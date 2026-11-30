@@ -278,6 +278,16 @@ class School
         return Setting::get('setup_completed_at') !== null && Setting::get('setup_completed_at') !== '';
     }
 
+    /**
+     * Sandbox / demo mode: a practice copy filled with sample data that can be wiped and refilled.
+     * Turned on only by whoever installed it (SMARTSCHOOL_SANDBOX=true), never from the web,
+     * so a live school's records can never be reset by accident.
+     */
+    public static function isSandbox(): bool
+    {
+        return (bool) config('smartschool.sandbox');
+    }
+
     /** Size tiers by students enrolled this school year: below the first number = small, below the second = medium. */
     public const TIERS = ['small' => 500, 'medium' => 2000];
 
