@@ -86,6 +86,18 @@ class Resources
                     ['name' => 'is_active', 'label' => 'Turned on', 'type' => 'checkbox', 'rules' => 'boolean'],
                 ],
             ],
+            'departments' => [
+                'model' => Models\Department::class, 'title' => 'Departments and heads', 'singular' => 'department',
+                'roles' => [Role::ADMIN, Role::PRINCIPAL, Role::DEAN], 'order' => ['name', 'asc'], 'search' => ['name'], 'with' => ['head', 'parent'],
+                'help' => 'DepEd schools: one per learning area (e.g. Science) with its head teacher. Colleges: colleges, departments and programs with their dean or chair. Link subjects to a department in Subjects; their grades then go to that head before the principal.',
+                'columns' => ['name' => 'Department', 'kind' => 'Type', 'parent.name' => 'Part of', 'head.name' => 'Head'],
+                'fields' => [
+                    ['name' => 'name', 'label' => 'Name', 'rules' => 'required|max:100', 'placeholder' => 'Science'],
+                    ['name' => 'kind', 'label' => 'Type', 'type' => 'select', 'options' => fn () => Models\Department::KINDS, 'rules' => 'required|in:area,college,department,program'],
+                    ['name' => 'parent_id', 'label' => 'Part of (optional)', 'type' => 'select', 'options' => fn () => Models\Department::orderBy('name')->pluck('name', 'id')->all(), 'rules' => 'nullable|exists:departments,id'],
+                    ['name' => 'head_id', 'label' => 'Head', 'type' => 'select', 'options' => fn () => Models\User::whereIn('role', [Role::TEACHER, Role::HEAD, Role::PRINCIPAL, Role::DEAN])->where('is_active', true)->orderBy('last_name')->get()->mapWithKeys(fn ($u) => [$u->id => $u->formattedName('last_first').' · '.$u->roleLabel()])->all(), 'rules' => ['nullable', Rule::exists('users', 'id')->where(fn ($q) => $q->whereIn('role', [Role::TEACHER, Role::HEAD, Role::PRINCIPAL, Role::DEAN]))], 'help' => 'Can be changed any time. Pending grades follow the new head.'],
+                ],
+            ],
             'session-templates' => [
                 'model' => Models\SessionTemplate::class, 'title' => 'Class schedules', 'singular' => 'class schedule',
                 'roles' => [Role::ADMIN], 'order' => ['name', 'asc'], 'search' => ['name'],
@@ -126,6 +138,7 @@ class Resources
                     ['name' => 'hours_per_week', 'label' => 'Hours per week (blank = DepEd default for the grade)', 'type' => 'number', 'rules' => 'nullable|integer|min:1|max:10', 'help' => 'How many 1-hour classes a week. The timetable spreads them over different days.'],
                     ['group' => 'Subject', 'name' => 'code', 'label' => 'Code', 'rules' => 'required|max:30', 'placeholder' => 'MATH7'],
                     ['group' => 'Subject', 'name' => 'name', 'label' => 'Subject name', 'rules' => 'required|max:120'],
+                    ['group' => 'Subject', 'name' => 'department_id', 'label' => 'Department (whose head approves its grades first)', 'type' => 'select', 'options' => fn () => Models\Department::orderBy('name')->pluck('name', 'id')->all(), 'rules' => 'nullable|exists:departments,id'],
                     ['group' => 'Subject', 'name' => 'grade_level_id', 'label' => 'Grade level', 'type' => 'select', 'options' => $levels, 'rules' => 'nullable|exists:grade_levels,id'],
                     ['group' => 'Subject', 'name' => 'semester', 'label' => 'Semester (SHS only)', 'type' => 'select', 'options' => fn () => [1 => '1st semester', 2 => '2nd semester'], 'rules' => 'nullable|in:1,2'],
                     ['group' => 'Subject', 'name' => 'is_active', 'label' => 'Active', 'help' => 'Inactive subjects are hidden when making class schedules.', 'type' => 'checkbox', 'rules' => 'boolean'],

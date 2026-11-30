@@ -12,6 +12,8 @@ class GradeSubmission extends Model
 
     protected $guarded = ['id'];
 
+    protected $casts = ['head_approved_at' => 'datetime'];
+
     public function classSubject(): BelongsTo
     {
         return $this->belongsTo(ClassSubject::class);

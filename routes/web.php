@@ -30,6 +30,7 @@ use App\Http\Controllers\SectionController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\SetupWizardController;
 use App\Http\Controllers\ShopController;
+use App\Http\Controllers\SignModeController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\WelcomeController;
 use App\Http\Middleware\ThrottleWrites;
@@ -123,7 +124,7 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
     });
 
     // Students (view rules are checked per student inside the controller)
-    Route::get('/students', [StudentController::class, 'index'])->middleware('role:admin,registrar,cashier,nurse,guidance')->name('students.index');
+    Route::get('/students', [StudentController::class, 'index'])->middleware('role:admin,registrar,cashier,nurse,guidance,principal,dean,auditor')->name('students.index');
     Route::get('/quick/students', [StudentController::class, 'quick'])->name('students.quick');
     Route::get('/students/create', [StudentController::class, 'create'])->name('students.create');
     Route::get('/students/lrn', [StudentController::class, 'lrnIndex'])->name('students.lrn');
@@ -188,7 +189,6 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::get('/qr-cards', [HelpController::class, 'qrCards'])->name('qr.cards');
         Route::get('/promotion', [SectionController::class, 'promotion'])->name('promotion.index');
         Route::post('/promotion', [SectionController::class, 'promote'])->name('promotion.run');
-        Route::post('/grade-submissions/{submission}', [GradebookController::class, 'review'])->name('gradebook.review');
         Route::get('/allocation', [AllocationController::class, 'index'])->name('allocation.index');
         Route::post('/allocation', [AllocationController::class, 'start'])->name('allocation.start');
         Route::get('/allocation/{a}/step/{step}', [AllocationController::class, 'step'])->whereNumber('step')->name('allocation.step');
@@ -200,9 +200,15 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::post('/allocation/{a}/commit', [AllocationController::class, 'commit'])->name('allocation.commit');
         Route::post('/allocation/{a}/undo', [AllocationController::class, 'undo'])->name('allocation.undo');
         Route::post('/allocation/{a}/close', [AllocationController::class, 'close'])->name('allocation.close');
+    });
+
+    // Grade approvals and Sign Mode: heads, principals, deans and the registrar (each controller checks what this person may act on).
+    Route::middleware('role:admin,registrar,principal,dean,head,teacher')->group(function () {
+        Route::post('/grade-submissions/{submission}', [GradebookController::class, 'review'])->name('gradebook.review');
         Route::get('/grade-approvals', [GradeApprovalController::class, 'index'])->name('approvals.index');
         Route::post('/grade-approvals/bulk', [GradeApprovalController::class, 'bulk'])->name('approvals.bulk');
         Route::get('/grade-approvals/{submission}', [GradeApprovalController::class, 'show'])->name('approvals.show');
+        Route::get('/sign', [SignModeController::class, 'index'])->name('sign.index');
     });
 
     // QR scanning: guard at the gate, teachers in their own classes, admin/registrar both

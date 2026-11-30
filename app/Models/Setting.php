@@ -25,6 +25,7 @@ class Setting extends Model
 
     public const DEFAULTS = [
         'country_pack' => 'ph',
+        'heads_approve_first' => '1',
         'currency_code' => 'PHP',
         'currency_symbol' => '₱',
         'student_no_pattern' => '{YEAR}-{SEQ:5}',

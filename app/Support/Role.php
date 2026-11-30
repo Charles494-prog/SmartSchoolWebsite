@@ -30,8 +30,22 @@ final class Role
 
     public const BOOKSTORE = 'bookstore';
 
+    public const PRINCIPAL = 'principal';
+
+    public const DEAN = 'dean';
+
+    /** Head teacher / department chair / program head without a teaching load. Teachers can also head a department. */
+    public const HEAD = 'head';
+
+    /** Read-only: views and exports reports and logs (COA, accreditation). Cannot change anything. */
+    public const AUDITOR = 'auditor';
+
     public const LABELS = [
         self::ADMIN => 'Administrator',
+        self::PRINCIPAL => 'Principal',
+        self::DEAN => 'Dean',
+        self::HEAD => 'Department head',
+        self::AUDITOR => 'Auditor (read-only)',
         self::REGISTRAR => 'Registrar',
         self::CASHIER => 'Cashier / Accounting',
         self::TEACHER => 'Teacher',
@@ -53,6 +67,10 @@ final class Role
 
     /** Plain-language descriptions shown when giving someone a login. */
     public const DESCRIPTIONS = [
+        self::PRINCIPAL => 'Principal – final grade approval, Sign Mode, school-wide reports',
+        self::DEAN => 'Dean – final grade approval for a college, Sign Mode, reports',
+        self::HEAD => 'Department head – approves grades of their department before the principal',
+        self::AUDITOR => 'Auditor – read-only access to reports and the activity log',
         self::TEACHER => 'Teacher – own classes, grades, assignments and class QR scanning',
         self::REGISTRAR => 'Registrar – enrollment, students, sections, schedules, report cards',
         self::CASHIER => 'Cashier / Accounting – fees, payments and receipts',

@@ -5,12 +5,14 @@ namespace App\Support;
 use App\Models\Announcement;
 use App\Models\Application;
 use App\Models\Assignment;
+use App\Models\Department;
 use App\Models\GradeSubmission;
 use App\Models\PaymentProof;
 use App\Models\ServiceRequest;
 use App\Models\Setting;
 use App\Models\ShopOrder;
 use App\Models\User;
+use App\Services\Approvals;
 
 /**
  * The menu, in plain words. Each item: label, url, active, icon, desc (shown on the home tiles), color.
@@ -111,6 +113,19 @@ class Nav
         }
 
         $g = ['' => [$item('Home', 'dashboard', 'home', 'Overview')]];
+
+        // Principal / dean / heads: everything waiting for their signature in one place.
+        $signCount = $is(Role::PRINCIPAL, Role::DEAN, Role::HEAD, Role::TEACHER, Role::ADMIN, Role::REGISTRAR) ? Approvals::pendingFor($u)->count() : 0;
+        if ($is(Role::PRINCIPAL, Role::DEAN, Role::HEAD) || ($r === Role::TEACHER && Department::where('head_id', $u->id)->exists())) {
+            $g['Leadership'] = array_values(array_filter([
+                $item('Sign Mode', 'sign.index', 'check-square', 'Everything waiting for your approval, one at a time', 'emerald') + ['badge' => $signCount],
+                $item('Grade approvals', 'approvals.index', 'check-square', 'Grades by section and status', 'amber', 'approvals.*'),
+                $is(Role::PRINCIPAL, Role::DEAN) ? $item('Students', 'students.index', 'users', 'Find a student, profiles and guardians', 'indigo', 'students.*') : null,
+                $is(Role::PRINCIPAL, Role::DEAN) ? $item('Honor roll', 'honors', 'award', 'Ranking and honors per section', 'amber') : null,
+                $is(Role::PRINCIPAL, Role::DEAN) ? $item('Timetable', 'timetable', 'clock', 'Weekly schedule by room, section or teacher', 'sky') : null,
+                $is(Role::PRINCIPAL, Role::DEAN) ? $crud('Departments and heads', 'departments', 'layers', 'Learning areas or colleges, and who heads each') : null,
+            ]));
+        }
 
         $students = [];
         if ($is(Role::ADMIN, Role::REGISTRAR)) {
@@ -229,6 +244,7 @@ class Nav
                 $item('Modules', 'modules.edit', 'layers', 'Turn optional parts of E-Skwela on or off'),
                 $crud('School years', 'school-years', 'calendar', 'Start a new school year'),
                 $crud('Grade levels', 'grade-levels', 'cap', 'Kinder to Grade 12'),
+                $crud('Departments and heads', 'departments', 'layers', 'Learning areas or colleges, and who heads each'),
                 $crud('Class schedules', 'session-templates', 'clock', 'School day, periods and breaks per grade'),
                 $crud('Learner & staff IDs', 'identifier-types', 'key', 'LRN and other ID numbers, and their rules'),
                 $crud('Rooms', 'rooms', 'home', 'Classrooms and how many seats each has'),

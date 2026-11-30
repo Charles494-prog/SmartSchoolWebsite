@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\ClassSubject;
+use App\Models\Department;
 use App\Models\GradeSubmission;
 use App\Models\SchoolYear;
 use App\Models\Score;
 use App\Models\Setting;
+use App\Services\Approvals;
 use App\Services\Grading;
 use Illuminate\Http\Request;
 
@@ -18,9 +20,14 @@ class GradeApprovalController extends Controller
     public function index(Request $request)
     {
         $sy = SchoolYear::current();
+        $u = $request->user();
+        abort_unless($u->hasRole(...Approvals::FINAL_ROLES) || Department::where('head_id', $u->id)->exists(), 403);
         $classes = ClassSubject::with(['subject', 'section.gradeLevel', 'teacher', 'submissions'])
             ->withCount('assessments')
-            ->whereHas('section', fn ($s) => $s->where('school_year_id', $sy?->id))->get();
+            ->whereHas('section', fn ($s) => $s->where('school_year_id', $sy?->id))
+            // Heads see only their department's classes; principals, deans and the registrar see all.
+            ->when(! $u->hasRole(...Approvals::FINAL_ROLES), fn ($q) => $q->whereHas('subject', fn ($s) => $s->whereIn('department_id', Department::where('head_id', $u->id)->pluck('id'))))
+            ->get();
         $maxTerms = (int) ($classes->max(fn ($c) => $c->section->gradeLevel->terms ?: 4) ?: 4);
         // Current period = the first one not fully approved yet.
         $current = collect(range(1, $maxTerms))->first(fn ($t) => $classes->contains(fn ($c) => $c->submissions->firstWhere('term', $t)?->status !== 'approved')) ?? $maxTerms;
@@ -50,6 +57,8 @@ class GradeApprovalController extends Controller
     public function show(GradeSubmission $submission)
     {
         $cs = $submission->classSubject()->with('subject', 'section.gradeLevel', 'teacher')->firstOrFail();
+        $u = auth()->user();
+        abort_unless($u->hasRole(...Approvals::FINAL_ROLES) || ($cs->subject->department_id && Department::where('id', $cs->subject->department_id)->where('head_id', $u->id)->exists()), 403);
         $sheet = collect(Grading::sheet($cs, $submission->term));
         $grades = $sheet->pluck('quarterly')->filter(fn ($g) => $g !== null);
         $assessmentIds = $cs->assessments()->where('term', $submission->term)->pluck('id');
@@ -65,8 +74,9 @@ class GradeApprovalController extends Controller
     /** Approve several submitted classes at once (same rule as approving one by one). */
     public function bulk(Request $request, GradebookController $gradebook)
     {
+        abort_unless($request->user()->hasRole(...Approvals::FINAL_ROLES) || Department::where('head_id', $request->user()->id)->exists(), 403);
         $ids = $request->validate(['ids' => 'required|array|max:500', 'ids.*' => 'integer'], ['ids.required' => 'Tick at least one class.'])['ids'];
-        $subs = GradeSubmission::whereIn('id', $ids)->where('status', 'submitted')->get();
+        $subs = Approvals::pendingFor($request->user())->whereIn('id', $ids)->get();
         foreach ($subs as $s) {
             $gradebook->decide($s, 'approve', null);
         }

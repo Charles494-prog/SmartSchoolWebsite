@@ -16,6 +16,7 @@ use App\Models\Setting;
 use App\Models\Student;
 use App\Models\User;
 use App\Notifications\GeneralNotice;
+use App\Services\Approvals;
 use App\Services\Grading;
 use App\Services\Honors;
 use App\Support\GradeComponents;
@@ -150,16 +151,17 @@ class GradebookController extends Controller
     {
         $this->authorizeClass($class);
         $term = (int) $request->input('term');
-        GradeSubmission::updateOrCreate(['class_subject_id' => $class->id, 'term' => $term], ['status' => 'submitted', 'submitted_by' => auth()->id(), 'remarks' => null]);
-        Notification::send(User::whereIn('role', [Role::REGISTRAR, Role::ADMIN])->where('is_active', true)->get(),
-            new GeneralNotice('Grades submitted', "{$class->subject->name} – {$class->section->label()} (term $term) by ".auth()->user()->name, route('gradebook.index', [], false)));
+        $sub = GradeSubmission::updateOrCreate(['class_subject_id' => $class->id, 'term' => $term], ['status' => 'submitted', 'stage' => 'final', 'submitted_by' => auth()->id(), 'remarks' => null, 'head_approved_by' => null, 'head_approved_at' => null]);
+        $sub->update(['stage' => Approvals::firstStage($sub->load('classSubject.subject'))]);
+        Notification::send(Approvals::reviewersFor($sub),
+            new GeneralNotice('Grades submitted', "{$class->subject->name} – {$class->section->label()} (term $term) by ".auth()->user()->name, route('approvals.show', $sub, false)));
 
-        return back()->with('ok', 'Grades submitted for approval. Editing is locked unless the registrar returns them.');
+        return back()->with('ok', $sub->stage === 'head' ? 'Grades submitted. Your department head reviews them first, then the principal.' : 'Grades submitted for approval. Editing is locked unless they are returned.');
     }
 
     public function review(Request $request, GradeSubmission $submission)
     {
-        abort_unless(auth()->user()->hasRole(Role::ADMIN, Role::REGISTRAR), 403);
+        abort_unless(Approvals::canReview(auth()->user(), $submission) || ($request->input('action') === 'return' && auth()->user()->hasRole(...Approvals::FINAL_ROLES)), 403);
         $data = $request->validate(['action' => 'required|in:approve,return', 'remarks' => 'nullable|required_if:action,return|max:500'],
             ['remarks.required_if' => 'Write a comment so the teacher knows what to fix.']);
         abort_unless($submission->status === 'submitted' || $data['action'] === 'return', 409, 'These grades were already reviewed.');
@@ -172,8 +174,16 @@ class GradebookController extends Controller
     /** The approval rule itself – used by the single and the bulk approve. */
     public function decide(GradeSubmission $submission, string $action, ?string $remarks): void
     {
-        $submission->update(['status' => $action === 'approve' ? 'approved' : 'returned', 'approved_by' => auth()->id(), 'remarks' => $remarks]);
         $cs = $submission->classSubject;
+        if ($action === 'approve' && $submission->stage === 'head') {
+            // Head approved: on to the principal/dean for the final say.
+            $submission->update(['stage' => 'final', 'head_approved_by' => auth()->id(), 'head_approved_at' => now(), 'remarks' => $remarks]);
+            Notification::send(Approvals::reviewersFor($submission), new GeneralNotice('Grades ready for final approval',
+                "{$cs->subject->name} – {$cs->section->label()} term {$submission->term}, approved by ".auth()->user()->name, route('approvals.show', $submission, false)));
+
+            return;
+        }
+        $submission->update(['status' => $action === 'approve' ? 'approved' : 'returned', 'approved_by' => auth()->id(), 'remarks' => $remarks]);
         if ($cs->teacher) {
             $cs->teacher->notify(new GeneralNotice(
                 $action === 'approve' ? 'Grades approved' : 'Grades returned for correction',

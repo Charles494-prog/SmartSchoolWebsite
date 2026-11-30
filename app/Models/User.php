@@ -83,7 +83,7 @@ class User extends Authenticatable
     public function canViewStudent(Student $student): bool
     {
         return match (true) {
-            $this->hasRole(Role::ADMIN, Role::REGISTRAR, Role::CASHIER, Role::GUIDANCE, Role::NURSE, Role::LIBRARIAN) => true,
+            $this->hasRole(Role::ADMIN, Role::REGISTRAR, Role::CASHIER, Role::GUIDANCE, Role::NURSE, Role::LIBRARIAN, Role::PRINCIPAL, Role::DEAN, Role::AUDITOR) => true,
             $this->role === Role::TEACHER => $this->teachesStudent($student),
             $this->role === Role::STUDENT => $student->user_id === $this->id,
             $this->role === Role::PARENT => $student->guardians()->where('user_id', $this->id)->exists(),
