@@ -239,8 +239,8 @@
      class="fixed inset-x-0 bottom-0 z-[60] border-t border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
     <div class="mx-auto flex max-w-5xl flex-wrap items-center gap-3">
         <x-icon name="alert" class="h-5 w-5 shrink-0" />
-        <p class="flex-1"><b>Can't reach the school server.</b> Your device may be off the school network, or the server is down. What you typed on this page is still here; wait before saving.</p>
-        <button type="button" class="btn min-h-11" x-on:click="$store.net.retry()">Try again</button>
+        <p class="flex-1"><b>{{ __('ui.net_down_title') }}</b> {{ __('ui.net_down_body') }}</p>
+        <button type="button" class="btn min-h-11" x-on:click="$store.net.retry()">{{ __('ui.try_again') }}</button>
     </div>
 </div>
 </body>

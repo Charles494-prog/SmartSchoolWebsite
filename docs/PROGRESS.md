@@ -7,8 +7,8 @@ Updated after each phase. Percentages are rough effort estimates.
 | 0 | Explore + roadmap | Done | 100% |
 | S | Security assessment (report) | Done | 100% |
 | 15 | Installation website (first version) | Done, gets real screenshots at the end | 60% |
-| 1 | Rename, nav by office, logo fix, skeletons, error/connection foundation | **In progress** | 80% |
-| 2 | Names, identifier registry, country packs, setup wizard + Settings, index audit | Next | 0% |
+| 1 | Rename, nav by office, logo fix, skeletons, error/connection foundation | Done | 100% |
+| 2 | Names, identifier registry, country packs, setup wizard + Settings, index audit | **In progress** | 0% |
 | 3 | Principal/Dean/Head roles, approval chain, Sign Mode | | 0% |
 | 4 | Timetable on schedule templates, attendance rework | | 0% |
 | 5 | Gate visitor passes + logbook | | 0% |
@@ -22,7 +22,7 @@ Updated after each phase. Percentages are rough effort estimates.
 | 13 | Smart indexing, size tiers | | 0% |
 | 14 | Final security hardening | | 0% |
 
-**Overall: about 5%.**
+**Overall: about 7%.**
 
 ## Phase 1 checklist
 - [x] Rename to E-School (one config file)
@@ -32,6 +32,7 @@ Updated after each phase. Percentages are rough effort estimates.
 - [x] Connection banner (checks the server every 30s)
 - [x] Skeleton loading component
 - [x] Throttled page says when to retry
-- [ ] Shared toast/banner/dialog components used everywhere
-- [ ] English/Filipino translation files
-- [ ] Draft autosave and idempotency keys on important forms
+- [x] Shared alert component (info/success/warning/error); existing toasts kept
+- [x] English/Filipino translation files (lang/en, lang/fil) for the new messages; older screens move over as they are rebuilt
+- [x] Double-submit protection on every POST form (one-time key + buttons locked while saving)
+- [ ] Offline draft queue for attendance/grades: moved to Phase 4 with the attendance rework

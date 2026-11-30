@@ -5,6 +5,7 @@ import bookstore from './bookstore';
 import { initCombobox } from './combobox';
 import { initAjaxForms } from './ajax-forms';
 import { initConnection } from './connection';
+import { initIdempotency } from './idempotency';
 
 window.Alpine = Alpine;
 window.Html5Qrcode = Html5Qrcode;
@@ -24,4 +25,5 @@ Alpine.data('bookstore', bookstore);
 Alpine.start();
 // After Alpine renders x-for rows, long dropdowns get type-to-filter.
 queueMicrotask(() => initCombobox());
+initIdempotency();
 initAjaxForms();
