@@ -183,7 +183,8 @@
                     if (code === this.lastCode && Date.now() - this.lastAt < 4000) return;
                     this.lastCode = code; this.lastAt = Date.now(); this.busy = true;
                     try {
-                        const r = await fetch('{{ route('attendance.checkin') }}', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' }, body: JSON.stringify({ code, class_id: this.classId || null }) });
+                        const visitor = code.startsWith('VP-') && {{ $gate || $canGate ? 'true' : 'false' }} && !this.classId; // visitor passes go to the gate logbook
+                        const r = await fetch(visitor ? '{{ Route::has('gate.passes.scan') && \App\Support\School::module('gate') ? route('gate.passes.scan') : '' }}' : '{{ route('attendance.checkin') }}', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' }, body: JSON.stringify(visitor ? { code } : { code, class_id: this.classId || null }) });
                         this.last = await r.json();
                     } catch (e) { this.last = { ok: false, message: 'Connection problem – try again.' } }
                     this.flash = true; clearTimeout(this.flashTimer); this.flashTimer = setTimeout(() => this.flash = false, 3500); this.beep(this.last.ok); this.recent.unshift({ ...this.last, time: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }), key: Date.now() + Math.random() }); this.recent = this.recent.slice(0, 30); this.tally(this.last);
