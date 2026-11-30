@@ -32,10 +32,10 @@
         @if($logo)
             <img src="{{ $logo }}" class="h-10 w-10 rounded-xl object-contain ring-1 ring-slate-200" alt="">
         @else
-            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600 text-white"><x-icon name="cap" class="h-5 w-5" /></div>
+            <div class="flex h-10 w-10 items-center justify-center rounded-md bg-board font-display text-lg font-bold text-chalk shadow-[inset_0_-3px_0_#8a5a35]">E</div>
         @endif
         <div class="min-w-0" :class="mini && 'lg:hidden'">
-            <div class="line-clamp-2 text-sm leading-tight font-bold text-slate-900 dark:text-white" title="{{ $school }}">{{ $school }}</div>
+            <div class="line-clamp-2 font-display text-[15px] leading-tight font-bold text-slate-900" title="{{ $school }}">{{ $school }}</div>
             <div class="text-xs text-slate-500">{{ $isPortal ? ($u->role === 'parent' ? 'Parent portal' : 'Student portal') : 'Staff portal' }}</div>
         </div>
         <button @click.prevent="menu=false" class="ml-auto rounded-lg p-1 text-slate-400 hover:bg-slate-100 lg:hidden"><x-icon name="x" /></button>
@@ -49,7 +49,7 @@
                     @foreach($items as $i)@include('components.layouts._nav-link', ['i' => $i])@endforeach
                 @else
                     <div x-data="{ open: {{ $hasActive ? 'true' : 'false' }} || localStorage.getItem('nav:{{ $group }}') === '1' }" class="pt-2">
-                        <button type="button" :class="mini && 'lg:hidden'" class="flex min-h-9 w-full items-center gap-2 rounded-lg px-3 py-1.5 text-[11px] font-semibold tracking-wider text-slate-400 uppercase hover:text-slate-600" :aria-expanded="open" x-on:click="open = !open; localStorage.setItem('nav:{{ $group }}', open ? '1' : '0')">
+                        <button type="button" :class="mini && 'lg:hidden'" class="flex min-h-9 w-full items-center gap-2 rounded-md px-3 py-1.5 text-xs font-semibold text-slate-500 hover:text-slate-900 dark:hover:text-slate-100" :aria-expanded="open" x-on:click="open = !open; localStorage.setItem('nav:{{ $group }}', open ? '1' : '0')">
                             {{ $group }}
                             @php $groupBadge = collect($items)->sum(fn ($i) => (int) ($i['badge'] ?? 0)); @endphp
                             @if($groupBadge)<span x-show="!open" class="flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold tracking-normal text-white" title="{{ $groupBadge }} need attention">{{ $groupBadge > 99 ? '99+' : $groupBadge }}</span>@endif

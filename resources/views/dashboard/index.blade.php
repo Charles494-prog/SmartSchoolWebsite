@@ -4,7 +4,7 @@
     <div class="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-6 dark:border-white/10">
         <div>
             <p class="text-sm text-slate-500">{{ now()->format('l, M j, Y') }} · S.Y. {{ $sy?->name ?? 'not set yet' }}</p>
-            <h1 class="mt-1 text-2xl font-semibold text-slate-900 sm:text-3xl">Good {{ now()->hour < 12 ? 'morning' : (now()->hour < 18 ? 'afternoon' : 'evening') }}, {{ explode(' ', $u->name)[0] }}</h1>
+            <h1 class="mt-1 font-display text-2xl font-bold text-slate-900 sm:text-3xl">Good {{ now()->hour < 12 ? 'morning' : (now()->hour < 18 ? 'afternoon' : 'evening') }}, {{ explode(' ', $u->name)[0] }}</h1>
             <p class="mt-1 text-sm text-slate-600">Signed in as {{ $u->roleLabel() }}</p>
         </div>
     </div>
@@ -15,8 +15,7 @@
         @if($done < count($steps) && ! \App\Support\School::isSetUp())
             <div class="card mb-8" x-data="{ open: false }">
                 <div class="flex flex-wrap items-center gap-4">
-                    <div class="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-100 text-slate-600"><x-icon name="settings" /></div>
-                    <div class="flex-1">
+                                        <div class="flex-1">
                         <h2 class="h2">Set up your school</h2>
                         <p class="muted">{{ $done }} of {{ count($steps) }} steps done – follow them in order.</p>
                     </div>
@@ -39,20 +38,33 @@
         @endif
     @endisset
 
-    {{-- Numbers at a glance --}}
+    {{-- Numbers at a glance: one ledger strip, label over figure, no decoration --}}
     @isset($enrolledCount)
-        <div class="mb-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <x-stat icon="users" label="Students enrolled" :value="$enrolledCount" tone="brand" :href="route('students.index')" />
-            @if($u->hasRole('admin', 'registrar'))<x-stat icon="inbox" label="Applications to review" :value="$pendingApps" :tone="$pendingApps ? 'amber' : 'slate'" :href="route('applications.index')" />@endif
-            <x-stat icon="check-square" label="Present today ({{ $today['late'] ?? 0 }} late, {{ $today['absent'] ?? 0 }} absent)" :value="($today['present'] ?? 0) + ($today['late'] ?? 0)" tone="green" :href="route('attendance.report')" />
-            @if($u->hasRole('admin', 'cashier'))<x-stat icon="wallet" label="Fees collected" :value="$rate.'%'" tone="green" :href="route('finance.index')" />@endif
-        </div>
+        @php
+            $figures = array_values(array_filter([
+                ['Students enrolled', number_format($enrolledCount), route('students.index'), null],
+                $u->hasRole('admin', 'registrar') ? ['Applications to review', $pendingApps, route('applications.index'), $pendingApps ? 'attention' : null] : null,
+                ['Present today', ($today['present'] ?? 0) + ($today['late'] ?? 0), route('attendance.report'), ($today['late'] ?? 0).' late · '.($today['absent'] ?? 0).' absent'],
+                $u->hasRole('admin', 'cashier') ? ['Fees collected', $rate.'%', route('finance.index'), 'of this year\'s billing'] : null,
+            ]));
+        @endphp
+        <dl class="mb-10 grid overflow-hidden rounded-lg border border-slate-200 bg-white sm:grid-cols-2 {{ [1 => 'xl:grid-cols-1', 2 => 'xl:grid-cols-2', 3 => 'xl:grid-cols-3', 4 => 'xl:grid-cols-4'][count($figures)] }} dark:border-white/10">
+            @foreach($figures as $i => [$label, $value, $href, $note])
+                <a href="{{ $href }}" class="group block border-slate-200 px-5 py-4 transition-colors hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5 {{ $i ? 'border-t sm:border-t-0 sm:border-l' : '' }} {{ $i === 2 ? 'sm:border-l-0 sm:border-t xl:border-t-0 xl:border-l' : '' }}">
+                    <dt class="text-sm text-slate-600">{{ $label }}</dt>
+                    <dd class="mt-1 flex items-baseline gap-2">
+                        <span class="font-display text-3xl font-bold tabular-nums text-slate-900">{{ $value }}</span>
+                        @if($note === 'attention')<span class="rounded-sm bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-900">Waiting</span>@elseif($note)<span class="text-xs text-slate-500">{{ $note }}</span>@endif
+                    </dd>
+                </a>
+            @endforeach
+        </dl>
     @endisset
 
     @isset($classes)
         <div class="mb-8 grid gap-4 lg:grid-cols-3">
             <div class="card">
-                <div class="mb-4 flex items-center gap-2"><x-icon name="clock" class="h-5 w-5 text-sky-500" /><h2 class="h2">Today's classes</h2></div>
+                <div class="mb-4"><h2 class="h2">Today's classes</h2></div>
                 <div class="space-y-2">
                     @forelse($todaySlots as $s)
                         <div class="flex items-center gap-3 rounded-xl bg-slate-50 p-3"><div class="w-20 shrink-0 text-sm font-semibold text-brand-600 dark:text-brand-200">{{ ampm($s->starts_at) }}</div><div class="min-w-0"><div class="truncate text-sm font-semibold">{{ $s->classSubject->subject->name }}</div><div class="truncate text-xs text-slate-500">{{ $s->classSubject->section->label() }} {{ $s->room ? '· '.$s->room : '' }}</div></div></div>
@@ -60,7 +72,7 @@
                 </div>
             </div>
             <div class="card">
-                <div class="mb-4 flex items-center gap-2"><x-icon name="book-open" class="h-5 w-5 text-amber-500" /><h2 class="h2">My classes</h2></div>
+                <div class="mb-4"><h2 class="h2">My classes</h2></div>
                 <div class="space-y-1">
                     @forelse($classes as $c)
                         <a href="{{ route('gradebook.show', $c) }}" class="flex items-center justify-between rounded-xl p-2.5 text-sm hover:bg-slate-50"><span><b>{{ $c->subject->name }}</b> <span class="text-slate-500">· {{ $c->section->label() }}</span></span><x-icon name="chevron" class="h-4 w-4 text-slate-300" /></a>
@@ -68,7 +80,7 @@
                 </div>
             </div>
             <div class="card">
-                <div class="mb-4 flex items-center gap-2"><x-icon name="users" class="h-5 w-5 text-brand-500" /><h2 class="h2">{{ $advisory->count() > 1 ? 'My advisory classes' : 'My advisory class' }}</h2></div>
+                <div class="mb-4"><h2 class="h2">{{ $advisory->count() > 1 ? 'My advisory classes' : 'My advisory class' }}</h2></div>
                 <div class="divide-y divide-slate-100 dark:divide-white/5">
                     @forelse($advisory as $s)
                         <div class="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
@@ -87,31 +99,6 @@
         </div>
     @endisset
 
-    {{-- What would you like to do? – every feature, grouped, with a live filter --}}
-    <section class="mb-8" x-data="{ q: '', match(text) { const t = this.q.trim().toLowerCase(); return !t || text.includes(t) } }" aria-labelledby="todo-h">
-        <div class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <div><h2 id="todo-h" class="text-lg font-bold text-slate-900">What would you like to do?</h2><p class="muted">Everything you can open with your account, grouped by area.</p></div>
-            <label class="relative block w-full sm:w-72">
-                <span class="sr-only">Filter features</span>
-                <x-icon name="search" class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <input type="search" x-model="q" x-on:keydown.escape="q = ''" class="input min-h-11 pl-9" placeholder="Type to filter, e.g. “Su”" autocomplete="off">
-            </label>
-        </div>
-        <div class="space-y-6">
-            @foreach($tileGroups as $group => $items)
-                @php $groupText = collect($items)->map(fn ($i) => mb_strtolower($i['label'].' '.$i['desc'].' '.$group))->implode(' | '); @endphp
-                <div x-show="match(@js($groupText))" x-transition.opacity.duration.200ms>
-                    <h3 class="mb-2 text-xs font-semibold tracking-wider text-slate-500 uppercase">{{ $group }}</h3>
-                    <div class="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                        @foreach($items as $t)
-                            <div x-show="match(@js(mb_strtolower($t['label'].' '.$t['desc'].' '.$group)))" x-transition.opacity.duration.200ms><x-tile :item="$t" /></div>
-                        @endforeach
-                    </div>
-                </div>
-            @endforeach
-        </div>
-        <p x-cloak x-show="q && !@js(collect($tileGroups)->flatMap(fn ($items, $g) => collect($items)->map(fn ($i) => mb_strtolower($i['label'].' '.$i['desc'].' '.$g)))->values()).some(t => match(t))" class="rounded-2xl border border-dashed border-slate-200 px-4 py-8 text-center text-sm text-slate-500">No feature matches “<span x-text="q"></span>”. Try another word.</p>
-    </section>
 
     @isset($enrolledCount)
         <div class="grid gap-4 lg:grid-cols-3">
@@ -146,4 +133,34 @@
             </div>
         </div>
     @endisset
+    {{-- Every tool this account can open: a compact directory, not a wall of tiles --}}
+    <section class="mt-10 border-t border-slate-200 pt-8 dark:border-white/10" x-data="{ q: '', match(text) { const t = this.q.trim().toLowerCase(); return !t || text.includes(t) } }" aria-labelledby="todo-h">
+        <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+            <h2 id="todo-h" class="font-display text-xl font-bold text-slate-900">All tools</h2>
+            <label class="relative block w-full sm:w-72">
+                <span class="sr-only">Find a tool</span>
+                <x-icon name="search" class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <input type="search" x-model="q" x-on:keydown.escape="q = ''" class="input min-h-11 pl-9" placeholder="Find a tool" autocomplete="off">
+            </label>
+        </div>
+        <div class="columns-1 gap-10 sm:columns-2 xl:columns-3">
+            @foreach($tileGroups as $group => $items)
+                @php $groupText = collect($items)->map(fn ($i) => mb_strtolower($i['label'].' '.$i['desc'].' '.$group))->implode(' | '); @endphp
+                <div class="mb-7 break-inside-avoid" x-show="match(@js($groupText))">
+                    <h3 class="mb-1 text-sm font-semibold text-slate-900">{{ $group }}</h3>
+                    <ul class="divide-y divide-slate-200/70 dark:divide-white/5">
+                        @foreach($items as $t)
+                            <li x-show="match(@js(mb_strtolower($t['label'].' '.$t['desc'].' '.$group)))">
+                                <a href="{{ $t['url'] }}" class="group flex min-h-11 items-center gap-3 py-2 text-sm">
+                                    <span class="min-w-0 flex-1"><span class="block font-medium text-slate-800 group-hover:text-brand-600 group-hover:underline dark:group-hover:text-chalk-yellow">{{ $t['label'] }}</span><span class="block truncate text-xs text-slate-500">{{ $t['desc'] }}</span></span>
+                                    @if(! empty($t['badge']))<span class="rounded-sm bg-redpen px-1.5 py-0.5 text-xs font-bold text-white tabular-nums">{{ $t['badge'] > 99 ? '99+' : $t['badge'] }}</span>@endif
+                                </a>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endforeach
+        </div>
+        <p x-cloak x-show="q && !@js(collect($tileGroups)->flatMap(fn ($items, $g) => collect($items)->map(fn ($i) => mb_strtolower($i['label'].' '.$i['desc'].' '.$g)))->values()).some(t => match(t))" class="py-8 text-center text-sm text-slate-500">No tool matches “<span x-text="q"></span>”.</p>
+    </section>
 </x-layouts.app>

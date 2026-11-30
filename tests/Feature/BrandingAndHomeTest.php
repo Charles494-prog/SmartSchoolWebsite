@@ -64,8 +64,8 @@ class BrandingAndHomeTest extends TestCase
     public function test_home_lists_grouped_features_with_filter_and_sidebar_has_no_search(): void
     {
         $html = $this->actingAs($this->admin())->get('/dashboard')->assertOk()
-            ->assertSee('What would you like to do?')
-            ->assertSee('Type to filter', false)
+            ->assertSee('All tools')
+            ->assertSee('Find a tool', false)
             ->assertSee('Subjects')
             ->assertDontSee('Search everything')
             ->getContent();
