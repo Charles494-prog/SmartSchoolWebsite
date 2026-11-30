@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Support\PersonName;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -68,7 +69,7 @@ class Student extends Model
 
     public function getFullNameAttribute(): string
     {
-        return trim($this->last_name.', '.$this->first_name.' '.($this->middle_name ? mb_substr($this->middle_name, 0, 1).'.' : '').' '.($this->suffix ?? ''));
+        return PersonName::format($this->first_name, $this->middle_name, $this->last_name, $this->suffix, 'last_first_mi');
     }
 
     public function getAgeAttribute(): int

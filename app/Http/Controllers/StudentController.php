@@ -16,6 +16,7 @@ use App\Models\Student;
 use App\Models\User;
 use App\Services\Billing;
 use App\Services\Grading;
+use App\Support\PersonName;
 use App\Support\Photo;
 use App\Support\Role;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -215,8 +216,7 @@ class StudentController extends Controller
     public function addGuardian(Request $request, Student $student)
     {
         $this->authorizeEdit();
-        $data = $request->validate([
-            'name' => 'required|max:120',
+        $data = $request->validate(PersonName::rules() + ['maiden_name' => 'nullable|max:80'] + [
             'relationship' => 'required|max:30',
             'phone' => 'nullable|max:30',
             'email' => 'nullable|email|max:150',
@@ -232,11 +232,11 @@ class StudentController extends Controller
                 $user = User::where('email', $data['email'])->first();
                 if (! $user && ! empty($data['create_account'])) {
                     $password = Str::password(10, symbols: false);
-                    $user = User::create(['name' => $data['name'], 'email' => $data['email'], 'phone' => $data['phone'] ?? null, 'password' => $password, 'role' => Role::PARENT, 'must_change_password' => true]);
+                    $user = User::create(collect($data)->only(['first_name', 'middle_name', 'last_name', 'suffix', 'no_middle_name'])->all() + ['email' => $data['email'], 'phone' => $data['phone'] ?? null, 'password' => $password, 'role' => Role::PARENT, 'must_change_password' => true]);
                 }
             }
-            $guardian = $user ? Guardian::firstOrCreate(['user_id' => $user->id], ['name' => $data['name']]) : new Guardian;
-            $guardian->fill(collect($data)->only(['name', 'phone', 'email', 'occupation'])->all())->save();
+            $guardian = $user ? Guardian::firstOrCreate(['user_id' => $user->id], collect($data)->only(['first_name', 'last_name'])->all()) : new Guardian;
+            $guardian->fill(collect($data)->only(['first_name', 'middle_name', 'last_name', 'suffix', 'no_middle_name', 'maiden_name', 'phone', 'email', 'occupation'])->all())->save();
             $student->guardians()->syncWithoutDetaching([$guardian->id => [
                 'relationship' => $data['relationship'],
                 'is_primary' => $data['is_primary'] ?? false,

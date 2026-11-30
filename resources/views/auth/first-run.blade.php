@@ -10,7 +10,7 @@
         <form method="post" action="{{ route('first-run.store') }}" class="mt-6 space-y-5">
             @csrf
             <x-field name="school_name" label="School name" required autofocus />
-            <x-field name="name" label="Your full name" required />
+            <x-name-fields />
             <x-field name="email" label="Email (used to log in)" type="email" required />
             <x-field name="password" label="Password (at least 10 characters, letters and numbers)" type="password" required />
             <x-field name="password_confirmation" label="Type the password again" type="password" required />

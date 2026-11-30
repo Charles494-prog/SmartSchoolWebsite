@@ -70,11 +70,11 @@
                     @endforelse
                 </div>
                 @if($canEdit)
-                    <details class="mt-4" @if($errors->hasAny(['name','relationship','email'])) open @endif>
+                    <details class="mt-4" @if($errors->hasAny(['first_name','last_name','relationship','email'])) open @endif>
                         <summary class="cursor-pointer font-semibold text-brand-700">Add guardian</summary>
                         <form method="post" action="{{ route('students.guardians.add', $s) }}" class="mt-3 grid gap-3 sm:grid-cols-3">
                             @csrf
-                            <x-field name="name" label="Full name" required />
+                            <x-name-fields class="sm:col-span-3" :maiden="true" />
                             <x-field name="relationship" label="Relationship" type="select" :options="['Mother' => 'Mother', 'Father' => 'Father', 'Guardian' => 'Guardian', 'Grandparent' => 'Grandparent', 'Sibling' => 'Sibling', 'Other' => 'Other']" required />
                             <x-field name="phone" label="Mobile no." />
                             <x-field name="email" label="Email" type="email" />

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Conversation;
 use App\Models\User;
+use App\Support\PersonName;
 use App\Support\Photo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -21,8 +22,7 @@ class ProfileController extends Controller
     public function update(Request $request)
     {
         $u = $request->user();
-        $d = $request->validate([
-            'name' => 'required|max:120',
+        $d = $request->validate(PersonName::rules() + [
             'bio' => 'nullable|max:500',
             'photo' => 'nullable|image|max:4096',
             'remove_photo' => 'boolean',
@@ -37,7 +37,7 @@ class ProfileController extends Controller
             Storage::disk('local')->delete($u->avatar_path);
             $u->avatar_path = null;
         }
-        $u->fill(['name' => $d['name'], 'bio' => $d['bio'] ?? null])->save();
+        $u->fill(collect($d)->only(['first_name', 'middle_name', 'last_name', 'suffix', 'no_middle_name'])->all() + ['bio' => $d['bio'] ?? null])->save();
 
         return back()->with('ok', 'Profile saved.');
     }

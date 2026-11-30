@@ -100,12 +100,15 @@ class Resources
             ],
             'users' => [
                 'model' => Models\User::class, 'title' => 'User accounts', 'singular' => 'user',
-                'roles' => [Role::ADMIN], 'order' => ['name', 'asc'], 'search' => ['name', 'email'],
+                'roles' => [Role::ADMIN], 'order' => ['last_name', 'asc'], 'search' => ['name', 'first_name', 'last_name', 'email'],
                 'help' => 'Parent and student accounts are created automatically from the student profile or an approved application. A new password forces the user to change it at next login.',
                 'filters' => ['role' => ['label' => 'Role', 'options' => fn () => Role::LABELS]],
                 'columns' => ['name' => 'Name', 'email' => 'Email', 'role' => 'Role', 'is_active' => 'Active', 'last_login_at' => 'Last login'],
                 'fields' => [
-                    ['name' => 'name', 'label' => 'Full name', 'rules' => 'required|max:120'],
+                    ['name' => 'first_name', 'label' => 'First name', 'rules' => 'required|max:80'],
+                    ['name' => 'middle_name', 'label' => 'Middle name', 'rules' => 'nullable|max:80', 'help' => 'Leave empty if they have none.'],
+                    ['name' => 'last_name', 'label' => 'Last name', 'rules' => 'required|max:80'],
+                    ['name' => 'suffix', 'label' => 'Suffix', 'rules' => 'nullable|max:10', 'help' => 'Jr., Sr., III'],
                     ['name' => 'email', 'label' => 'Email (used to log in)', 'type' => 'email', 'rules' => fn ($m) => ['required', 'email', Rule::unique('users', 'email')->ignore($m?->id)]],
                     ['name' => 'phone', 'label' => 'Mobile no.', 'rules' => 'nullable|max:30'],
                     ['name' => 'role', 'label' => 'Role', 'type' => 'select', 'options' => fn () => Role::LABELS, 'rules' => ['required', Rule::in(array_keys(Role::LABELS))]],
@@ -258,7 +261,9 @@ class Resources
                 'fields' => [
                     ['group' => 'Person', 'name' => 'employee_no', 'label' => 'Employee no.', 'placeholder' => 'Automatic', 'help' => 'Leave empty to number automatically (e.g. EMP-2026-0001).', 'rules' => fn ($m) => ['nullable', 'max:30', Rule::unique('employees', 'employee_no')->ignore($m?->id)]],
                     ['group' => 'Person', 'name' => 'first_name', 'label' => 'First name', 'rules' => 'required|max:80'],
+                    ['group' => 'Person', 'name' => 'middle_name', 'label' => 'Middle name', 'rules' => 'nullable|max:80'],
                     ['group' => 'Person', 'name' => 'last_name', 'label' => 'Last name', 'rules' => 'required|max:80'],
+                    ['group' => 'Person', 'name' => 'suffix', 'label' => 'Suffix', 'rules' => 'nullable|max:10', 'help' => 'Jr., Sr., III'],
                     ['group' => 'Job & pay', 'name' => 'position', 'label' => 'Position', 'rules' => 'required|max:100', 'placeholder' => 'Teacher I'],
                     ['group' => 'Job & pay', 'name' => 'department', 'label' => 'Department', 'rules' => 'nullable|max:100'],
                     ['group' => 'Job & pay', 'name' => 'employment_type', 'label' => 'Employment type', 'type' => 'select', 'options' => fn () => Models\Employee::TYPES, 'rules' => 'required'],

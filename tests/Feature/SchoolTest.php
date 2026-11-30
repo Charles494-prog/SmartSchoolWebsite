@@ -439,7 +439,7 @@ class SchoolTest extends TestCase
     {
         User::query()->delete();
         $this->get('/login')->assertRedirect('/setup');
-        $data = ['school_name' => 'Rizal High', 'name' => 'Ana Cruz', 'email' => 'ana@school.test', 'password' => 'Secret12345', 'password_confirmation' => 'Secret12345'];
+        $data = ['school_name' => 'Rizal High', 'first_name' => 'Ana', 'last_name' => 'Cruz', 'email' => 'ana@school.test', 'password' => 'Secret12345', 'password_confirmation' => 'Secret12345'];
         $this->post('/setup', $data)->assertSessionHasErrors('written_down');
         $this->post('/setup', $data + ['written_down' => 1])->assertRedirect(route('setup.wizard'));
         $this->assertSame('admin', User::where('email', 'ana@school.test')->value('role'));
@@ -484,7 +484,7 @@ class SchoolTest extends TestCase
         Storage::fake('local');
         $u = $this->as('teacher@school.test');
         $this->get('/profile')->assertOk();
-        $this->put('/profile', ['name' => 'Ana Reyes', 'bio' => 'Grade 7 adviser', 'photo' => UploadedFile::fake()->image('me.jpg', 300, 400)])->assertSessionHas('ok');
+        $this->put('/profile', ['first_name' => 'Ana', 'last_name' => 'Reyes', 'bio' => 'Grade 7 adviser', 'photo' => UploadedFile::fake()->image('me.jpg', 300, 400)])->assertSessionHas('ok');
         $u->refresh();
         $this->assertSame(['Ana Reyes', 'Grade 7 adviser'], [$u->name, $u->bio]);
         $this->get('/profile/photo/'.$u->id)->assertOk();

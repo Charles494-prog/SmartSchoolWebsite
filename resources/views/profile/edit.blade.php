@@ -47,7 +47,7 @@
                     <span class="text-xs text-slate-500">Square works best. JPG or PNG, up to 4 MB.</span>
                     @error('photo')<p class="field-error w-full">{{ $message }}</p>@enderror
                 </div>
-                <x-field name="name" label="Full name" :value="$u->name" required />
+                <x-name-fields :model="$u" />
                 <div x-data="{ n: {{ mb_strlen((string) old('bio', $u->bio)) }} }">
                     <div class="flex items-baseline justify-between"><label class="label" for="bio">Bio</label><span class="text-xs text-slate-400"><span x-text="n"></span>/500</span></div>
                     <textarea id="bio" name="bio" rows="4" maxlength="500" class="input" x-on:input="n = $event.target.value.length" placeholder="For example: Grade 7 adviser. Teaches Science and Math.">{{ old('bio', $u->bio) }}</textarea>

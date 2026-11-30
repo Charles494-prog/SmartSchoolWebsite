@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Support\PersonName;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -47,6 +48,6 @@ class Employee extends Model
 
     public function getFullNameAttribute(): string
     {
-        return $this->last_name.', '.$this->first_name;
+        return PersonName::format($this->first_name, $this->middle_name, $this->last_name, $this->suffix, 'last_first_mi');
     }
 }

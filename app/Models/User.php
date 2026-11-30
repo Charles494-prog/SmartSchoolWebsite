@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Models\Concerns\HasPersonName;
 use App\Support\Role;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -12,9 +13,9 @@ use Illuminate\Notifications\Notifiable;
 
 class User extends Authenticatable
 {
-    use Auditable, HasFactory, Notifiable;
+    use Auditable, HasFactory, HasPersonName, Notifiable;
 
-    protected $fillable = ['name', 'email', 'password', 'role', 'phone', 'is_active', 'must_change_password', 'last_login_at', 'bio', 'avatar_path', 'preferences', 'onboarded_at'];
+    protected $fillable = ['name', 'first_name', 'middle_name', 'last_name', 'suffix', 'no_middle_name', 'email', 'password', 'role', 'phone', 'is_active', 'must_change_password', 'last_login_at', 'bio', 'avatar_path', 'preferences', 'onboarded_at'];
 
     protected $hidden = ['password', 'remember_token'];
 
