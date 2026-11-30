@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Application;
 use App\Models\AttendanceRecord;
 use App\Models\AuditLog;
 use App\Models\ClinicVisit;
@@ -9,8 +10,10 @@ use App\Models\Enrollment;
 use App\Models\GradeLevel;
 use App\Models\Guardian;
 use App\Models\GuidanceRecord;
+use App\Models\ScholarshipApplication;
 use App\Models\SchoolYear;
 use App\Models\Section;
+use App\Models\SectionAllocation;
 use App\Models\Setting;
 use App\Models\Student;
 use App\Models\User;
@@ -38,6 +41,31 @@ class StudentController extends Controller
     private function authorizeEdit(): void
     {
         abort_unless(auth()->user()->hasRole(...self::EDITORS), 403);
+    }
+
+    /** Students hub: what needs attention this school year, and every student tool in one place. */
+    public function hub()
+    {
+        $sy = SchoolYear::current();
+        $active = Student::where('status', 'active');
+        $enrolled = Enrollment::where('school_year_id', $sy?->id)->where('status', 'enrolled');
+
+        return view('students.hub', [
+            'sy' => $sy,
+            'counts' => [
+                'active' => (clone $active)->count(),
+                'enrolled' => (clone $enrolled)->count(),
+                'unsectioned' => (clone $enrolled)->whereNull('section_id')->count(),
+                'no_lrn' => (clone $active)->where(fn ($q) => $q->whereNull('lrn')->orWhere('lrn', ''))->count(),
+                'no_photo' => (clone $active)->whereNull('photo_path')->count(),
+                'scholarships' => ScholarshipApplication::where('status', 'pending')->count(),
+                'applications' => Application::whereIn('status', ['pending', 'for_review'])->count(),
+                'windows' => SectionAllocation::where('status', 'open')->count(),
+            ],
+            'byGrade' => (clone $enrolled)->selectRaw('grade_level_id, count(*) n, sum(case when section_id is null then 1 else 0 end) unsectioned')
+                ->groupBy('grade_level_id')->get()->keyBy('grade_level_id'),
+            'levels' => GradeLevel::orderBy('sort_order')->get(),
+        ]);
     }
 
     public function index(Request $request)
@@ -316,7 +344,7 @@ class StudentController extends Controller
     {
         abort_unless(auth()->user()->hasRole(Role::ADMIN, Role::REGISTRAR) || $section->adviser_id === auth()->id(), 403);
         Setting::put('qr_printed', '1');
-        $students = $section->students()->get();
+        $students = $section->students()->get()->sortBy(fn ($s) => [$s->last_name, $s->first_name])->values();
         $enr = Enrollment::where('section_id', $section->id)->with('section', 'gradeLevel')->get()->keyBy('student_id');
 
         return Pdf::loadView('pdf.id-card', ['students' => $students, 'enrollments' => $enr])->setPaper('a4')->stream('ID-cards-'.Str::slug($section->name).'.pdf');

@@ -146,11 +146,17 @@
             </div>
             <p x-show="over.length" x-cloak class="mb-3 rounded-xl bg-rose-50 p-3 text-sm font-medium text-rose-800 ring-1 ring-rose-200" role="alert">Over capacity: <span x-text="over.join(', ')"></span>. Move students or raise the capacity in step 2.</p>
 
+            <div class="mb-3 flex flex-wrap items-center gap-3">
+                <label class="sr-only" for="board-find">Find a student</label>
+                <input id="board-find" type="search" x-model="find" placeholder="Find a student…" class="input min-h-11 w-full sm:w-64">
+                <p class="text-sm text-slate-600 dark:text-slate-400" x-show="!picked">Drag a card, or tap a name and then tap a section.</p>
+                <p class="text-sm font-medium" x-show="picked" x-cloak role="status">Moving <span x-text="cards.find((c) => c.id === picked)?.name"></span> – tap a section title. <button type="button" class="link min-h-11" x-on:click="picked = null">Cancel</button></p>
+            </div>
             <div class="flex gap-3 overflow-x-auto pb-3">
                 <template x-for="col in [{ id: null, name: 'Not placed', cap: 0 }, ...cols]" :key="'c' + col.id">
                     <section class="flex w-72 shrink-0 flex-col rounded-2xl border border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-white/5"
                              x-on:dragover.prevent x-on:drop.prevent="drop(col.id)" :aria-label="col.name">
-                        <header class="border-b border-slate-200 p-3 dark:border-slate-800">
+                        <header class="border-b border-slate-200 p-3 dark:border-slate-800" :class="picked ? 'cursor-pointer bg-brand-50 dark:bg-white/10' : ''" x-on:click="if (picked) { move(picked, col.id); picked = null }">
                             <p class="flex items-center justify-between font-semibold"><span class="truncate" x-text="col.name"></span><span class="text-sm tabular-nums" :class="col.id && count(col.id) > col.cap ? 'text-rose-700' : 'text-slate-600 dark:text-slate-300'" x-text="col.id ? count(col.id) + ' / ' + col.cap : count(null)"></span></p>
                             <template x-if="col.id">
                                 <div>
@@ -160,10 +166,10 @@
                             </template>
                         </header>
                         <ul class="min-h-24 flex-1 space-y-1.5 overflow-y-auto p-2" style="max-height: 60vh">
-                            <template x-for="c in cards.filter((x) => (plan[x.id] ?? null) == col.id)" :key="c.id">
+                            <template x-for="c in cards.filter((x) => (plan[x.id] ?? null) == col.id && (!find || x.name.toLowerCase().includes(find.toLowerCase())))" :key="c.id">
                                 <li draggable="true" x-on:dragstart="drag = c.id" class="rounded-xl bg-white p-2.5 text-sm shadow-sm ring-1 ring-slate-200 dark:bg-slate-900 dark:ring-slate-700" :class="locked.includes(c.id) ? 'ring-2 ring-brand-600' : 'cursor-grab'">
                                     <div class="flex items-start gap-2">
-                                        <span class="min-w-0 flex-1"><span class="block break-words font-medium" x-text="c.name"></span>
+                                        <span class="min-w-0 flex-1"><button type="button" class="block min-h-9 break-words text-left font-medium" :class="picked === c.id ? 'text-brand-700 underline' : ''" x-on:click="picked = picked === c.id ? null : c.id" :aria-pressed="picked === c.id" x-text="c.name"></button>
                                             <span class="text-xs text-slate-600 dark:text-slate-400" x-text="(c.sex ? c.sex[0].toUpperCase() + c.sex.slice(1) : '') + (c.ga ? ' · GA ' + c.ga : '')"></span>
                                             <template x-for="t in c.tags"><span class="ml-1 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-700 dark:bg-white/10 dark:text-slate-200" x-text="t"></span></template></span>
                                         <button type="button" class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-white/10" :class="locked.includes(c.id) ? 'text-brand-700' : 'text-slate-400'" x-on:click="lock(c.id)" :aria-pressed="locked.includes(c.id)" :aria-label="(locked.includes(c.id) ? 'Unlock ' : 'Lock ') + c.name"><x-icon name="key" class="h-4 w-4" /></button>
@@ -183,7 +189,7 @@
         <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
             document.addEventListener('alpine:init', () => {
                 Alpine.data('board', (cards, cols, plan, locked) => ({
-                    cards, cols, plan: { ...plan }, locked: locked.map(Number), drag: null, busy: false,
+                    cards, cols, plan: { ...plan }, locked: locked.map(Number), drag: null, busy: false, picked: null, find: '',
                     count(id) { return this.cards.filter((c) => (this.plan[c.id] ?? null) == id).length },
                     sex(id, s) { return this.cards.filter((c) => this.plan[c.id] == id && c.sex === s).length },
                     avg(id) { const g = this.cards.filter((c) => this.plan[c.id] == id && c.ga).map((c) => Number(c.ga)); return g.length ? (g.reduce((a, b) => a + b, 0) / g.length).toFixed(1) : '—' },

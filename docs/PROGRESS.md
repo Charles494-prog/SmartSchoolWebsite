@@ -12,7 +12,7 @@ Updated after each phase. Percentages are rough effort estimates.
 | 3 | Principal/Dean/Head roles, approval chain, Sign Mode | Done | 100% |
 | 4 | Timetable on schedule templates, attendance rework | Done (per-subject sessions, QR + grace, advisory monitor, offline queue) | 100% |
 | 5 | Gate visitor passes + logbook | Done (one-time hashed QR passes, scanner, logbook, printable pass) | 100% |
-| 6 | Students hub, promotion, assign sections, ID print fix, scholarships | | 0% |
+| 6 | Students hub, promotion, assign sections, ID print fix, scholarships, room reservations | Done | 100% |
 | 7 | Finance ledger, immutable payments, discount policy | | 0% |
 | 8 | Class cards overhaul | | 0% |
 | 9 | Dashboards, student home, announcements | | 0% |
@@ -43,3 +43,11 @@ Updated after each phase. Percentages are rough effort estimates.
 - [x] QR scans attach to the open session; without a session, lateness counts from the scheduled start plus the school grace
 - [x] Advisory monitor: an adviser's students, absences and lates per subject (read-only)
 - [x] Offline draft queue (`resources/js/outbox.js`): attendance forms are kept on the device while the server is unreachable and resent when the connection check reports OK; one-time keys prevent double saves; drafts from another day are refused
+
+## Phase 6 checklist
+- [x] Students hub (`/students-hub`): counts that need attention (no section, no LRN, scholarships to review) and every student tool
+- [x] Promotion stepper: years → dry-run preview per grade (students without a general average flagged) → sectioning → confirm
+- [x] Assign sections: drag board gains tap-to-move (touch), search; N+1 on transferee tags removed; student choice unchanged
+- [x] ID card print fix: fixed 2×5 grid per A4 page with cut lines, rows never split across pages, cards sorted by name
+- [x] Scholarships: programs (CRUD, slots, window, linked discount), portal apply/withdraw, review with slot limit, notices, access logged
+- [x] Room reservations: staff request, admin/registrar/principal approve, clashes with approved reservations and timetable classes refused

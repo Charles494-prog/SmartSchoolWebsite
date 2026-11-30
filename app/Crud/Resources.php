@@ -223,6 +223,23 @@ class Resources
                     ['name' => 'is_scholarship', 'label' => 'This is a scholarship', 'type' => 'checkbox', 'rules' => 'boolean'],
                 ],
             ],
+            'scholarships' => [
+                'model' => Models\Scholarship::class, 'title' => 'Scholarship programs', 'singular' => 'scholarship',
+                'roles' => [Role::ADMIN, Role::REGISTRAR], 'order' => ['name', 'asc'], 'search' => ['name', 'sponsor'],
+                'help' => 'Scholarships families can apply for from their portal. Applications are reviewed in Scholarships. Link a discount so Finance knows what to apply once approved.',
+                'columns' => ['name' => 'Name', 'sponsor' => 'Sponsor', 'slots' => 'Slots', 'opens_on' => 'Opens', 'closes_on' => 'Closes', 'is_active' => 'Open'],
+                'fields' => [
+                    ['name' => 'name', 'label' => 'Name', 'rules' => 'required|max:120', 'placeholder' => 'Academic excellence scholarship'],
+                    ['name' => 'sponsor', 'label' => 'Sponsor (optional)', 'rules' => 'nullable|max:120', 'placeholder' => 'Alumni association'],
+                    ['name' => 'description', 'label' => 'What it gives', 'type' => 'textarea', 'rules' => 'nullable|max:2000'],
+                    ['name' => 'requirements', 'label' => 'What to prepare', 'type' => 'textarea', 'rules' => 'nullable|max:2000'],
+                    ['name' => 'discount_id', 'label' => 'Discount Finance applies (optional)', 'type' => 'select', 'options' => fn () => Models\Discount::orderBy('name')->pluck('name', 'id')->all(), 'rules' => 'nullable|exists:discounts,id'],
+                    ['name' => 'slots', 'label' => 'Slots (empty = no limit)', 'type' => 'number', 'rules' => 'nullable|integer|min:1|max:10000'],
+                    ['name' => 'opens_on', 'label' => 'Applications open (optional)', 'type' => 'date', 'rules' => 'nullable|date'],
+                    ['name' => 'closes_on', 'label' => 'Applications close (optional)', 'type' => 'date', 'rules' => 'nullable|date|after_or_equal:opens_on'],
+                    ['name' => 'is_active', 'label' => 'Accepting applications', 'type' => 'checkbox', 'rules' => 'boolean'],
+                ],
+            ],
             'events' => [
                 'model' => Models\Event::class, 'title' => 'Calendar events', 'singular' => 'event',
                 'roles' => [Role::ADMIN, Role::REGISTRAR], 'order' => ['starts_on', 'desc'], 'search' => ['title'],
