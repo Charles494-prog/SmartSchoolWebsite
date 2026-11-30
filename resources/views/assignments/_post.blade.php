@@ -2,7 +2,22 @@
 @php
     [$tLabel, $tIcon, $tClass, $graded] = \App\Support\Classwork::TYPES[$p->type] ?? \App\Support\Classwork::TYPES['assignment'];
     $hasDesign = filled($p->body_html) || filled($p->body_js);
+    $lock = $teacher ? null : ($locks[$p->id] ?? null);   // student view: not open yet / prerequisites not met
+    $closed = ! $teacher && \App\Services\ClassCards::isClosed($p);
+    $needsCode = ! $teacher && ! $lock && ! $closed && $graded && ! \App\Services\ClassCards::codeAccepted($p);
 @endphp
+@if($lock)
+<article class="rounded-2xl border border-dashed border-slate-300 bg-slate-50 dark:border-slate-700 dark:bg-white/5" x-show="filter === 'all' || filter === '{{ $p->type }}' || (filter === 'work' && {{ $graded ? 'true' : 'false' }})">
+    <div class="flex items-center gap-4 p-4">
+        <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-slate-200 text-slate-600 dark:bg-slate-800 dark:text-slate-300"><x-icon name="key" class="h-5 w-5" /></span>
+        <span class="min-w-0 flex-1">
+            <span class="block truncate font-semibold text-slate-700 dark:text-slate-200">{{ $p->title }}</span>
+            <span class="block text-sm text-slate-500">{{ $lock }}</span>
+        </span>
+        <span class="rounded-full bg-slate-200 px-3 py-1 text-sm font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-300">Locked</span>
+    </div>
+</article>
+@else
 <article x-data="{ open: false }" class="rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900" x-show="filter === 'all' || filter === '{{ $p->type }}' || (filter === 'work' && {{ $graded ? 'true' : 'false' }}) || (filter === 'todo' && {{ ! $teacher && $graded && ! $sub ? 'true' : 'false' }})">
     <button type="button" class="flex w-full items-center gap-4 p-4 text-left" x-on:click="open = !open{{ ! $teacher && $p->track_reads && auth()->user()->role === 'student' ? "; if (open && !\$el.dataset.read) { \$el.dataset.read = 1; fetch('".route('posts.read', $p)."', { method: 'POST', headers: { 'X-CSRF-TOKEN': '".csrf_token()."' } }) }" : '' }}" :aria-expanded="open">
         <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-full {{ $tClass }}"><x-icon :name="$tIcon" class="h-5 w-5" /></span>
@@ -62,7 +77,14 @@
             </div>
         @elseif($graded)
             @if($sub?->feedback)<p class="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-200"><b>Teacher feedback:</b> {{ $sub->feedback }}</p>@endif
-            @if($p->type === 'quiz')
+            @if($closed && ! $sub)
+                <p class="rounded-xl bg-slate-50 p-3 text-sm text-slate-600 dark:bg-white/5 dark:text-slate-300">Closed on {{ $p->available_until->format('M j, Y') }} at {{ $p->available_until->format('g:i A') }}.</p>
+            @elseif($needsCode && auth()->user()->role === 'student' && $sub?->score === null)
+                <form method="post" action="{{ route('portal.unlock', $p) }}" class="flex flex-col gap-2 rounded-xl bg-slate-50 p-4 sm:flex-row sm:items-end dark:bg-white/5">@csrf
+                    <x-field name="code" label="Access code from your teacher" class="flex-1" autocomplete="off" required />
+                    <button class="btn btn-primary min-h-11">Unlock</button>
+                </form>
+            @elseif($p->type === 'quiz')
                 @if(auth()->user()->role === 'student')<a href="{{ route('quiz.take', $p) }}" class="btn btn-primary">{{ $sub ? 'See my quiz' : 'Take quiz' }}</a>@endif
             @elseif(auth()->user()->role === 'student' && $sub?->score === null)
                 <form method="post" action="{{ route('portal.submit', $p) }}" enctype="multipart/form-data" class="space-y-3 rounded-xl bg-slate-50 p-4 dark:bg-white/5">
@@ -135,6 +157,7 @@
         @endif
     </div>
 </article>
+@endif
 @once
     <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
         // Grow each sandboxed teacher-content frame to fit what's inside it.

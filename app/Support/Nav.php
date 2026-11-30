@@ -14,6 +14,7 @@ use App\Models\Setting;
 use App\Models\ShopOrder;
 use App\Models\User;
 use App\Services\Approvals;
+use App\Services\ClassCards;
 
 /**
  * The menu, in plain words. Each item: label, url, active, icon, desc (shown on the home tiles), color.
@@ -123,6 +124,7 @@ class Nav
             $g['Leadership'] = array_values(array_filter([
                 $item('Sign Mode', 'sign.index', 'check-square', 'Everything waiting for your approval, one at a time', 'emerald') + ['badge' => $signCount],
                 $item('Grade approvals', 'approvals.index', 'check-square', 'Grades by section and status', 'amber', 'approvals.*'),
+                School::allows('classwork') ? $item('Class card imports', 'card-imports.index', 'inbox', 'Approve content copied into class cards', 'violet', 'card-imports.*') + ['badge' => ClassCards::pendingImportsFor($u)->count()] : null,
                 $is(Role::PRINCIPAL, Role::DEAN) ? $item('Students', 'students.index', 'users', 'Find a student, profiles and guardians', 'indigo', 'students.*') : null,
                 $is(Role::PRINCIPAL, Role::DEAN) ? $item('Students hub', 'students.hub', 'layers', 'What needs attention, and every student tool', 'indigo') : null,
                 $is(Role::PRINCIPAL) ? $item('Scholarships', 'scholarships.index', 'award', 'Review scholarship applications', 'amber', 'scholarships.*') : null,

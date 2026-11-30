@@ -30,7 +30,7 @@
 
         {{-- Tabs --}}
         <div class="mt-5 flex flex-wrap items-center gap-1 border-b border-slate-200 dark:border-slate-800" role="tablist">
-            @foreach(['stream' => 'Stream', 'work' => 'Classwork', 'people' => 'People'] as $k => $label)
+            @foreach(['stream' => 'Stream', 'work' => 'Classwork', 'outline' => 'Sections', 'people' => 'People'] as $k => $label)
                 <button type="button" role="tab" :aria-selected="tab === '{{ $k }}'" class="-mb-px border-b-2 px-4 py-2.5 text-sm font-semibold" :class="tab === '{{ $k }}' ? 'border-brand-600 text-brand-700 dark:text-brand-300' : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'" x-on:click="tab = '{{ $k }}'; filter = '{{ $k === 'work' ? 'work' : 'all' }}'">{{ $label }}</button>
             @endforeach
             <a href="{{ route('gradebook.show', $class) }}" class="-mb-px border-b-2 border-transparent px-4 py-2.5 text-sm font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">Grades</a>
@@ -40,7 +40,7 @@
 
         <div class="mt-5 grid gap-5 lg:grid-cols-[minmax(0,1fr)_280px]">
             {{-- Posts: Stream shows everything, Classwork only graded work --}}
-            <div x-show="tab !== 'people'" class="space-y-3">
+            <div x-show="tab !== 'people' && tab !== 'outline'" class="space-y-3">
                 <div x-show="tab === 'work'" class="flex flex-wrap gap-2">
                     @foreach(['work' => 'All classwork'] + collect($CW::TYPES)->filter(fn ($t) => $t[3])->map(fn ($t) => \Illuminate\Support\Str::plural($t[0]))->all() as $k => $label)
                         <button type="button" class="rounded-full border px-3 py-1 text-sm" :class="filter === '{{ $k }}' ? 'border-brand-600 bg-brand-50 font-semibold text-brand-700 dark:bg-brand-500/10 dark:text-brand-300' : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300'" x-on:click="filter = '{{ $k }}'">{{ $label }}</button>
@@ -55,6 +55,8 @@
                     </div>
                 @endforelse
             </div>
+
+            @include('class-cards._outline')
 
             {{-- People --}}
             <div x-show="tab === 'people'" x-cloak class="card lg:col-span-2">
@@ -72,7 +74,7 @@
             </div>
 
             {{-- Side: how grades are made --}}
-            <aside x-show="tab !== 'people'" class="space-y-3">
+            <aside x-show="tab !== 'people' && tab !== 'outline'" class="space-y-3">
                 <div class="card">
                     <h2 class="font-semibold">How this class is graded</h2>
                     <ul class="mt-3 space-y-1.5 text-sm">

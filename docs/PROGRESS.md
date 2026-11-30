@@ -14,7 +14,7 @@ Updated after each phase. Percentages are rough effort estimates.
 | 5 | Gate visitor passes + logbook | Done (one-time hashed QR passes, scanner, logbook, printable pass) | 100% |
 | 6 | Students hub, promotion, assign sections, ID print fix, scholarships, room reservations | Done | 100% |
 | 7 | Finance ledger, immutable payments, discount policy | Done: append-only ledger (centavos, model guard + DB trigger, back-filled), reversals, admin adjustments, discount policy, family plan choice | 100% |
-| 8 | Class cards overhaul | | 0% |
+| 8 | Class cards overhaul | Done (sections + drag-drop, prerequisites, open/close windows, access codes, attempt rules, certificates, export/import with approval) | 100% |
 | 9 | Dashboards, student home, announcements | | 0% |
 | 10 | Backups, reliability, mobile API + Expo app | | 0% |
 | 11 | Official forms (DepEd SF, CHED), custom templates | Waiting for templates in `docs/reference-forms/` | 0% |
@@ -51,3 +51,12 @@ Updated after each phase. Percentages are rough effort estimates.
 - [x] ID card print fix: fixed 2×5 grid per A4 page with cut lines, rows never split across pages, cards sorted by name
 - [x] Scholarships: programs (CRUD, slots, window, linked discount), portal apply/withdraw, review with slot limit, notices, access logged
 - [x] Room reservations: staff request, admin/registrar/principal approve, clashes with approved reservations and timetable classes refused
+
+## Phase 8 checklist (class cards)
+- [x] Sections (units/weeks) per class card, hideable; drag-and-drop order with keyboard move buttons (`course_sections`, `assignments.position`)
+- [x] Prerequisites per post, optional lowest score, loop check (`item_prerequisites`)
+- [x] Open/close windows; locked posts show only title and reason; enforced on submit, quiz start, attachment and page content
+- [x] Access codes (stored encrypted), unlock is rate-limited
+- [x] Quiz attempt rules: highest / last / first / average, wait time between attempts
+- [x] Certificates of completion (PDF with QR), public verify page shows first name + last initial only, teacher can revoke (`certificates`)
+- [x] Export card as JSON (no student data) saved to "My exports"; import goes to the department head / principal / dean for approval before it is applied (`card_packages`, `card_imports`)

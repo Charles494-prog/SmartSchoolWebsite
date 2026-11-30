@@ -14,7 +14,18 @@
                     <div class="rounded-xl bg-slate-50 p-3 dark:bg-white/5"><div class="text-xs text-slate-500">Due</div><div class="font-bold">{{ $a->due_at?->format('M d, g:i A') ?? '—' }}</div></div>
                 </div>
                 <p class="mt-3 text-sm text-slate-500">{{ \App\Support\Classwork::countsToward($a) }}</p>
-                @if($canRetry)
+                @if($a->attempts_allowed !== 1)<p class="mt-1 text-sm text-slate-500">Counts: {{ strtolower(\App\Models\Assignment::ATTEMPT_GRADING[$a->attempt_grading ?: 'highest']) }}.</p>@endif
+                @if($a->available_until)<p class="mt-1 text-sm text-slate-500">Open until {{ $a->available_until->format('M j, Y') }} at {{ $a->available_until->format('g:i A') }}.</p>@endif
+                @if($canRetry && $nextAt)
+                    <p class="mt-5 rounded-xl bg-slate-50 p-4 text-center text-slate-600 dark:bg-white/5 dark:text-slate-300">You can try again on {{ $nextAt->format('M j') }} at {{ $nextAt->format('g:i A') }}.</p>
+                @elseif($canRetry && $closed)
+                    <p class="mt-5 rounded-xl bg-slate-50 p-4 text-center text-slate-600 dark:bg-white/5 dark:text-slate-300">This quiz is closed.</p>
+                @elseif($canRetry && $needsCode)
+                    <form method="post" action="{{ route('portal.unlock', $a) }}" class="mt-5 space-y-2">@csrf
+                        <x-field name="code" label="Access code from your teacher" required autocomplete="off" />
+                        <button class="btn btn-primary min-h-12 w-full">Unlock</button>
+                    </form>
+                @elseif($canRetry)
                     <form method="post" action="{{ route('quiz.start', $a) }}" class="mt-5">@csrf
                         <button class="btn btn-primary w-full min-h-12 text-base">{{ $attempts->isEmpty() ? 'Start quiz' : 'Try again' }}</button>
                         @if($a->time_limit)<p class="mt-2 text-center text-xs text-slate-500">The timer starts when you click. Your answers are turned in automatically when time is up.</p>@endif

@@ -6,6 +6,7 @@ use App\Models\Assignment;
 use App\Models\QuizAttempt;
 use App\Models\QuizQuestion;
 use App\Models\Student;
+use App\Services\ClassCards;
 use App\Services\Quiz;
 use App\Support\Role;
 use App\Support\School;
@@ -39,7 +40,10 @@ class QuizController extends Controller
             'time_limit' => 'nullable|integer|min:1|max:600', 'attempts_allowed' => 'required|integer|min:0|max:20',
             'shuffle_questions' => 'boolean', 'shuffle_answers' => 'boolean', 'show_results' => 'required|in:after_submit,after_due,never',
             'questions' => 'required|json',
+            'attempt_grading' => ['nullable', Rule::in(array_keys(Assignment::ATTEMPT_GRADING))], 'attempt_cooldown' => 'nullable|integer|min:1|max:10080',
         ]);
+        $data['attempt_grading'] = $data['attempt_grading'] ?? $assignment->attempt_grading ?? 'highest';
+        $data['attempt_cooldown'] = $data['attempt_cooldown'] ?? null;
         $questions = json_decode($data['questions'], true) ?: [];
         foreach ($questions as $i => $q) {
             validator($q, ['type' => ['required', Rule::in(array_keys(QuizQuestion::TYPES))], 'text' => 'required|string|max:5000', 'points' => 'required|numeric|min:0|max:100', 'data' => 'array'],
@@ -154,10 +158,18 @@ class QuizController extends Controller
 
             return view('quiz.take', ['a' => $assignment, 'attempt' => $open, 'questions' => $ordered]);
         }
+        $this->ensureVisible($assignment, $s);
         $canRetry = $questions->isNotEmpty() && ($assignment->attempts_allowed === 0 || $attempts->count() < $assignment->attempts_allowed);
         $showResults = $assignment->show_results === 'after_submit' || ($assignment->show_results === 'after_due' && $assignment->due_at?->isPast());
 
-        return view('quiz.start', ['a' => $assignment->load('classSubject.subject'), 'attempts' => $attempts, 'canRetry' => $canRetry, 'questions' => $questions, 'showResults' => $showResults]);
+        return view('quiz.start', ['a' => $assignment->load('classSubject.subject'), 'attempts' => $attempts, 'canRetry' => $canRetry, 'questions' => $questions, 'showResults' => $showResults,
+            'nextAt' => Quiz::nextAttemptAt($assignment, $attempts), 'closed' => ClassCards::isClosed($assignment), 'needsCode' => ! ClassCards::codeAccepted($assignment)]);
+    }
+
+    /** Hidden section, not open yet, or prerequisites not met: the student can't see the quiz page. */
+    private function ensureVisible(Assignment $a, Student $s): void
+    {
+        ClassCards::ensureVisibleTo($a, $s);
     }
 
     public function start(Request $request, Assignment $assignment)
@@ -166,6 +178,10 @@ class QuizController extends Controller
         $count = $assignment->attempts()->where('student_id', $s->id)->count();
         abort_if($assignment->attempts()->where('student_id', $s->id)->whereNull('finished_at')->exists(), 409, 'You already have a quiz open.');
         abort_unless($assignment->attempts_allowed === 0 || $count < $assignment->attempts_allowed, 403, 'No attempts left.');
+        ClassCards::ensureOpenFor($assignment, $s);
+        if ($next = Quiz::nextAttemptAt($assignment, $assignment->attempts()->where('student_id', $s->id)->get())) {
+            return redirect()->route('quiz.take', $assignment)->with('error', 'You can try again on '.$next->format('M j').' at '.$next->format('g:i A').'.');
+        }
         $ids = $assignment->questions()->pluck('id');
         abort_if($ids->isEmpty(), 422, 'This quiz has no questions yet.');
         $assignment->attempts()->create(['student_id' => $s->id, 'attempt_no' => $count + 1, 'order' => ($assignment->shuffle_questions ? $ids->shuffle() : $ids)->values()->all(), 'answers' => [], 'started_at' => now()]);

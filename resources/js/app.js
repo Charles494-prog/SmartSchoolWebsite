@@ -2,6 +2,7 @@ import Alpine from 'alpinejs';
 import morph from '@alpinejs/morph';
 import { Html5Qrcode } from 'html5-qrcode';
 import bookstore from './bookstore';
+import cardOutline from './card-outline';
 import { initCombobox } from './combobox';
 import { initAjaxForms } from './ajax-forms';
 import { initConnection } from './connection';
@@ -26,6 +27,7 @@ initConnection(Alpine);
 initIdempotency();
 initOutbox(Alpine);
 Alpine.data('bookstore', bookstore);
+Alpine.data('cardOutline', cardOutline);
 Alpine.start();
 // After Alpine renders x-for rows, long dropdowns get type-to-filter.
 queueMicrotask(() => initCombobox());

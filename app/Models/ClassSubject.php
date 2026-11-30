@@ -16,7 +16,7 @@ class ClassSubject extends Model
 
     protected $guarded = ['id'];
 
-    protected $casts = ['extra_weights' => 'array', 'term_weights' => 'array'];
+    protected $casts = ['extra_weights' => 'array', 'term_weights' => 'array', 'certificate_min_percent' => 'integer'];
 
     /** A new teacher must be free at every time this class already meets. */
     protected static function booted(): void
@@ -87,6 +87,16 @@ class ClassSubject extends Model
     public function assignments(): HasMany
     {
         return $this->hasMany(Assignment::class);
+    }
+
+    public function courseSections(): HasMany
+    {
+        return $this->hasMany(CourseSection::class)->orderBy('position');
+    }
+
+    public function certificates(): HasMany
+    {
+        return $this->hasMany(Certificate::class);
     }
 
     public function gradingRequests(): HasMany

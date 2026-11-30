@@ -8,6 +8,8 @@ use App\Models\QuizQuestion;
 use App\Models\Score;
 use App\Models\Submission;
 use App\Support\LiveReports;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -279,21 +281,64 @@ class Quiz
         return $total > 0 ? round($raw / $total * (float) $a->max_score, 2) : 0;
     }
 
+    /**
+     * Which score counts when a student takes a quiz more than once (the quiz's "attempt grading" rule).
+     * Returns [score|null, needs review, label], or null when nothing is finished.
+     */
+    public static function chosenScore(Assignment $a, Collection $finished): ?array
+    {
+        if ($finished->isEmpty()) {
+            return null;
+        }
+        $finished = $finished->sortBy('attempt_no')->values();
+        switch ($a->attempt_grading ?: 'highest') {
+            case 'average':
+                $review = $finished->contains(fn ($t) => (bool) $t->needs_review);
+
+                return [$review ? null : round((float) $finished->avg('score'), 2), $review, 'Average of '.$finished->count().' '.Str::plural('attempt', $finished->count())];
+            case 'latest':
+                $pick = $finished->last();
+                break;
+            case 'first':
+                $pick = $finished->first();
+                break;
+            default:
+                $pick = $finished->sortByDesc('score')->first();
+        }
+
+        return [$pick->needs_review ? null : $pick->score, (bool) $pick->needs_review, 'Quiz attempt '.$pick->attempt_no];
+    }
+
     public static function syncBest(Assignment $a, int $studentId): void
     {
-        $best = QuizAttempt::where('assignment_id', $a->id)->where('student_id', $studentId)->whereNotNull('finished_at')->orderByDesc('score')->first();
-        if (! $best) {
+        $finished = QuizAttempt::with('student')->where('assignment_id', $a->id)->where('student_id', $studentId)->whereNotNull('finished_at')->get();
+        $chosen = self::chosenScore($a, $finished);
+        if (! $chosen) {
             return;
         }
-        DB::transaction(function () use ($a, $studentId, $best) {
+        [$score, $review, $label] = $chosen;
+        $last = $finished->sortBy('attempt_no')->last();
+        DB::transaction(function () use ($a, $studentId, $score, $review, $label, $last) {
             $sub = Submission::firstOrNew(['assignment_id' => $a->id, 'student_id' => $studentId]);
-            $sub->fill(['body' => 'Quiz attempt '.$best->attempt_no, 'submitted_at' => $best->finished_at, 'score' => $best->needs_review ? null : $best->score])->save();
-            if (! $best->needs_review) {
-                LiveReports::send($best->student, $a->title.' (quiz)', $best->score.'/'.$a->max_score);
+            $sub->fill(['body' => $label, 'submitted_at' => $last->finished_at, 'score' => $score])->save();
+            if (! $review) {
+                LiveReports::send($last->student, $a->title.' (quiz)', $score.'/'.$a->max_score);
             }
-            if ($a->assessment_id && ! $best->needs_review && ! $a->classSubject->isLocked((int) $a->term)) {
-                Score::updateOrCreate(['assessment_id' => $a->assessment_id, 'student_id' => $studentId], ['score' => $best->score]);
+            if ($a->assessment_id && ! $review && ! $a->classSubject->isLocked((int) $a->term)) {
+                Score::updateOrCreate(['assessment_id' => $a->assessment_id, 'student_id' => $studentId], ['score' => $score]);
             }
         });
+    }
+
+    /** When the student may start the next attempt (null = now). */
+    public static function nextAttemptAt(Assignment $a, Collection $attempts): ?Carbon
+    {
+        $last = $attempts->whereNotNull('finished_at')->sortBy('finished_at')->last();
+        if (! $a->attempt_cooldown || ! $last) {
+            return null;
+        }
+        $at = $last->finished_at->copy()->addMinutes($a->attempt_cooldown);
+
+        return $at->isFuture() ? Carbon::instance($at) : null;
     }
 }
