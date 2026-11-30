@@ -125,14 +125,14 @@ class Nav
                 $students[] = $crud('Rooms', 'rooms', 'home', 'Classrooms and how many seats each has');
             }
             $students[] = $item('Document requests', 'services.manage', 'file', 'TOR, certificates – set fees and release', 'sky', 'services.*') + ['badge' => ServiceRequest::whereIn('status', ['requested', 'processing'])->count()];
-            $students[] = $item('Enter LRNs', 'students.lrn', 'key', 'Type or paste each student\'s DepEd LRN', 'indigo');
+            $students[] = $item('Enter learner IDs', 'students.lrn', 'key', 'Type or paste each student\'s learner ID (LRN)', 'indigo');
             $students[] = $item('QR ID cards', 'qr.cards', 'qr', 'Print students\' QR ID cards to hand out', 'emerald');
             $students[] = $item('Move up a grade', 'promotion.index', 'trending', 'End-of-year promotion', 'emerald', 'promotion.*');
             $students[] = $item('Assign sections', 'allocation.index', 'layers', 'Put a grade\'s students into sections (random, by choice or by hand)', 'emerald', 'allocation.*');
             $students[] = $crud('Transfers', 'transfers', 'repeat', 'Students who moved schools');
         }
         if ($students) {
-            $g['Students'] = $students;
+            $g['Student management'] = $students;
         }
 
         $acad = [];
@@ -167,13 +167,17 @@ class Nav
         if ($is(Role::TEACHER, Role::ADMIN)) {   // registrar keeps records, not attendance
             $g['Attendance'] = [
                 $item($r === Role::TEACHER ? 'Advisory attendance' : 'Daily attendance', 'attendance.sheet', 'check-square', 'Daily attendance list of a section (advisers)', 'emerald', 'attendance.sheet'),
-                $item($r === Role::TEACHER ? 'Scan QR in my class' : 'QR scanner', 'attendance.scan', 'qr', $r === Role::TEACHER ? 'Scan students into the subject you are teaching' : 'Gate check-in/out or a class', 'emerald'),
+                ...($r === Role::TEACHER ? [$item('Scan QR in my class', 'attendance.scan', 'qr', 'Scan students into the subject you are teaching', 'emerald')] : []),
                 $item('Attendance report', 'attendance.report', 'chart', 'Monthly summary per section', 'emerald'),
             ];
         }
 
+        if ($is(Role::ADMIN)) {
+            $g['Gate'] = [$item('QR scanner', 'attendance.scan', 'qr', 'Students in and out at the gate', 'emerald')];
+        }
+
         if ($is(Role::CASHIER, Role::ADMIN)) {
-            $g['Payments'] = [
+            $g['Finance'] = [
                 $item('Transactions', 'finance.index', 'wallet', 'Find a student, take a payment, receipts and balances', 'rose', ['finance.index', 'finance.show', 'finance.payments', 'finance.overdue']),
                 ...(School::allows('parent_accounts') ? [$item('Online payments', 'finance.proofs', 'receipt', 'Check payments families sent online', 'emerald', 'finance.proofs*') + ['badge' => PaymentProof::where('status', 'pending')->count()]] : []),
                 $item('Bookstore orders to pay', 'finance.bookstore', 'tag', 'Bookstore orders waiting for payment (walk-ins first)', 'amber', 'finance.bookstore') + ['badge' => self::ordersToPay()],
@@ -192,6 +196,13 @@ class Nav
         }
         $g['Communication'] = $comm;
 
+        if ($is(Role::HR, Role::ADMIN)) {
+            $g['HR'] = [
+                $crud('Employees', 'employees', 'briefcase', 'Staff records', 'slate'),
+                $item('Payroll', 'payroll.index', 'banknote', 'Salaries and payslips', 'emerald', 'payroll.*'),
+            ];
+        }
+
         $more = [];
         if ($is(Role::LIBRARIAN, Role::ADMIN)) {
             $more[] = $item('Library', 'library.index', 'library', 'Books, borrowing and returns', 'amber', 'library.*');
@@ -202,12 +213,8 @@ class Nav
         if ($is(Role::GUIDANCE)) {
             $more[] = $crud('Guidance', 'guidance-records', 'compass', 'Counseling notes (confidential)', 'violet');
         }
-        if ($is(Role::HR, Role::ADMIN)) {
-            $more[] = $crud('Employees', 'employees', 'briefcase', 'Staff records', 'slate');
-            $more[] = $item('Payroll', 'payroll.index', 'banknote', 'Salaries and payslips', 'emerald', 'payroll.*');
-        }
         if ($more) {
-            $g['Services'] = $more;
+            $g['Clinic & library'] = $more;
         }
 
         $g['Help'] = [$item('How it works', 'guide', 'sparkles', 'The school flow step by step, and who does what', 'violet')];

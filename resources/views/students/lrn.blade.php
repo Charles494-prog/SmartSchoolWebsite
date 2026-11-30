@@ -1,7 +1,7 @@
-<x-layouts.app title="Enter LRNs">
+<x-layouts.app title="Enter learner IDs">
     <div class="mb-5 flex flex-wrap items-end gap-3">
         <div class="mr-auto">
-            <h1 class="h1">Enter LRNs</h1>
+            <h1 class="h1">Enter learner IDs</h1>
             <p class="muted">Staff type or paste each student's 12-digit DepEd LRN here – students never enter it themselves. The same LRN can't be used twice.</p>
         </div>
         <form class="flex gap-2">

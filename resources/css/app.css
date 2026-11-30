@@ -195,3 +195,9 @@ html { scroll-behavior: smooth; }
 .dark .combo-opt { color: rgb(241 245 249); }
 .dark .combo-opt.is-active { background: rgb(255 255 255 / .08); }
 .dark .combo-opt.is-selected { color: rgb(165 180 252); }
+
+/* Loading placeholder (x-skeleton). Pulses unless the person prefers reduced motion. */
+.skeleton { border-radius: 0.5rem; background: rgb(226 232 240); animation: skeleton-pulse 1.4s ease-in-out infinite; }
+.dark .skeleton { background: rgb(30 41 59); }
+@keyframes skeleton-pulse { 50% { opacity: .55; } }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }

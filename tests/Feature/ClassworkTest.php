@@ -209,7 +209,7 @@ class ClassworkTest extends TestCase
     {
         $this->actingAs(User::where('email', 'registrar@school.test')->first());
         [$a, $b] = Student::orderBy('id')->take(2)->get()->all();
-        $this->get('/students/lrn?show=all')->assertOk()->assertSee('Enter LRNs')->assertSee('Missing LRN');
+        $this->get('/students/lrn?show=all')->assertOk()->assertSee('Enter learner IDs')->assertSee('Missing LRN');
         $this->getJson('/students/lrn/check?lrn='.$a->lrn)->assertJson(['taken' => $a->full_name]);
         $this->getJson('/students/lrn/check?lrn='.$a->lrn.'&ignore='.$a->id)->assertJson(['taken' => null]);
         $this->post("/students/{$b->id}/lrn", ['lrn' => $a->lrn])->assertSessionHasErrors(['lrn' => 'This LRN already belongs to '.$a->full_name.'.']);

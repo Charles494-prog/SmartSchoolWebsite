@@ -136,7 +136,7 @@ class GradeScaleTest extends TestCase
     {
         $this->post('/setup-wizard/subjects', ['ww' => 25, 'pt' => 45, 'qa' => 20, 'custom_present' => 1, 'custom' => [['label' => 'Culminating activity', 'weight' => 10]]] + $this->scale('deped', 'number'))->assertSessionHasNoErrors();
         $c = GradeComponent::where('label', 'Culminating activity')->firstOrFail();
-        $subject = Subject::first();
+        $subject = Subject::whereIn('id', ClassSubject::select('subject_id'))->firstOrFail(); // one that is actually taught
         $this->assertSame(10, $subject->weights()[$c->key]);
         // teachers can score it and it counts
         $cs = ClassSubject::where('subject_id', $subject->id)->firstOrFail();

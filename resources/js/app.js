@@ -4,6 +4,7 @@ import { Html5Qrcode } from 'html5-qrcode';
 import bookstore from './bookstore';
 import { initCombobox } from './combobox';
 import { initAjaxForms } from './ajax-forms';
+import { initConnection } from './connection';
 
 window.Alpine = Alpine;
 window.Html5Qrcode = Html5Qrcode;
@@ -18,6 +19,7 @@ Alpine.store('theme', {
     },
 });
 Alpine.plugin(morph);
+initConnection(Alpine);
 Alpine.data('bookstore', bookstore);
 Alpine.start();
 // After Alpine renders x-for rows, long dropdowns get type-to-filter.

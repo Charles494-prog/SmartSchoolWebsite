@@ -1,0 +1,37 @@
+# Progress
+
+Updated after each phase. Percentages are rough effort estimates.
+
+| # | Phase | Status | Done |
+|---|---|---|---|
+| 0 | Explore + roadmap | Done | 100% |
+| S | Security assessment (report) | Done | 100% |
+| 15 | Installation website (first version) | Done, gets real screenshots at the end | 60% |
+| 1 | Rename, nav by office, logo fix, skeletons, error/connection foundation | **In progress** | 80% |
+| 2 | Names, identifier registry, country packs, setup wizard + Settings, index audit | Next | 0% |
+| 3 | Principal/Dean/Head roles, approval chain, Sign Mode | | 0% |
+| 4 | Timetable on schedule templates, attendance rework | | 0% |
+| 5 | Gate visitor passes + logbook | | 0% |
+| 6 | Students hub, promotion, assign sections, ID print fix, scholarships | | 0% |
+| 7 | Finance ledger, immutable payments, discount policy | | 0% |
+| 8 | Class cards overhaul | | 0% |
+| 9 | Dashboards, student home, announcements | | 0% |
+| 10 | Backups, reliability, mobile API + Expo app | | 0% |
+| 11 | Official forms (DepEd SF, CHED), custom templates | Waiting for templates in `docs/reference-forms/` | 0% |
+| 12 | Optional modules | | 0% |
+| 13 | Smart indexing, size tiers | | 0% |
+| 14 | Final security hardening | | 0% |
+
+**Overall: about 5%.**
+
+## Phase 1 checklist
+- [x] Rename to E-School (one config file)
+- [x] Logo upload fix
+- [x] Security fixes F-01, F-03, F-04, F-05, F-06
+- [x] Sidebar grouped by office (Student management, Teaching, Attendance, Gate, Finance, HR, Clinic & library)
+- [x] Connection banner (checks the server every 30s)
+- [x] Skeleton loading component
+- [x] Throttled page says when to retry
+- [ ] Shared toast/banner/dialog components used everywhere
+- [ ] English/Filipino translation files
+- [ ] Draft autosave and idempotency keys on important forms

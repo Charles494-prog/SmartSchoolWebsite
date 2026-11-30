@@ -70,7 +70,7 @@ class BrandingAndHomeTest extends TestCase
             ->assertDontSee('Search everything')
             ->getContent();
 
-        foreach (['Students', 'Teaching', 'Attendance', 'Payments', 'Communication', 'School setup'] as $group) {
+        foreach (['Student management', 'Teaching', 'Attendance', 'Gate', 'Finance', 'HR', 'Communication', 'School setup'] as $group) {
             $this->assertStringContainsString('>'.$group.'</h3>', $html);
         }
         $this->assertStringContainsString("dispatch('palette')", $html); // top-bar search stays
