@@ -392,7 +392,7 @@
 
                         @case('documents')
                             @unless(\App\Support\School::allows('online_application'))
-                                <p class="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600">Online applications are off while E-School runs on the school network only (LAN). This list is used if you switch to Hosted later.</p>
+                                <p class="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600">Online applications are off while E-Skwela runs on the school network only (LAN). This list is used if you switch to Hosted later.</p>
                             @endunless
                             <x-document-requirements />
                             @break
@@ -449,7 +449,7 @@
                                         </div>
                                         <div class="flex gap-3 rounded-lg bg-slate-50 p-3 {{ $isLan ? 'opacity-70' : '' }} dark:bg-white/5">
                                             <x-icon name="home" class="mt-0.5 h-5 w-5 shrink-0 text-brand-700 dark:text-brand-300" />
-                                            <div class="text-sm"><p class="font-medium text-slate-900">From home</p><p class="mt-0.5 text-slate-600 dark:text-slate-300">{{ $isLan ? 'Only on the school Wi-Fi while E-School runs offline. Switch to Online mode to allow this.' : 'Share the link on your Facebook page or group chat. No login needed.' }}</p></div>
+                                            <div class="text-sm"><p class="font-medium text-slate-900">From home</p><p class="mt-0.5 text-slate-600 dark:text-slate-300">{{ $isLan ? 'Only on the school Wi-Fi while E-Skwela runs offline. Switch to Online mode to allow this.' : 'Share the link on your Facebook page or group chat. No login needed.' }}</p></div>
                                         </div>
                                     </div>
                                     <div>

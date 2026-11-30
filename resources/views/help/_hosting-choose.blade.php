@@ -35,7 +35,7 @@
         <li>Laravel Forge: <a href="https://forge.laravel.com" {!! $ext !!}>forge.laravel.com</a> (manages a VPS you rent from DigitalOcean, Vultr, etc.)</li>
     </ul>
     <p class="mt-1.5" x-show="host === 'other'" x-cloak>Ask the host's sales chat: “Do you support Laravel with PHP 8.5, SSH, Composer and cron jobs?” If all are yes, it works.</p>
-    <p class="mt-3 text-xs text-slate-500">Prices change often – compare the current plans on each site. E-School does not earn anything from these links.</p>
+    <p class="mt-3 text-xs text-slate-500">Prices change often – compare the current plans on each site. E-Skwela does not earn anything from these links.</p>
 </div>
 
 <div class="mt-4 text-sm text-slate-700">

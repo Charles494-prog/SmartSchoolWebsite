@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex">
-    <title>@yield('title') · E-School</title>
+    <title>@yield('title') · E-Skwela</title>
     <style nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
         :root { color-scheme: light dark; }
         body { margin: 0; min-height: 100vh; display: grid; place-items: center; font: 16px/1.6 ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; background: #f8fafc; color: #0f172a; padding: 24px; }

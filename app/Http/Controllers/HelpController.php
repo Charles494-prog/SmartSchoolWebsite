@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Storage;
 class HelpController extends Controller
 {
     /** "How it works": the school's flow in order, plus who does what. */
-    /** Step-by-step: moving E-School from the school Wi-Fi (LAN) to the internet (Hosted). */
+    /** Step-by-step: moving E-Skwela from the school Wi-Fi (LAN) to the internet (Hosted). */
     public function goOnline()
     {
         $latest = collect(Storage::disk('local')->files('backups'))

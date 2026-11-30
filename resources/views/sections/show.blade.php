@@ -125,7 +125,7 @@
             @if($teachers->isEmpty())
                 <div class="card mt-4"><x-empty icon="users" title="No teachers yet" text="Teachers need an account before they can be assigned to a subject."
                     action="Add a teacher" :href="route('crud.create', 'employees')"
-                    :steps="['Open <b>Employees</b> and click <b>Add employee</b>.', 'Fill in the name and position (e.g. Teacher I) and the monthly salary.', 'Under <b>E-School login</b>, type their email and choose <b>Teacher</b>.', 'Save. Write down the temporary password shown – they change it at first login.', 'Come back here and choose them in the <b>Teacher</b> column.']" /></div>
+                    :steps="['Open <b>Employees</b> and click <b>Add employee</b>.', 'Fill in the name and position (e.g. Teacher I) and the monthly salary.', 'Under <b>E-Skwela login</b>, type their email and choose <b>Teacher</b>.', 'Save. Write down the temporary password shown – they change it at first login.', 'Come back here and choose them in the <b>Teacher</b> column.']" /></div>
             @endif
             <form method="post" action="{{ route('classes.store', $section) }}" class="card mt-4 space-y-4" x-data="{ mode: @js($subjects->isNotEmpty() ? 'pick' : 'new'), picked: [] }">
                 @csrf

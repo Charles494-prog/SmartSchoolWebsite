@@ -114,14 +114,14 @@ class AdminController extends Controller
     public function testEmail(Request $request)
     {
         if (! School::allows('email_notifications')) {
-            return back()->with('error', 'Email is only available when E-School runs Online.');
+            return back()->with('error', 'Email is only available when E-Skwela runs Online.');
         }
         if (! SchoolMail::configured()) {
             return back()->with('error', 'Save the email (SMTP) settings first.');
         }
         SchoolMail::apply();
         try {
-            Mail::raw('This is a test from E-School. Email is working.', fn ($m) => $m->to($request->user()->email)->subject('E-School test email'));
+            Mail::raw('This is a test from E-Skwela. Email is working.', fn ($m) => $m->to($request->user()->email)->subject('E-Skwela test email'));
         } catch (\Throwable $e) {
             report($e);
 

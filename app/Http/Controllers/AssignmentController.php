@@ -245,7 +245,7 @@ class AssignmentController extends Controller
 
     /**
      * Teacher-designed content (HTML/CSS/JS) as its own page, shown in a sandboxed frame:
-     * it can animate and run scripts, but cannot touch the rest of E-School (see SecurityHeaders).
+     * it can animate and run scripts, but cannot touch the rest of E-Skwela (see SecurityHeaders).
      */
     public function content(Assignment $assignment)
     {

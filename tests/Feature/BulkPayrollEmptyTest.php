@@ -99,8 +99,8 @@ class BulkPayrollEmptyTest extends TestCase
 
     public function test_go_online_guide(): void
     {
-        $this->get('/settings')->assertOk()->assertSee('How to put E-School online');
-        $this->get('/go-online')->assertOk()->assertSee('Put E-School online')->assertSee('Make a backup')->assertSee('Switch to Online and tell families')->assertSee('hostinger.com/ph')->assertSee('forge.laravel.com')->assertSee('Choose where to host');
+        $this->get('/settings')->assertOk()->assertSee('How to put E-Skwela online');
+        $this->get('/go-online')->assertOk()->assertSee('Put E-Skwela online')->assertSee('Make a backup')->assertSee('Switch to Online and tell families')->assertSee('hostinger.com/ph')->assertSee('forge.laravel.com')->assertSee('Choose where to host');
         $this->actingAs(User::where('role', 'teacher')->firstOrFail())->get('/go-online')->assertForbidden();
     }
 }

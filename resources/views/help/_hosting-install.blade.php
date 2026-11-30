@@ -12,7 +12,7 @@
     <ol class="{{ $list }}">
         <li>In <b>hPanel → Websites</b>, add your domain. Under <b>Advanced → PHP Configuration</b> choose <b>PHP 8.5</b>.</li>
         <li>Under <b>Advanced → SSH Access</b>, turn SSH on and note the login. Connect from your computer's terminal.</li>
-        <li>Download E-School next to (not inside) <b>public_html</b>, install it, and make the website show its <b>public</b> folder:
+        <li>Download E-Skwela next to (not inside) <b>public_html</b>, install it, and make the website show its <b>public</b> folder:
             {!! $code("cd ~/domains/yourschool.com\ngit clone <your-repo-url> smartschool && cd smartschool\ncomposer install --no-dev -o\ncp .env.example .env && php artisan key:generate\ncd .. && mv public_html public_html.old && ln -s smartschool/public public_html") !!}
         </li>
         <li>Hostinger shared plans usually have no Node.js: on <b>this</b> computer run <code>npm run build</code> and upload the <b>public/build</b> folder to the same place on the host (hPanel File Manager).</li>
@@ -28,7 +28,7 @@
         <li>Install the web server, PHP 8.5, Composer and Node.js (one-time):
             {!! $code("sudo add-apt-repository ppa:ondrej/php -y && sudo apt update\nsudo apt install -y nginx git unzip php8.5-fpm php8.5-cli php8.5-sqlite3 php8.5-mbstring php8.5-xml php8.5-curl php8.5-zip php8.5-gd php8.5-bcmath\ncurl -sS https://getcomposer.org/installer | php && sudo mv composer.phar /usr/local/bin/composer\ncurl -fsSL https://deb.nodesource.com/setup_22.x | sudo bash - && sudo apt install -y nodejs") !!}
         </li>
-        <li>Download and build E-School:
+        <li>Download and build E-Skwela:
             {!! $code("cd /var/www && sudo git clone <your-repo-url> smartschool && cd smartschool\nsudo composer install --no-dev -o && sudo npm ci && sudo npm run build\nsudo cp .env.example .env && sudo php artisan key:generate\nsudo chown -R www-data:www-data storage bootstrap/cache database") !!}
         </li>
         <li>Point Nginx at <b>/var/www/smartschool/public</b> (a standard Laravel site config), then turn on HTTPS:{!! $code("sudo apt install -y certbot python3-certbot-nginx\nsudo certbot --nginx -d yourschool.com") !!}</li>
@@ -39,7 +39,7 @@
 {{-- Managed --}}
 <div x-show="host === 'managed'" x-cloak>
     <ol class="{{ $list }}">
-        <li><b>Laravel Cloud:</b> sign in with GitHub, choose your E-School repository, and click deploy. Add a database and set the environment values from step 5 in its dashboard. It runs the scheduler and background jobs for you.</li>
+        <li><b>Laravel Cloud:</b> sign in with GitHub, choose your E-Skwela repository, and click deploy. Add a database and set the environment values from step 5 in its dashboard. It runs the scheduler and background jobs for you.</li>
         <li><b>Laravel Forge:</b> connect your VPS provider, click <b>Create server</b> (PHP 8.5), then <b>New site</b> → your domain → install from your GitHub repository. Turn on <b>SSL (Let's Encrypt)</b>, the <b>Scheduler</b> and a <b>Queue worker</b> in the site settings.</li>
         <li>For both: the build commands are <code>composer install --no-dev -o</code> and <code>npm ci && npm run build</code>.</li>
     </ol>
@@ -49,7 +49,7 @@
 <div x-show="host === 'other'" x-cloak>
     <ol class="{{ $list }}">
         <li>Set the site's PHP version to <b>8.5</b> in the control panel (cPanel: “Select PHP Version” / “MultiPHP Manager”).</li>
-        <li>Upload or <code>git clone</code> E-School <b>outside</b> the public web folder, run <code>composer install --no-dev -o</code>, and make the domain's document root the <b>smartschool/public</b> folder (cPanel: Domains → Document Root).</li>
+        <li>Upload or <code>git clone</code> E-Skwela <b>outside</b> the public web folder, run <code>composer install --no-dev -o</code>, and make the domain's document root the <b>smartschool/public</b> folder (cPanel: Domains → Document Root).</li>
         <li>If the host has no Node.js, build on this computer (<code>npm run build</code>) and upload <b>public/build</b>.</li>
         <li>Add the two cron lines (cPanel: Cron Jobs):{!! $code($cron) !!}</li>
         <li>Turn on the free SSL certificate (cPanel: SSL/TLS Status or AutoSSL).</li>

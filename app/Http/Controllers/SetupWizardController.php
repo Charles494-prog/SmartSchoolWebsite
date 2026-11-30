@@ -39,16 +39,16 @@ class SetupWizardController extends Controller
         'levels' => ['Grade levels', 'Which grade levels does your school offer?'],
         'rooms' => ['Rooms', 'What rooms do you have, and how many students fit in each?'],
         'subjects' => ['Subjects & grading', 'How are grades computed?'],
-        'staff' => ['Staff accounts', 'Who will use E-School with you?'],
+        'staff' => ['Staff accounts', 'Who will use E-Skwela with you?'],
         'sections' => ['Sections', "Let's create your sections."],
         'fees' => ['Fees', 'Is your school public or private?'],
         'documents' => ['Admission documents', 'Which documents should families submit?'],
-        'email' => ['Email & sign-in', 'Which email account should E-School send from?'],
+        'email' => ['Email & sign-in', 'Which email account should E-Skwela send from?'],
         'students' => ['Students & QR IDs', "Almost done! Here's how students get in."],
         'done' => ['Done', "You're all set!"],
     ];
 
-    /** Steps for this school: email/sign-in security only matter when E-School runs Online. */
+    /** Steps for this school: email/sign-in security only matter when E-Skwela runs Online. */
     public static function steps(): array
     {
         $steps = self::STEPS;

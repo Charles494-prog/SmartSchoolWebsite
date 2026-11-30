@@ -1,8 +1,8 @@
 <?php
 
-// Product name lives here only. Change it in one place.
+// Product name lives here only. E-Skwela is the brand; E-School is the English gloss.
 return [
-    'name' => env('ESCHOOL_NAME', 'E-School'),
-    'name_fil' => env('ESCHOOL_NAME_FIL', 'E-Skwela'),
-    'full_name' => env('ESCHOOL_NAME', 'E-School').' | '.env('ESCHOOL_NAME_FIL', 'E-Skwela'),
+    'name' => env('ESCHOOL_NAME', 'E-Skwela'),
+    'gloss' => env('ESCHOOL_GLOSS', 'E-School'),
+    'full_name' => env('ESCHOOL_NAME', 'E-Skwela').' · '.env('ESCHOOL_GLOSS', 'E-School'),
 ];

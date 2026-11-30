@@ -34,7 +34,7 @@
             {{-- Section nav --}}
             <nav class="hidden lg:block">
                 <ul class="sticky top-24 space-y-0.5 text-sm">
-                    @foreach($sections + ['tuition' => ['Tuition'], 'periods' => ['Grading periods & honors'], 'personal' => ['Personal setup'], 'mode' => ['How E-School runs'], 'email' => ['Email (SMTP)'], 'security' => ['Sign-in security'], 'admission' => ['Admission documents'], 'privacy' => ['Privacy notice']] as $id => [$title])
+                    @foreach($sections + ['tuition' => ['Tuition'], 'periods' => ['Grading periods & honors'], 'personal' => ['Personal setup'], 'mode' => ['How E-Skwela runs'], 'email' => ['Email (SMTP)'], 'security' => ['Sign-in security'], 'admission' => ['Admission documents'], 'privacy' => ['Privacy notice']] as $id => [$title])
                         <li><a href="#{{ $id }}" class="block rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/5">{{ $title }}</a></li>
                     @endforeach
                     <li class="pt-3"><a href="{{ route('crud.index', 'school-years') }}" class="block rounded-lg px-3 py-2 text-slate-500 hover:bg-slate-100">School years →</a></li>
@@ -211,8 +211,8 @@
 
                 <section id="mode" class="card scroll-mt-24 p-0" x-data="{ mode: @js(\App\Support\School::mode()) }">
                     <div class="border-b border-slate-100 px-6 py-5 dark:border-white/10">
-                        <h2 class="text-base font-semibold text-slate-900">How E-School runs</h2>
-                        <p class="mt-0.5 text-sm text-slate-500">Chosen in the installer. Change it when your school moves from the school Wi-Fi to the internet, or back. <a class="link" href="{{ route('help.go-online') }}">How to put E-School online →</a></p>
+                        <h2 class="text-base font-semibold text-slate-900">How E-Skwela runs</h2>
+                        <p class="mt-0.5 text-sm text-slate-500">Chosen in the installer. Change it when your school moves from the school Wi-Fi to the internet, or back. <a class="link" href="{{ route('help.go-online') }}">How to put E-Skwela online →</a></p>
                     </div>
                     <div class="space-y-4 px-6 py-5">
                         <div class="grid gap-3 sm:grid-cols-2">
@@ -226,10 +226,10 @@
                         <div x-show="mode !== @js(\App\Support\School::mode())" x-cloak class="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
                             <p class="font-semibold" x-text="mode === 'hosted' ? 'Before switching to Online' : 'Before switching to LAN'"></p>
                             <ul class="mt-1 list-disc space-y-1 pl-5" x-show="mode === 'hosted'">
-                                <li><b>E-School becomes fully online: everyone needs internet to use it.</b> If the school's internet is down, nobody can sign in – including teachers taking attendance and the gate scanner.</li>
+                                <li><b>E-Skwela becomes fully online: everyone needs internet to use it.</b> If the school's internet is down, nobody can sign in – including teachers taking attendance and the gate scanner.</li>
                                 <li>New features turn on: parent and student accounts, the online application form, email alerts, <b>Email (SMTP)</b> settings and <b>two-step sign-in</b> (both below on this page).</li>
                                 <li>Make a backup first (School setup → Backups).</li>
-                                <li>This turns on the online features. To reach E-School from outside the school, it must also run on a web host – install it there with the Online option and restore your backup.</li>
+                                <li>This turns on the online features. To reach E-Skwela from outside the school, it must also run on a web host – install it there with the Online option and restore your backup.</li>
                             </ul>
                             <a x-show="mode === 'hosted'" href="{{ route('help.go-online') }}" class="btn btn-sm mt-3 min-h-11 bg-white"><x-icon name="sparkles" class="h-4 w-4 text-violet-500" /> Step-by-step guide to go online</a>
                             <ul class="mt-1 list-disc space-y-1 pl-5" x-show="mode === 'lan'">
@@ -245,7 +245,7 @@
                     <input type="hidden" name="mail_present" value="1">
                     <div class="border-b border-slate-100 px-6 py-5 dark:border-white/10">
                         <h2 class="text-base font-semibold text-slate-900">Email (SMTP)</h2>
-                        <p class="mt-0.5 text-sm text-slate-500">The account E-School sends email from: absence and late alerts, announcements, receipts and sign-in codes. Get these values from your email provider (Gmail with an app password, Brevo, Mailgun, your web host…).</p>
+                        <p class="mt-0.5 text-sm text-slate-500">The account E-Skwela sends email from: absence and late alerts, announcements, receipts and sign-in codes. Get these values from your email provider (Gmail with an app password, Brevo, Mailgun, your web host…).</p>
                     </div>
                     <div class="space-y-4 px-6 py-5">
                         @unless($online)

@@ -73,7 +73,7 @@
                             <li><b>Use a USB QR scanner</b> – it works on any address, no camera needed. Just scan into the box above.</li>
                             <li><b>On the server computer</b>, open <code>http://localhost:8000/attendance/scan</code> instead – the camera is allowed there.</li>
                             <li><b>On this device (Chrome, Brave, Edge):</b> open <code>chrome://flags/#unsafely-treat-insecure-origin-as-secure</code> (Brave: <code>brave://flags/…</code>), turn it on, type <b x-text="location.origin"></b> in the box, click <b>Relaunch</b>, then try again.</li>
-                            <li><b>When E-School is Online</b> (on a web host with HTTPS) the camera works everywhere.</li>
+                            <li><b>When E-Skwela is Online</b> (on a web host with HTTPS) the camera works everywhere.</li>
                         </ol>
                     </div>
                 </template>

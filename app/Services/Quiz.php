@@ -209,7 +209,7 @@ class Quiz
 
     public static function toGift(Assignment $a): string
     {
-        $out = ['// '.$a->title.' – exported from E-School', ''];
+        $out = ['// '.$a->title.' – exported from E-Skwela', ''];
         foreach ($a->questions as $q) {
             $head = ($q->title ? '::'.self::esc($q->title).':: ' : '').self::esc($q->text).' ';
             $d = $q->data;

@@ -255,7 +255,7 @@ class Resources
                     return $d;
                 },
                 'after_save' => fn ($m) => StaffAccounts::sync($m, request('login_email'), request('login_role')),
-                'model' => Models\Employee::class, 'icon' => 'briefcase', 'empty' => 'Add teachers and staff here. Give them a login if they will use E-School.', 'steps' => ['Click <b>Add employee</b>.', 'Fill in the name, position and monthly salary. Leave the employee number empty to number it automatically.', 'To give a login, type their email under <b>E-School login</b> and choose what they can open (e.g. Teacher).', 'Save and write down the temporary password shown.'], 'title' => 'Employees', 'singular' => 'employee',
+                'model' => Models\Employee::class, 'icon' => 'briefcase', 'empty' => 'Add teachers and staff here. Give them a login if they will use E-Skwela.', 'steps' => ['Click <b>Add employee</b>.', 'Fill in the name, position and monthly salary. Leave the employee number empty to number it automatically.', 'To give a login, type their email under <b>E-Skwela login</b> and choose what they can open (e.g. Teacher).', 'Save and write down the temporary password shown.'], 'title' => 'Employees', 'singular' => 'employee',
                 'roles' => [Role::ADMIN, Role::HR], 'order' => ['last_name', 'asc'], 'search' => ['first_name', 'last_name', 'employee_no', 'position'],
                 'columns' => ['employee_no' => 'Emp. no.', 'full_name' => 'Name', 'position' => 'Position', 'department' => 'Department', 'employment_type' => 'Type', 'monthly_salary' => 'Monthly salary', 'status' => 'Status'],
                 'fields' => [
@@ -273,9 +273,9 @@ class Resources
                     ['group' => 'Government numbers', 'name' => 'sss_no', 'label' => 'SSS no.', 'rules' => 'nullable|max:20'],
                     ['group' => 'Government numbers', 'name' => 'philhealth_no', 'label' => 'PhilHealth no.', 'rules' => 'nullable|max:20'],
                     ['group' => 'Government numbers', 'name' => 'pagibig_no', 'label' => 'Pag-IBIG no.', 'rules' => 'nullable|max:20'],
-                    ['group' => 'E-School login', 'name' => 'login_email', 'label' => 'Login email', 'type' => 'email', 'help' => 'Leave empty if this person does not use E-School. A temporary password is created and shown once; they must change it at first login.',
+                    ['group' => 'E-Skwela login', 'name' => 'login_email', 'label' => 'Login email', 'type' => 'email', 'help' => 'Leave empty if this person does not use E-Skwela. A temporary password is created and shown once; they must change it at first login.',
                         'rules' => fn ($m) => ['nullable', 'email', 'max:150', Rule::unique('users', 'email')->ignore($m?->user_id)], 'placeholder' => 'name@school.edu.ph'],
-                    ['group' => 'E-School login', 'name' => 'login_role', 'label' => 'What can they open?', 'type' => 'select', 'options' => fn () => Role::staffChoices(auth()->user()), 'rules' => fn () => ['nullable', 'required_with:login_email', Rule::in(array_keys(Role::staffChoices(auth()->user())))]],
+                    ['group' => 'E-Skwela login', 'name' => 'login_role', 'label' => 'What can they open?', 'type' => 'select', 'options' => fn () => Role::staffChoices(auth()->user()), 'rules' => fn () => ['nullable', 'required_with:login_email', Rule::in(array_keys(Role::staffChoices(auth()->user())))]],
                     ['group' => 'Job & pay', 'name' => 'status', 'label' => 'Status', 'type' => 'select', 'options' => fn () => ['active' => 'Active', 'on_leave' => 'On leave', 'resigned' => 'Resigned'], 'rules' => 'required'],
                 ],
             ],

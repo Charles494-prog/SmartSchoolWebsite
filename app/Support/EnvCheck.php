@@ -34,7 +34,7 @@ class EnvCheck
     {
         $cfg = ['app.key' => config('app.key'), 'database.default' => config('database.default'), 'app.debug' => config('app.debug'), 'app.url' => config('app.url'), 'smartschool.mode' => config('smartschool.mode')];
         if ($problems = self::problems($cfg, app()->environment())) {
-            throw new RuntimeException("E-School cannot start:\n- ".implode("\n- ", $problems));
+            throw new RuntimeException("E-Skwela cannot start:\n- ".implode("\n- ", $problems));
         }
     }
 }

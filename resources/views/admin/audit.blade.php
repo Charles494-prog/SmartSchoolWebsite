@@ -48,7 +48,7 @@
             @endforeach
         </ol>
     @empty
-        <div class="card"><x-empty icon="history" title="Nothing here yet" text="Changes made in E-School will show up here." /></div>
+        <div class="card"><x-empty icon="history" title="Nothing here yet" text="Changes made in E-Skwela will show up here." /></div>
     @endforelse
     <div class="mt-6">{{ $logs->links() }}</div>
 </x-layouts.app>

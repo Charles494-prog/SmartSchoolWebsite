@@ -156,7 +156,7 @@
                             <span :class="design && 'rotate-90'" class="transition"><x-icon name="chevron" class="h-4 w-4" /></span>
                         </button>
                         <div x-show="design" x-cloak class="space-y-3 border-t border-slate-100 p-4 dark:border-slate-800">
-                            <p class="text-xs text-slate-500">Shown inside its own box on the post, so your styles and scripts only affect that box – never the rest of E-School. You can paste embed codes too (YouTube, an <b>H5P</b> embed from h5p.org or Lumi, Google Slides).</p>
+                            <p class="text-xs text-slate-500">Shown inside its own box on the post, so your styles and scripts only affect that box – never the rest of E-Skwela. You can paste embed codes too (YouTube, an <b>H5P</b> embed from h5p.org or Lumi, Google Slides).</p>
                             <label class="block"><span class="label">Your code</span>
                                 <textarea name="body_html" rows="14" spellcheck="false" class="input font-mono text-xs" placeholder="Paste one whole block – HTML with <style> and <script> inside, or a full page (<!doctype html>…). Embed codes work too.">{{ old('body_html') }}</textarea>
                             </label>
