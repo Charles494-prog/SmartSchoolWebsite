@@ -1,0 +1,18 @@
+{
+    "key": "generic",
+    "name": "Other country / custom",
+    "settings": {
+        "country": "",
+        "currency_code": "USD",
+        "currency_symbol": "$",
+        "currency_decimals": "2",
+        "phone_example": "",
+        "phone_pattern": "",
+        "passing_grade": "60",
+        "level_term_name": "Term",
+        "official_forms": "custom"
+    },
+    "identifiers": [
+        {"key": "national_student_id", "label": "National student ID", "applies_to": "student", "required_at": "forms", "unique_scope": "system", "is_active": false, "help": "Turn on and set the rule if your country has one"}
+    ]
+}

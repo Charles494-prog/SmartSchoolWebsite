@@ -32,7 +32,10 @@ use App\Http\Controllers\StudentController;
 use App\Http\Controllers\WelcomeController;
 use App\Http\Middleware\ThrottleWrites;
 use App\Mail\SignInCodeMail;
+use App\Support\CountryPack;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Validation\Rule;
 
 // ---------------------------------------------------------------- public
 Route::get('/health', [HealthController::class, 'show'])->middleware('throttle:60,1')->name('health');
@@ -312,6 +315,12 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::post('/orders/{order}', [ShopController::class, 'setStatus'])->name('shop.orders.status');
     });
     Route::middleware('role:admin')->group(function () {
+        Route::post('/settings/country-pack', function (Request $r) {
+            $key = $r->validate(['pack' => ['required', Rule::in(array_keys(CountryPack::all()))]])['pack'];
+            CountryPack::apply($key);
+
+            return redirect()->route('crud.index', 'identifier-types')->with('ok', 'Country preset switched. Review the IDs below.');
+        })->name('country-pack.apply');
         Route::get('/payment-methods', [OnlinePaymentController::class, 'channels'])->name('channels.index');
         Route::post('/payment-methods', [OnlinePaymentController::class, 'saveChannel'])->name('channels.store');
         Route::post('/payment-methods/{channel}', [OnlinePaymentController::class, 'saveChannel'])->name('channels.update');

@@ -226,6 +226,7 @@ class Nav
                 $item('Payment methods', 'channels.index', 'banknote', 'GCash / bank accounts and QR codes for online payments', 'emerald', 'channels.*'),
                 $crud('School years', 'school-years', 'calendar', 'Start a new school year'),
                 $crud('Grade levels', 'grade-levels', 'cap', 'Kinder to Grade 12'),
+                $crud('Learner & staff IDs', 'identifier-types', 'key', 'LRN and other ID numbers, and their rules'),
                 $crud('Rooms', 'rooms', 'home', 'Classrooms and how many seats each has'),
                 $crud('User accounts', 'users', 'shield', 'Staff logins and roles'),
                 $item('Activity log', 'audit', 'history', 'Who changed what, and when'),

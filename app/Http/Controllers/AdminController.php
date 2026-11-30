@@ -14,6 +14,7 @@ use App\Support\Admission;
 use App\Support\AuditPresenter;
 use App\Support\GradeComponents;
 use App\Support\GradeScale;
+use App\Support\IdPattern;
 use App\Support\School;
 use App\Support\SchoolMail;
 use App\Support\TwoStep;
@@ -29,6 +30,7 @@ class AdminController extends Controller
         'School' => ['school_name' => 'School name', 'school_address' => 'Address', 'school_head' => 'Principal / school head (signs report cards)', 'school_email' => 'Email', 'school_phone' => 'Phone'],
         'Grading' => ['use_transmutation' => 'Curve grades with a transmutation table', 'passing_grade' => 'Passing grade', 'honors_with_highest' => 'With Highest Honors – minimum average', 'honors_with_high' => 'With High Honors – minimum average', 'honors_with' => 'With Honors – minimum average', 'honors_top_n' => 'Top achievers to list (e.g. 10, 15 or 20)'],
         'Attendance & notifications' => ['late_after' => 'Students are late after', 'notify_absent' => 'Notify parents when a student is absent', 'notify_late' => 'Notify parents when a student is late'],
+        'Numbers & money' => ['student_no_pattern' => 'Student number pattern ({YEAR}, {YY}, {LEVEL}, {SEQ:5})', 'student_no_reset' => 'Start numbering again (year / level / never)', 'currency_symbol' => 'Currency symbol', 'currency_code' => 'Currency code (e.g. PHP)'],
         'Library' => ['library_loan_days' => 'Loan period (days)', 'library_fine_per_day' => 'Fine per day late (₱)'],
     ];
 
@@ -57,6 +59,9 @@ class AdminController extends Controller
             'deployment_mode' => 'nullable|in:lan,hosted', 'grading_periods' => 'nullable|in:2,3,4', 'honors_titles_when' => 'nullable|in:each_period,year_end', 'honors_titles_levels' => 'nullable|array', 'honors_titles_levels.*' => 'integer', 'school_type' => 'nullable|in:public,private', 'tuition_mode' => 'required_if:school_type,private|in:same,per_level',
             'tuition_all' => 'nullable|required_if:tuition_mode,same|numeric|min:0|max:10000000', 'tuition' => 'array', 'tuition.*' => 'nullable|numeric|min:0|max:10000000'];
         $rules += Setting::logoRules();
+        $rules['student_no_pattern'] = ['nullable', 'max:60', fn ($a, $v, $fail) => $v && ! IdPattern::valid($v) ? $fail('The pattern must include {SEQ} (for example {YEAR}-{SEQ:5}) and only use {YEAR}, {YY}, {LEVEL}, {CAMPUS} and {SEQ:n}.') : null];
+        $rules['student_no_reset'] = 'nullable|in:year,level,never';
+        $rules['currency_code'] = 'nullable|alpha|size:3';
         $data = $request->validate($rules + Admission::rules() + collect(self::SETTINGS)->flatMap(fn ($g) => $g)->map(fn () => 'nullable|max:255')->except(array_keys($rules))->all(), Setting::logoMessages());
         foreach (collect(self::SETTINGS)->flatMap(fn ($g) => array_keys($g))->push('privacy_notice') as $k) {
             $v = (self::TYPES[$k] ?? '') === 'toggle' ? ($request->boolean($k) ? '1' : '0') : ($data[$k] ?? '');

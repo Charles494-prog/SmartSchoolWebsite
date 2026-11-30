@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Support\Identifiers;
+use App\Support\IdPattern;
 use App\Support\PersonName;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -24,15 +26,24 @@ class Student extends Model
             $s->qr_token ??= Str::random(32);
             $s->student_no ??= static::nextStudentNo();
         });
+        // The old lrn column still feeds older screens; keep the identifier registry in step.
+        static::saved(function (Student $s) {
+            if ($s->wasChanged('lrn') || $s->wasRecentlyCreated) {
+                if ($t = IdentifierType::where('key', 'lrn')->first()) {
+                    Identifiers::set($s, $t, $s->lrn);
+                }
+            }
+        });
     }
 
+    /** Next student number from the school's pattern (Settings); numbers are never reused. */
     public static function nextStudentNo(): string
     {
-        $prefix = now()->format('Y').'-';
-        $last = static::where('student_no', 'like', $prefix.'%')->max('student_no');
-        $n = $last ? ((int) substr($last, strlen($prefix))) + 1 : 1;
+        do {
+            $no = IdPattern::next('student');
+        } while (static::where('student_no', $no)->exists()); // skip numbers typed in by hand
 
-        return $prefix.str_pad((string) $n, 5, '0', STR_PAD_LEFT);
+        return $no;
     }
 
     public function user(): BelongsTo

@@ -24,6 +24,11 @@ class Setting extends Model
     protected $keyType = 'string';
 
     public const DEFAULTS = [
+        'country_pack' => 'ph',
+        'currency_code' => 'PHP',
+        'currency_symbol' => '₱',
+        'student_no_pattern' => '{YEAR}-{SEQ:5}',
+        'student_no_reset' => 'year',
         'school_name' => 'My School',
         'school_type' => 'private',
         'tuition_mode' => 'per_level',

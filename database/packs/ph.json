@@ -1,0 +1,19 @@
+{
+    "key": "ph",
+    "name": "Philippines (DepEd / CHED)",
+    "settings": {
+        "country": "PH",
+        "currency_code": "PHP",
+        "currency_symbol": "₱",
+        "currency_decimals": "2",
+        "phone_example": "0917 123 4567",
+        "phone_pattern": "^(\\+63|0)9\\d{9}$",
+        "passing_grade": "75",
+        "level_term_name": "Quarter",
+        "official_forms": "deped"
+    },
+    "identifiers": [
+        {"key": "lrn", "label": "LRN", "applies_to": "student", "required_at": "forms", "min_length": 12, "max_length": 12, "digits_only": true, "unique_scope": "system", "show_on_id_card": true, "help": "DepEd Learner Reference Number (12 digits)"},
+        {"key": "deped_employee_no", "label": "DepEd Employee No.", "applies_to": "staff", "required_at": "forms", "min_length": 7, "max_length": 7, "digits_only": true, "unique_scope": "system", "is_active": false, "help": "For public school personnel (SF7)"}
+    ]
+}
