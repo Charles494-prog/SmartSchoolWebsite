@@ -27,3 +27,4 @@ Homestead.yaml
 Thumbs.db
 installer/windows/build/
 installer/windows/*.exe
+.claude/worktrees/
