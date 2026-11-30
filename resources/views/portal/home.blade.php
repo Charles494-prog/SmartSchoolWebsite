@@ -25,7 +25,7 @@
                 <a href="{{ route('welcome') }}" class="ml-auto text-xs text-slate-400 hover:text-slate-600">Change</a></div>
             <ul class="divide-y divide-slate-100 dark:divide-slate-800">
                 @foreach($todo as $t)
-                    <li><a href="{{ $t->type === 'quiz' ? route('quiz.take', $t) : route('portal.class', $t->class_subject_id) }}" class="flex items-center gap-3 py-2.5 hover:text-brand-600">
+                    <li><a href="{{ $t->type === 'quiz' && auth()->user()->role === 'student' ? route('quiz.take', $t) : route('portal.class', $t->class_subject_id) }}" class="flex items-center gap-3 py-2.5 hover:text-brand-600">
                         <span class="h-2 w-2 shrink-0 rounded-full {{ $t->due_at->isPast() ? 'bg-rose-500' : ($t->due_at->diffInDays() < 2 ? 'bg-amber-500' : 'bg-slate-300') }}"></span>
                         <span class="min-w-0 flex-1"><span class="block truncate font-medium">{{ $t->title }}</span><span class="text-xs text-slate-500">{{ $t->classSubject->subject->name }}</span></span>
                         <span class="text-xs {{ $t->due_at->isPast() ? 'font-semibold text-rose-600' : 'text-slate-500' }}">{{ $t->due_at->isPast() ? 'Late · was due '.$t->due_at->format('M d') : 'Due '.$t->due_at->format('M d, g:i A') }}</span>
@@ -38,11 +38,7 @@
         <x-page-header :title="auth()->user()->role === 'parent' ? 'Welcome, '.auth()->user()->name : 'Welcome, '.$child->first_name"
                        :subtitle="$child->full_name.' · '.($enrollment?->gradeLevel?->name ?? '').($enrollment?->section ? ' – '.$enrollment->section->name : '')" />
 
-        <div class="mb-8 grid gap-4 sm:grid-cols-3">
-            <x-stat icon="award" label="General average" :value="$report['general_average'] ?? 'No grades yet'" tone="brand" :href="route('portal.grades')" />
-            <x-stat icon="check-square" :label="'Absent this month · '.$attendance->where('status', 'late')->count().' late'" :value="$attendance->where('status', 'absent')->count()" :href="route('portal.attendance')" />
-            <x-stat icon="wallet" label="Balance" :value="$balance === null ? '—' : \App\Services\Billing::peso($balance)" :href="route('portal.account')" />
-        </div>
+        @include('portal._today')
 
         <div class="grid gap-6 lg:grid-cols-[1fr_22rem]">
             {{-- Announcements feed --}}

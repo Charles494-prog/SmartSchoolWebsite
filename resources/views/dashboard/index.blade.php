@@ -62,6 +62,16 @@
     @endisset
 
     @isset($classes)
+        @if($toCheck->isNotEmpty())
+            <div class="card mb-4">
+                <h2 class="h2 mb-3">Classwork to check</h2>
+                <ul class="divide-y divide-slate-100 dark:divide-white/5">
+                    @foreach($toCheck as $row)
+                        <li><a href="{{ route('assignments.class', $row['class']) }}" class="flex min-h-11 items-center justify-between gap-3 py-2 text-sm hover:text-brand-600"><span class="min-w-0 truncate"><b>{{ $row['class']->subject->name }}</b> <span class="text-slate-500">· {{ $row['class']->section->label() }}</span></span><span class="rounded-sm bg-slate-100 px-2 py-0.5 text-xs font-semibold tabular-nums text-slate-700 dark:bg-white/10 dark:text-slate-200">{{ $row['count'] }} to check</span></a></li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
         <div class="mb-8 grid gap-4 lg:grid-cols-3">
             <div class="card">
                 <div class="mb-4"><h2 class="h2">Today's classes</h2></div>
@@ -100,37 +110,61 @@
     @endisset
 
 
-    @isset($enrolledCount)
-        <div class="grid gap-4 lg:grid-cols-3">
-            <div class="card">
-                <h2 class="h2 mb-4">Students per grade level</h2>
-                @php $max = max(1, $byLevel->max(1) ?? 1); @endphp
-                <div class="space-y-3">
-                    @forelse($byLevel as [$name, $n])
-                        <div class="text-sm"><div class="mb-1 flex justify-between"><span class="text-slate-600">{{ $name }}</span><b>{{ $n }}</b></div><div class="h-2 rounded-full bg-slate-100"><div class="h-2 rounded-full bg-brand-600" style="width: {{ $n / $max * 100 }}%"></div></div></div>
-                    @empty <p class="muted">No enrollments yet.</p> @endforelse
-                </div>
+    @isset($academic)
+        <section class="mb-10" aria-labelledby="academic-h">
+            <h2 id="academic-h" class="mb-4 font-display text-xl font-bold text-slate-900">Academic overview</h2>
+            <div class="mb-4 grid gap-4 sm:grid-cols-3">
+                <a href="{{ route('approvals.index') }}" class="card block hover:bg-slate-50 dark:hover:bg-white/5"><p class="text-sm text-slate-600">Grade sheets to approve</p><p class="mt-1 font-display text-3xl font-bold tabular-nums text-slate-900">{{ $academic['approvalsPending'] }}</p></a>
+                <div class="card"><p class="text-sm text-slate-600">Students with a failing grade</p><p class="mt-1 font-display text-3xl font-bold tabular-nums text-slate-900">{{ $academic['failingCount'] }}</p></div>
+                <div class="card"><p class="text-sm text-slate-600">Present today</p><p class="mt-1 font-display text-3xl font-bold tabular-nums text-slate-900">{{ ($academic['today']['present'] ?? 0) + ($academic['today']['late'] ?? 0) }}</p></div>
             </div>
-            <div class="card">
-                <h2 class="h2 mb-4">Enrollment per school year</h2>
-                @php $tmax = max(1, $trend->max(1) ?? 1); @endphp
-                <div class="flex h-44 items-end gap-3">
-                    @forelse($trend as [$name, $n])
-                        <div class="flex flex-1 flex-col items-center gap-1"><span class="text-xs font-bold">{{ $n }}</span><div class="w-full rounded-t-lg bg-brand-600" style="height: {{ max(6, $n / $tmax * 130) }}px"></div><span class="text-[11px] text-slate-500">{{ $name }}</span></div>
-                    @empty <p class="muted">No data yet.</p> @endforelse
-                </div>
-            </div>
+            <div class="grid gap-4 lg:grid-cols-3">
+                <div class="card"><h3 class="h2 mb-4">Attendance rate this month</h3><x-chart.bar :items="$academic['attendanceByLevel']" title="Daily attendance rate this month by grade level" suffix="%" :max="100" empty="No attendance taken this month." /></div>
+                <div class="card"><h3 class="h2 mb-4">Failing students per grade level</h3><x-chart.bar :items="$academic['failingByLevel']" title="Students with a failing grade by grade level" empty="Nobody is failing right now." /></div>
+                @php $failingList = $academic['failing']; @endphp
             <div class="card">
                 <h2 class="h2 mb-4">Needs attention: failing grades</h2>
                 <div class="space-y-2">
-                    @forelse($failing as $f)
-                        <a href="{{ route('students.show', $f['student']) }}" class="flex items-center gap-3 rounded-xl p-2 hover:bg-slate-50">
-                            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-sm font-bold text-rose-600">{{ $f['grade'] }}</span>
+                    @forelse($failingList as $f)
+                        <a href="{{ route('students.show', $f['student']) }}" class="flex min-h-11 items-center gap-3 rounded-xl p-2 hover:bg-slate-50 dark:hover:bg-white/5">
+                            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-sm font-bold text-rose-700 dark:bg-rose-500/15 dark:text-rose-300">{{ $f['grade'] }}</span>
                             <span class="min-w-0"><span class="block truncate text-sm font-semibold">{{ $f['student']->full_name }}</span><span class="block truncate text-xs text-slate-500">{{ $f['subject'] }} · {{ \App\Support\School::term($f['term'], \App\Support\School::periods()) }} · {{ $f['section'] }}</span></span>
                         </a>
                     @empty <p class="muted">Nobody is failing right now.</p> @endforelse
                 </div>
             </div>
+            </div>
+        </section>
+    @endisset
+
+    @isset($enrolledCount)
+        <div class="grid gap-4 lg:grid-cols-3">
+            <div class="card">
+                <h2 class="h2 mb-4">Students per grade level</h2>
+                <x-chart.bar :items="$byLevel" title="Enrolled students per grade level" empty="No enrollments yet." />
+            </div>
+            <div class="card">
+                <h2 class="h2 mb-4">Enrollment per school year</h2>
+                <x-chart.line :items="$trend" title="Enrollments per school year" />
+                @if($u->hasRole('admin', 'cashier'))
+                    <h2 class="h2 mt-6 mb-3">Fees collected</h2>
+                    <x-chart.donut :value="$rate" title="Share of this year's billing collected" :caption="\App\Services\Billing::peso($collected).' of '.\App\Services\Billing::peso($billed)" />
+                @endif
+            </div>
+            @unless(isset($academic))
+                @php $failingList = $failing; @endphp
+            <div class="card">
+                <h2 class="h2 mb-4">Needs attention: failing grades</h2>
+                <div class="space-y-2">
+                    @forelse($failingList as $f)
+                        <a href="{{ route('students.show', $f['student']) }}" class="flex min-h-11 items-center gap-3 rounded-xl p-2 hover:bg-slate-50 dark:hover:bg-white/5">
+                            <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-sm font-bold text-rose-700 dark:bg-rose-500/15 dark:text-rose-300">{{ $f['grade'] }}</span>
+                            <span class="min-w-0"><span class="block truncate text-sm font-semibold">{{ $f['student']->full_name }}</span><span class="block truncate text-xs text-slate-500">{{ $f['subject'] }} · {{ \App\Support\School::term($f['term'], \App\Support\School::periods()) }} · {{ $f['section'] }}</span></span>
+                        </a>
+                    @empty <p class="muted">Nobody is failing right now.</p> @endforelse
+                </div>
+            </div>
+            @endunless
         </div>
     @endisset
     {{-- Every tool this account can open: a compact directory, not a wall of tiles --}}

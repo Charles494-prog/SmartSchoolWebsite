@@ -289,8 +289,8 @@ class DemoSeeder extends Seeder
 
         // Communication & services
         $admin = User::where('role', Role::ADMIN)->first();
-        Announcement::firstOrCreate(['title' => 'Welcome to the new school year!'], ['body' => "Classes start Monday. Please bring your QR ID card every day for attendance.\nParents can view grades, attendance and balances in the portal.", 'audience' => 'all', 'author_id' => $admin->id, 'is_pinned' => true, 'published_at' => now()->subDays(5)]);
-        Announcement::firstOrCreate(['title' => 'First quarter exams'], ['body' => 'First quarter examinations are scheduled next month. Review materials are available from your teachers.', 'audience' => 'students', 'author_id' => $admin->id, 'published_at' => now()->subDays(2)]);
+        Announcement::firstOrCreate(['title' => 'Welcome to the new school year!'], ['body' => "Classes start Monday. Please bring your QR ID card every day for attendance.\nParents can view grades, attendance and balances in the portal.", 'audience' => 'all', 'author_id' => $admin->id, 'is_pinned' => true, 'published_at' => now()->subDays(5), 'notified_at' => now()]);
+        Announcement::firstOrCreate(['title' => 'First quarter exams'], ['body' => 'First quarter examinations are scheduled next month. Review materials are available from your teachers.', 'audience' => 'students', 'author_id' => $admin->id, 'published_at' => now()->subDays(2), 'notified_at' => now()]);
         Event::firstOrCreate(['title' => 'Parent-Teacher Conference'], ['type' => 'meeting', 'starts_on' => today()->addDays(10)]);
         Event::firstOrCreate(['title' => 'First Quarter Examinations'], ['type' => 'exam', 'starts_on' => today()->addDays(20), 'ends_on' => today()->addDays(22)]);
         Event::firstOrCreate(['title' => 'National Heroes Day'], ['type' => 'holiday', 'starts_on' => today()->addDays(5)]);

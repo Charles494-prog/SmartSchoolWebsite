@@ -71,17 +71,31 @@ class PortalController extends Controller
             return redirect()->route('portal.plan');
         }
 
-        return $this->view($request, 'portal.home', fn ($c, $e) => [
-            // Student's to-do list: every piece of classwork not yet turned in (stays until it is).
-            'todo' => ($request->user()->role === 'student' && $request->user()->pref('todo_home', true) && School::allows('classwork') && $e?->section_id)
-                ? Assignment::with('classSubject.subject')->whereHas('classSubject', fn ($q) => $q->where('section_id', $e->section_id))->whereNotNull('due_at')
-                    ->whereDoesntHave('submissions', fn ($q) => $q->where('student_id', $c->id))->orderBy('due_at')->get() : collect(),
-            'report' => $e ? Grading::reportCard($e) : null,
-            'attendance' => AttendanceRecord::where('student_id', $c->id)->whereNull('class_subject_id')->whereMonth('date', now()->month)->whereYear('date', now()->year)->get(),
-            'balance' => $e?->account?->balance(),
-            'announcements' => Announcement::with('author', 'section.gradeLevel')->visibleTo($request->user())->orderByDesc('is_pinned')->latest('published_at')->limit(10)->get(),
-            'events' => Event::whereDate('starts_on', '>=', now()->startOfMonth())->whereDate('starts_on', '<=', now()->addMonth()->endOfMonth())->orderBy('starts_on')->get(),
-        ]);
+        $u = $request->user();
+
+        return $this->view($request, 'portal.home', function ($c, $e) use ($u) {
+            // Parents see only what the student allowed; students see everything of their own.
+            $may = fn (string $what) => $u->role === 'student' || in_array($what, ParentAccess::for($u, $c), true);
+
+            return [
+                'may' => ['grades' => $may('grades'), 'attendance' => $may('attendance'), 'schedule' => $may('schedule'), 'classes' => $may('classes'), 'pay' => $may('pay')],
+                // To-do list: every piece of classwork not yet turned in (stays until it is).
+                'todo' => ($may('classes') && ($u->role !== 'student' || $u->pref('todo_home', true)) && School::allows('classwork') && $e?->section_id)
+                    ? Assignment::with('classSubject.subject')->whereHas('classSubject', fn ($q) => $q->where('section_id', $e->section_id))->whereNotNull('due_at')
+                        ->whereDoesntHave('submissions', fn ($q) => $q->where('student_id', $c->id))->orderBy('due_at')->limit(20)->get() : collect(),
+                'todaySlots' => ($may('schedule') && $e?->section_id)
+                    ? ScheduleSlot::with('classSubject.subject', 'classSubject.teacher')->where('day_of_week', now()->dayOfWeekIso)
+                        ->whereHas('classSubject', fn ($q) => $q->where('section_id', $e->section_id))->orderBy('starts_at')->get() : collect(),
+                'report' => ($e && $may('grades')) ? Grading::reportCard($e) : null,
+                'attendance' => $may('attendance') ? AttendanceRecord::where('student_id', $c->id)->whereNull('class_subject_id')->whereMonth('date', now()->month)->whereYear('date', now()->year)->get() : collect(),
+                'balance' => $may('pay') ? $e?->account?->balance() : null,
+                // A parent with several children sees every child's balance they may pay for.
+                'balances' => $u->role === 'parent' ? $this->children()->filter(fn ($k) => ParentAccess::allows($u, $k, 'pay'))
+                    ->map(fn ($k) => ['child' => $k, 'balance' => $k->currentEnrollment()?->account?->balance()])->values() : collect(),
+                'announcements' => Announcement::with('author', 'section.gradeLevel')->visibleTo($u)->orderByDesc('is_pinned')->latest('published_at')->limit(10)->get(),
+                'events' => Event::whereDate('starts_on', '>=', now()->startOfMonth())->whereDate('starts_on', '<=', now()->addMonth()->endOfMonth())->orderBy('starts_on')->get(),
+            ];
+        });
     }
 
     public function grades(Request $request)

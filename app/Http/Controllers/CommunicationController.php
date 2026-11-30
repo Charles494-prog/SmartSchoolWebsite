@@ -6,16 +6,14 @@ use App\Models\Announcement;
 use App\Models\Event;
 use App\Models\Section;
 use App\Models\User;
-use App\Notifications\GeneralNotice;
+use App\Services\AnnouncementNotifier;
 use App\Support\NoticeFeed;
 use App\Support\Role;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
 class CommunicationController extends Controller
 {
@@ -24,8 +22,9 @@ class CommunicationController extends Controller
     public function announcements(Request $request)
     {
         $u = $request->user();
+        $status = in_array($request->query('status'), ['active', 'scheduled', 'expired'], true) ? $request->query('status') : null;
 
-        $items = $u->hasRole(Role::ADMIN, Role::REGISTRAR) ? Announcement::with('author', 'section', 'readers')->orderByDesc('is_pinned')->latest('published_at')->latest('id')->paginate(20)
+        $items = $u->hasRole(Role::ADMIN, Role::REGISTRAR) ? Announcement::with('author', 'section', 'readers')->status($status)->orderByDesc('is_pinned')->latest('published_at')->latest('id')->paginate(20)->withQueryString()
             : Announcement::with('author', 'section', 'readers')->visibleTo($u)->orderByDesc('is_pinned')->latest('published_at')->paginate(20);
         // Opening the page counts as reading what's on it; remember which ones were new for this visit.
         $new = $items->getCollection()->reject(fn ($a) => $a->readers->contains('id', $u->id))->pluck('id');
@@ -35,6 +34,7 @@ class CommunicationController extends Controller
 
         return view('messages.announcements', [
             'items' => $items, 'new' => $new,
+            'status' => $status,
             // School-wide announcements come from the office. Teachers post to their own classes from the class card.
             'canPost' => $u->hasRole(Role::ADMIN, Role::REGISTRAR),
             'sections' => $u->hasRole(Role::ADMIN, Role::REGISTRAR) ? Section::with('gradeLevel')->whereHas('schoolYear', fn ($q) => $q->where('is_current', true))->get()->mapWithKeys(fn ($s) => [$s->id => $s->label()])
@@ -54,7 +54,9 @@ class CommunicationController extends Controller
             'section_id' => 'nullable|exists:sections,id',
             'is_pinned' => 'boolean',
             'email' => 'boolean',
-        ]);
+            'publish_at' => 'nullable|date|after:now',
+            'expires_at' => array_filter(['nullable', 'date', 'after:now', $request->filled('publish_at') ? 'after:publish_at' : null]),
+        ], ['expires_at.after' => '"Show until" must be in the future and after the publish time.', 'publish_at.after' => '"Publish at" must be in the future.']);
         if ($u->role === Role::TEACHER) {
             // Teachers post to their own sections only.
             abort_unless(! empty($data['section_id']) && in_array((int) $data['section_id'], $u->teacherSectionIds(), true), 403, 'Choose one of your sections.');
@@ -62,12 +64,43 @@ class CommunicationController extends Controller
         if ($request->hasFile('image')) {
             $data['image_path'] = $request->file('image')->store('announcements', 'local');
         }
-        $a = Announcement::create(collect($data)->except(['email', 'image'])->all() + ['author_id' => $u->id, 'published_at' => now()]);
+        $a = Announcement::create(collect($data)->except(['email', 'image', 'publish_at'])->all() + ['author_id' => $u->id, 'published_at' => ! empty($data['publish_at']) ? $data['publish_at'] : now(), 'notify_email' => $request->boolean('email')]);
         $a->readers()->syncWithoutDetaching([$u->id => ['read_at' => now()]]);
-        $recipients = User::where('is_active', true)->where('id', '!=', $u->id)->get()->filter(fn ($r) => Announcement::whereKey($a->id)->visibleTo($r)->exists());
-        Notification::send($recipients, new GeneralNotice($a->title, Str::limit($a->body, 200), '/announcements', $request->boolean('email')));
+        if ($a->isScheduled()) {
+            return back()->with('ok', 'Announcement scheduled for '.$a->published_at->format('M j, Y g:i A').'.');
+        }
+        $count = AnnouncementNotifier::send($a);
 
-        return back()->with('ok', 'Announcement posted to '.$recipients->count().' user(s).');
+        return back()->with('ok', 'Announcement posted to '.$count.' user(s).');
+    }
+
+    /** Author or admin changes "Publish at" / "Show until", or ends the post now. */
+    public function updateAnnouncementSchedule(Request $request, Announcement $announcement)
+    {
+        $u = $request->user();
+        abort_unless($u->isAdmin() || $announcement->author_id === $u->id, 403);
+        if ($request->boolean('end_now')) {
+            $announcement->update(['expires_at' => now()]);
+
+            return back()->with('ok', 'Announcement ended. Only the office can still see it.');
+        }
+        // Publish time can only move while the post is still scheduled (already-live posts keep theirs).
+        $scheduled = $announcement->isScheduled();
+        $data = $request->validate([
+            'publish_at' => $scheduled ? 'nullable|date|after:now' : 'prohibited',
+            'expires_at' => array_filter(['nullable', 'date', 'after:now', $scheduled && $request->filled('publish_at') ? 'after:publish_at' : null]),
+        ], ['expires_at.after' => '"Show until" must be in the future and after the publish time.', 'publish_at.after' => '"Publish at" must be in the future.', 'publish_at.prohibited' => 'This post is already live.']);
+        $changes = ['expires_at' => $data['expires_at'] ?? null];
+        if ($scheduled) {
+            $changes['published_at'] = ! empty($data['publish_at']) ? Carbon::parse($data['publish_at']) : now();
+        }
+        if ($scheduled && ! empty($changes['expires_at']) && Carbon::parse($changes['expires_at'])->lte($changes['published_at'])) {
+            return back()->withErrors(['expires_at' => '"Show until" must be after the publish time.']);
+        }
+        $announcement->update($changes);
+        $count = AnnouncementNotifier::send($announcement->fresh());
+
+        return back()->with('ok', $count ? 'Announcement published to '.$count.' user(s).' : 'Announcement times updated.');
     }
 
     private function canSee(Announcement $a): bool
