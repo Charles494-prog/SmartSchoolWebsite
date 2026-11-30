@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** A piece of school property (equipment, furniture, devices) with its custodian. */
 class SchoolAsset extends Model
 {
-    use Auditable;
+    use Auditable, Concerns\Trashable;
 
     public const CONDITIONS = ['good' => 'Good', 'fair' => 'Needs repair', 'broken' => 'Broken', 'lost' => 'Lost', 'disposed' => 'Disposed'];
 

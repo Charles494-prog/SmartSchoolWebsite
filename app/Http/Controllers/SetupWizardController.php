@@ -187,7 +187,7 @@ class SetupWizardController extends Controller
         foreach (GradeLevel::whereNotIn('id', $keep)->get() as $gl) {
             $used = Section::where('grade_level_id', $gl->id)->exists() || DB::table('enrollments')->where('grade_level_id', $gl->id)->exists();
             if (! $used) {
-                Subject::where('grade_level_id', $gl->id)->delete();
+                Subject::withTrashed()->where('grade_level_id', $gl->id)->forceDelete();
                 DB::table('fee_items')->where('grade_level_id', $gl->id)->delete();
                 GradeLevel::whereKey($gl->id)->update(['next_grade_level_id' => null]);
                 GradeLevel::where('next_grade_level_id', $gl->id)->update(['next_grade_level_id' => null]);

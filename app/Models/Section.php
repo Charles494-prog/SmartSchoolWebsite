@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Section extends Model
 {
-    use Auditable;
+    use Auditable, Concerns\Trashable;
 
     protected $guarded = ['id'];
 

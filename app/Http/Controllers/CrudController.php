@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Crud\Resources;
 use App\Support\School;
+use App\Support\Trash;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -105,9 +106,23 @@ class CrudController extends Controller
         $ids = $request->validate(['ids' => 'required|array|min:1|max:500', 'ids.*' => 'integer|min:1'], ['ids.required' => 'Select at least one row first.'])['ids'];
         $deleted = 0;
         $skipped = 0;
+        $trashed = [];
+        $type = Trash::typeFor($r['model']);
         foreach ($r['model']::whereIn('id', array_unique($ids))->get() as $m) {
             if (isset($r['can_delete']) && ! $r['can_delete']($m)) {
                 $skipped++;
+
+                continue;
+            }
+            if ($type) {
+                if (Trash::inUse($m)) {
+                    $skipped++;
+
+                    continue;
+                }
+                Trash::moveToTrash($m, $request->user()->id);
+                $trashed[] = $m->id;
+                $deleted++;
 
                 continue;
             }
@@ -118,20 +133,31 @@ class CrudController extends Controller
                 $skipped++;
             }
         }
-        $msg = $deleted.' '.Str::plural($r['singular'], $deleted).' deleted.';
+        $msg = $deleted.' '.Str::plural($r['singular'], $deleted).($type ? ' moved to the trash.' : ' deleted.');
         if ($skipped) {
             $msg .= ' '.$skipped.' could not be deleted because '.($skipped === 1 ? 'it is' : 'they are').' still in use or protected.';
         }
 
-        return redirect()->route('crud.index', $resource)->with($deleted ? 'ok' : 'error', $msg);
+        $back = redirect()->route('crud.index', $resource)->with($deleted ? 'ok' : 'error', $msg);
+
+        return $trashed ? $back->with('undo', ['type' => $type, 'ids' => $trashed]) : $back;
     }
 
-    public function destroy(string $resource, int $id)
+    public function destroy(Request $request, string $resource, int $id)
     {
         $r = $this->resource($resource);
         $m = $r['model']::findOrFail($id);
         if (isset($r['can_delete']) && ! $r['can_delete']($m)) {
             return back()->with('error', 'This record cannot be deleted.');
+        }
+        if ($type = Trash::typeFor($m)) {
+            if (Trash::inUse($m)) {
+                return back()->with('error', 'This '.$r['singular'].' is still in use by other records, so it cannot be deleted.');
+            }
+            Trash::moveToTrash($m, $request->user()->id);
+
+            return redirect()->route('crud.index', $resource)->with('ok', ucfirst($r['singular']).' moved to the trash.')
+                ->with('undo', ['type' => $type, 'ids' => [$m->id]]);
         }
         try {
             $m->delete();

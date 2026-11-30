@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** A graduate kept on record for alumni contact. Contact details only with consent (RA 10173). */
 class Alumnus extends Model
 {
-    use Auditable;
+    use Auditable, Concerns\Trashable;
 
     protected $table = 'alumni';
 

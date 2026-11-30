@@ -16,6 +16,7 @@ use App\Services\Enrollment as EnrollmentService;
 use App\Services\Timetable;
 use App\Support\Role;
 use App\Support\School;
+use App\Support\Trash;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -81,9 +82,13 @@ class SectionController extends Controller
         if ($section->enrollments()->exists()) {
             return back()->with('error', 'Move the students to another section first.');
         }
-        $section->delete();
+        if (Trash::inUse($section)) {
+            return back()->with('error', 'Remove this section\'s subjects first, then delete it.');
+        }
+        Trash::moveToTrash($section, auth()->id());
 
-        return redirect()->route('sections.index')->with('ok', 'Section deleted.');
+        return redirect()->route('sections.index')->with('ok', 'Section moved to the trash.')
+            ->with('undo', ['type' => 'sections', 'ids' => [$section->id]]);
     }
 
     public function show(Section $section)

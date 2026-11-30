@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Subject extends Model
 {
-    use Auditable;
+    use Auditable, Concerns\Trashable;
 
     protected $guarded = ['id'];
 

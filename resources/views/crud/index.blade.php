@@ -15,7 +15,7 @@
             <span class="font-medium"><span x-text="sel.length"></span> selected</span>
             <button type="button" class="min-h-11 rounded-lg px-3 text-slate-300 hover:bg-white/10 hover:text-white" x-on:click="sel = []">Clear</button>
             <form method="post" action="{{ route('crud.bulk-destroy', $slug) }}" class="ml-auto"
-                  x-on:submit="if (!confirm('Delete ' + sel.length + ' selected {{ \Illuminate\Support\Str::plural($r['singular']) }}? This cannot be undone and is recorded in the audit log.')) { $event.preventDefault() } else { busy = true }">
+                  x-on:submit="if (!confirm('Delete ' + sel.length + ' selected {{ \Illuminate\Support\Str::plural($r['singular']) }}? ' + @js(\App\Support\Trash::typeFor($r['model']) ? 'You can restore them from the trash.' : 'This cannot be undone and is recorded in the audit log.'))) { $event.preventDefault() } else { busy = true }">
                 @csrf
                 <template x-for="id in sel" :key="id"><input type="hidden" name="ids[]" :value="id"></template>
                 <button class="btn btn-danger min-h-11" :disabled="busy"><x-icon name="trash" class="h-4 w-4" /> <span x-text="busy ? 'Deleting…' : 'Delete selected'">Delete selected</span></button>
@@ -49,7 +49,7 @@
                         <td class="whitespace-nowrap text-right">
                             <div class="inline-flex items-center gap-1">
                                 <a href="{{ route('crud.edit', [$slug, $row->id]) }}" class="flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-brand-600" title="Edit" aria-label="Edit"><x-icon name="pencil" class="h-4 w-4" /></a>
-                                <form method="post" action="{{ route('crud.destroy', [$slug, $row->id]) }}" x-on:submit="if (!confirm('Delete this {{ $r['singular'] }}? This cannot be undone.')) $event.preventDefault()">
+                                <form method="post" action="{{ route('crud.destroy', [$slug, $row->id]) }}" x-on:submit="if (!confirm('Delete this {{ $r['singular'] }}? ' + @js(\App\Support\Trash::typeFor($r['model']) ? 'You can restore it from the trash.' : 'This cannot be undone.'))) $event.preventDefault()">
                                     @csrf @method('delete')
                                     <button class="flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600" title="Delete" aria-label="Delete"><x-icon name="trash" class="h-4 w-4" /></button>
                                 </form>
