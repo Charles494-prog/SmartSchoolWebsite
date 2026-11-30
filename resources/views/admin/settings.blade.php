@@ -322,5 +322,22 @@
             </div>
         </div>
     </form>
+    <section id="presets" class="card mt-8 p-0" x-data="{ file: '', busy: false }">
+        <div class="border-b border-slate-100 px-6 py-5 dark:border-white/10">
+            <h2 class="text-base font-semibold text-slate-900">Setup presets</h2>
+            <p class="mt-0.5 text-sm text-slate-500">Save your setup as a file to reuse at another campus, or load one. Preset files never include passwords, email or payment credentials, or anyone's personal records.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 px-6 py-5">
+            <a href="{{ route('setup.preset.export') }}" class="btn"><x-icon name="download" class="h-4 w-4" /> Save my setup as a preset file</a>
+            <form method="post" action="{{ route('setup.preset.preview') }}" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2" x-on:submit="busy = true">
+                @csrf
+                <label class="btn cursor-pointer"><x-icon name="file" class="h-4 w-4" /> <span x-text="file || 'Import a preset file'">Import a preset file</span>
+                    <input type="file" name="preset" accept="application/json,.json" class="sr-only" required x-on:change="file = $event.target.files[0]?.name ?? ''">
+                </label>
+                <button class="btn" x-show="file" x-cloak x-bind:disabled="busy"><span x-text="busy ? 'Checking…' : 'Preview changes'">Preview changes</span></button>
+            </form>
+            @error('preset')<p class="w-full text-sm text-rose-700 dark:text-rose-300" role="alert">{{ $message }}</p>@enderror
+        </div>
+    </section>
     <form id="test-email" method="post" action="{{ route('settings.test-email') }}" class="hidden">@csrf</form>
 </x-layouts.app>

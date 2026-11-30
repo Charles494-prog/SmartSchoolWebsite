@@ -11,6 +11,7 @@ use App\Models\Section;
 use App\Models\Setting;
 use App\Models\Subject;
 use App\Models\User;
+use App\Services\SetupPreset;
 use App\Services\Tuition;
 use App\Support\Admission;
 use App\Support\GradeComponents;
@@ -48,6 +49,39 @@ class SetupWizardController extends Controller
         'done' => ['Done', "You're all set!"],
     ];
 
+    /** Plain-language chapters the parts are grouped into. A step not listed joins the chapter of the step before it. */
+    public const CHAPTERS = [
+        'Your school' => ['school', 'year', 'levels', 'rooms'],
+        'Classes and grading' => ['subjects', 'staff', 'sections'],
+        'Families and fees' => ['fees', 'documents', 'email', 'students'],
+    ];
+
+    /** Rough minutes a part takes, used for the time estimate on the intro. */
+    public const MINUTES_PER_PART = 2;
+
+    /** The parts the admin works through (intro and finish screens are not parts). @return list<string> */
+    public static function parts(): array
+    {
+        return array_values(array_diff(array_keys(self::steps()), ['welcome', 'done']));
+    }
+
+    /** chapter title => its parts, in order. @return array<string, list<string>> */
+    public static function chapters(): array
+    {
+        $out = [];
+        $current = array_key_first(self::CHAPTERS);
+        foreach (self::parts() as $part) {
+            foreach (self::CHAPTERS as $title => $keys) {
+                if (in_array($part, $keys, true)) {
+                    $current = $title;
+                }
+            }
+            $out[$current][] = $part;
+        }
+
+        return $out;
+    }
+
     /** Steps for this school: email/sign-in security only matter when E-Skwela runs Online. */
     public static function steps(): array
     {
@@ -67,8 +101,18 @@ class SetupWizardController extends Controller
         $keys = array_keys(self::steps());
         $i = array_search($step, $keys, true);
         $year = SchoolYear::current();
+        if (in_array($step, self::parts(), true)) {
+            Setting::put('setup_last_step', $step); // lets the admin pick up where they left off
+        }
+        if ($step === 'students') {
+            SetupPreset::markDone(['students']); // nothing to fill in, reading it is enough
+        }
 
         return view('setup.wizard', [
+            'parts' => self::parts(),
+            'chapters' => self::chapters(),
+            'doneSteps' => SetupPreset::done(),
+            'resume' => in_array(Setting::get('setup_last_step'), self::parts(), true) ? Setting::get('setup_last_step') : null,
             'step' => $step,
             'accounts' => $accounts,
             'index' => $i,
@@ -90,6 +134,7 @@ class SetupWizardController extends Controller
     {
         abort_unless(isset(self::steps()[$step]), 404);
         $message = $this->{'save'.Str::studly($step)}($request);
+        SetupPreset::markDone([$step]);
         if ($request->boolean('stay')) {
             return redirect()->route('setup.wizard', $step)->with('wizard_ok', $message);
         }
