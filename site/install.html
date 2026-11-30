@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Install · E-School | E-Skwela</title>
+<meta name="description" content="E-School | E-Skwela: school management for basic education and colleges, online or on the school network.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><div class="wrap"><a class="brand" href="index.html">E-School <span>| E-Skwela</span></a><nav aria-label="Main"><a href="index.html">Home</a><a href="features.html">Features</a><a href="install.html" aria-current="page">Install</a><a href="roles.html">Roles</a><a href="docs.html">Docs</a><a href="contact.html">Contact</a></nav></div></header>
+<main class="wrap">
+<h1>Install</h1>
+<p class="lead">One computer acts as the school server. Other computers and phones open it in a browser.</p>
+<h2>Requirements</h2>
+<ul><li>Windows 10/11, Ubuntu 22.04 or later, or macOS 13 or later</li><li>4 GB RAM (8 GB for 1,000+ students), SSD, 10 GB free</li><li>A fixed local IP address if other computers will connect</li></ul>
+<h2>Windows (PowerShell, run as administrator)</h2>
+<pre data-copy><code>irm https://example.invalid/eschool/install.ps1 | iex</code></pre>
+<p class="note">Placeholder address. The real link is published with the first release.</p>
+<p><b>What the script does:</b> checks your Windows version and free space, installs PHP, Composer and Node if missing, downloads E-School into <code>C:\E-School</code>, creates the database and adds a desktop shortcut. It does not change your firewall or router.</p>
+<h3>Check the file before running it (recommended)</h3>
+<pre data-copy><code>irm https://example.invalid/eschool/install.ps1 -OutFile install.ps1
+Get-FileHash install.ps1 -Algorithm SHA256
+# Compare with the checksum on the release page, then:
+.\install.ps1</code></pre>
+<h2>Ubuntu or macOS</h2>
+<pre data-copy><code>curl -fsSL https://example.invalid/eschool/install.sh -o install.sh
+shasum -a 256 install.sh   # compare with the release page
+bash install.sh</code></pre>
+<h2>After installing</h2>
+<ol><li>Open the address shown at the end of the install.</li><li>Create the Superadmin account.</li><li>Follow the setup steps: school type, modules, schedule, grading.</li></ol>
+</main>
+<footer><div class="wrap">E-School | E-Skwela · School management for Philippine schools and beyond.</div></footer>
+<script src="copy.js" defer></script>
+</body>
+</html>
