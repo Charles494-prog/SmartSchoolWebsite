@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Crud\Resources;
+use App\Support\School;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -16,6 +17,7 @@ class CrudController extends Controller
     {
         $r = Resources::get($slug);
         abort_unless($r, 404);
+        abort_unless(empty($r['module']) || School::module($r['module']), 404);
         abort_unless(auth()->user()->hasRole(...$r['roles']), 403);
 
         return $r;

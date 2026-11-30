@@ -82,12 +82,12 @@ class Nav
                     $item('Class schedule', 'portal.schedule', 'clock', 'Weekly timetable', 'sky'),
                     School::allows('classwork') ? $item('My classes', 'portal.classes', 'clipboard', 'Class cards: announcements, documents and work', 'violet', 'portal.class*') + ['badge' => $r === Role::STUDENT ? self::pendingWork($u) : 0] : null,
                 ])),
-                'Finance' => [$item('Payments', 'portal.account', 'wallet', 'Balance, pay online, receipts', 'rose')],
+                'Finance' => School::module('finance') ? [$item('Payments', 'portal.account', 'wallet', 'Balance, pay online, receipts', 'rose')] : [],
                 'Registrar' => [
-                    $item('Request documents', 'portal.services', 'file', 'TOR, certificates and other documents', 'sky', 'portal.services*'),
+                    ...(School::module('document_requests') ? [$item('Request documents', 'portal.services', 'file', 'TOR, certificates and other documents', 'sky', 'portal.services*')] : []),
                     $item('Print ID card', 'portal.id', 'qr', 'Your QR ID card for the gate and class', 'emerald'),
                 ],
-                'Bookstore' => [$item('Bookstore', 'portal.shop', 'tag', 'Order books, uniforms and school merch', 'amber')],
+                'Bookstore' => School::module('bookstore') ? [$item('Bookstore', 'portal.shop', 'tag', 'Order books, uniforms and school merch', 'amber')] : [],
                 'School news' => [
                     $item('Announcements', 'announcements.index', 'megaphone', 'News from the school', 'indigo', 'announcements.*') + ['badge' => Announcement::unreadCount($u)],
                     $item('Calendar', 'calendar', 'calendar', 'Holidays, exams and events', 'sky'),
@@ -124,7 +124,9 @@ class Nav
             if ($r === Role::REGISTRAR) {
                 $students[] = $crud('Rooms', 'rooms', 'home', 'Classrooms and how many seats each has');
             }
-            $students[] = $item('Document requests', 'services.manage', 'file', 'TOR, certificates – set fees and release', 'sky', 'services.*') + ['badge' => ServiceRequest::whereIn('status', ['requested', 'processing'])->count()];
+            if (School::module('document_requests')) {
+                $students[] = $item('Document requests', 'services.manage', 'file', 'TOR, certificates – set fees and release', 'sky', 'services.*') + ['badge' => ServiceRequest::whereIn('status', ['requested', 'processing'])->count()];
+            }
             $students[] = $item('Enter learner IDs', 'students.lrn', 'key', 'Type or paste each student\'s learner ID (LRN)', 'indigo');
             $students[] = $item('QR ID cards', 'qr.cards', 'qr', 'Print students\' QR ID cards to hand out', 'emerald');
             $students[] = $item('Move up a grade', 'promotion.index', 'trending', 'End-of-year promotion', 'emerald', 'promotion.*');
@@ -172,15 +174,15 @@ class Nav
             ];
         }
 
-        if ($is(Role::ADMIN)) {
+        if ($is(Role::ADMIN) && School::module('gate')) {
             $g['Gate'] = [$item('QR scanner', 'attendance.scan', 'qr', 'Students in and out at the gate', 'emerald')];
         }
 
-        if ($is(Role::CASHIER, Role::ADMIN)) {
+        if ($is(Role::CASHIER, Role::ADMIN) && School::module('finance')) {
             $g['Finance'] = [
                 $item('Transactions', 'finance.index', 'wallet', 'Find a student, take a payment, receipts and balances', 'rose', ['finance.index', 'finance.show', 'finance.payments', 'finance.overdue']),
-                ...(School::allows('parent_accounts') ? [$item('Online payments', 'finance.proofs', 'receipt', 'Check payments families sent online', 'emerald', 'finance.proofs*') + ['badge' => PaymentProof::where('status', 'pending')->count()]] : []),
-                $item('Bookstore orders to pay', 'finance.bookstore', 'tag', 'Bookstore orders waiting for payment (walk-ins first)', 'amber', 'finance.bookstore') + ['badge' => self::ordersToPay()],
+                ...(School::allows('parent_accounts') && School::module('online_payments') ? [$item('Online payments', 'finance.proofs', 'receipt', 'Check payments families sent online', 'emerald', 'finance.proofs*') + ['badge' => PaymentProof::where('status', 'pending')->count()]] : []),
+                ...(School::module('bookstore') ? [$item('Bookstore orders to pay', 'finance.bookstore', 'tag', 'Bookstore orders waiting for payment (walk-ins first)', 'amber', 'finance.bookstore') + ['badge' => self::ordersToPay()]] : []),
                 $crud('Fees', 'fee-items', 'tag', 'Tuition and other fees'),
                 $crud('Discounts & scholarships', 'discounts', 'percent', 'Discounts and scholarships'),
                 $crud('Payment plans', 'payment-plans', 'calendar', 'How tuition is divided into payments'),
@@ -199,18 +201,18 @@ class Nav
         if ($is(Role::HR, Role::ADMIN)) {
             $g['HR'] = [
                 $crud('Employees', 'employees', 'briefcase', 'Staff records', 'slate'),
-                $item('Payroll', 'payroll.index', 'banknote', 'Salaries and payslips', 'emerald', 'payroll.*'),
+                ...(School::module('payroll') ? [$item('Payroll', 'payroll.index', 'banknote', 'Salaries and payslips', 'emerald', 'payroll.*')] : []),
             ];
         }
 
         $more = [];
-        if ($is(Role::LIBRARIAN, Role::ADMIN)) {
+        if ($is(Role::LIBRARIAN, Role::ADMIN) && School::module('library')) {
             $more[] = $item('Library', 'library.index', 'library', 'Books, borrowing and returns', 'amber', 'library.*');
         }
-        if ($is(Role::NURSE, Role::ADMIN)) {
+        if ($is(Role::NURSE, Role::ADMIN) && School::module('clinic')) {
             $more[] = $crud('Clinic', 'clinic-visits', 'heart', 'Clinic visits (private)', 'rose');
         }
-        if ($is(Role::GUIDANCE)) {
+        if ($is(Role::GUIDANCE) && School::module('guidance')) {
             $more[] = $crud('Guidance', 'guidance-records', 'compass', 'Counseling notes (confidential)', 'violet');
         }
         if ($more) {
@@ -222,8 +224,9 @@ class Nav
         if ($is(Role::ADMIN)) {
             $g['School setup'] = [
                 $item('School settings', 'settings.edit', 'settings', 'Name, logo, grading and rules'),
-                $item('Bookstore', 'shop.manage', 'tag', 'Bookstore items and orders', 'amber', 'shop.manage'),
-                $item('Payment methods', 'channels.index', 'banknote', 'GCash / bank accounts and QR codes for online payments', 'emerald', 'channels.*'),
+                ...(School::module('bookstore') ? [$item('Bookstore', 'shop.manage', 'tag', 'Bookstore items and orders', 'amber', 'shop.manage')] : []),
+                ...(School::module('online_payments') ? [$item('Payment methods', 'channels.index', 'banknote', 'GCash / bank accounts and QR codes for online payments', 'emerald', 'channels.*')] : []),
+                $item('Modules', 'modules.edit', 'layers', 'Turn optional parts of E-Skwela on or off'),
                 $crud('School years', 'school-years', 'calendar', 'Start a new school year'),
                 $crud('Grade levels', 'grade-levels', 'cap', 'Kinder to Grade 12'),
                 $crud('Learner & staff IDs', 'identifier-types', 'key', 'LRN and other ID numbers, and their rules'),

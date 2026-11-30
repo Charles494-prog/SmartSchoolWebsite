@@ -152,6 +152,7 @@ class Resources
                 'can_delete' => fn ($m) => $m->id !== auth()->id(),
             ],
             'fee-items' => [
+                'module' => 'finance',
                 'model' => Models\FeeItem::class, 'title' => 'Fees', 'singular' => 'fee',
                 'roles' => [Role::ADMIN, Role::CASHIER], 'order' => ['name', 'asc'], 'search' => ['name'], 'with' => ['gradeLevel', 'schoolYear'],
                 'help' => 'Fees are added to each student\'s statement of account for the school year. Leave Grade level empty to charge every level.',
@@ -166,6 +167,7 @@ class Resources
                 ],
             ],
             'payment-plans' => [
+                'module' => 'finance',
                 'model' => Models\PaymentPlan::class, 'title' => 'Payment plans', 'singular' => 'payment plan',
                 'roles' => [Role::ADMIN, Role::CASHIER], 'order' => ['installments', 'asc'], 'search' => ['name'],
                 'help' => 'How the total is divided. Example: 10 payments, 1 month apart, 20% down payment = 20% at enrollment, the rest in 9 equal monthly payments. A surcharge adds a % for paying in installments. You can still change any single student\'s schedule by hand on their account.',
@@ -180,6 +182,7 @@ class Resources
                 ],
             ],
             'discounts' => [
+                'module' => 'finance',
                 'model' => Models\Discount::class, 'title' => 'Discounts & scholarships', 'singular' => 'discount',
                 'roles' => [Role::ADMIN, Role::CASHIER], 'order' => ['name', 'asc'], 'search' => ['name'],
                 'columns' => ['name' => 'Name', 'type' => 'Type', 'value' => 'Value', 'tuition_only' => 'Tuition only', 'is_scholarship' => 'Scholarship'],
@@ -217,6 +220,7 @@ class Resources
                 ],
             ],
             'clinic-visits' => [
+                'module' => 'clinic',
                 'model' => Models\ClinicVisit::class, 'title' => 'Clinic visits', 'singular' => 'clinic visit',
                 'roles' => [Role::ADMIN, Role::NURSE], 'order' => ['visited_at', 'desc'], 'search' => ['complaint'], 'with' => ['student', 'employee'],
                 'help' => 'Students and staff. Health information is sensitive personal information under the Data Privacy Act. Only the nurse and administrator can see these records.',
@@ -252,6 +256,7 @@ class Resources
                 },
             ],
             'guidance-records' => [
+                'module' => 'guidance',
                 'model' => Models\GuidanceRecord::class, 'title' => 'Guidance records', 'singular' => 'guidance record',
                 'roles' => [Role::GUIDANCE], 'order' => ['recorded_on', 'desc'], 'search' => ['title'], 'with' => ['student'],
                 'help' => 'Confidential. Only guidance counselors can open these records (not even administrators).',

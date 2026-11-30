@@ -4,6 +4,7 @@ use App\Http\Middleware\AccountGuard;
 use App\Http\Middleware\EnsureOnboarded;
 use App\Http\Middleware\Idempotency;
 use App\Http\Middleware\RequestId;
+use App\Http\Middleware\RequireModule;
 use App\Http\Middleware\RoleMiddleware;
 use App\Http\Middleware\SecurityHeaders;
 use Illuminate\Auth\AuthenticationException;
@@ -21,7 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->alias(['role' => RoleMiddleware::class]);
+        $middleware->alias(['role' => RoleMiddleware::class, 'module' => RequireModule::class]);
         $middleware->prepend(RequestId::class);
         $middleware->append(SecurityHeaders::class);
         $middleware->appendToGroup('web', AccountGuard::class);

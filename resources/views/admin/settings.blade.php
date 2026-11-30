@@ -215,8 +215,8 @@
                         <p class="mt-0.5 text-sm text-slate-500">Chosen in the installer. Change it when your school moves from the school Wi-Fi to the internet, or back. <a class="link" href="{{ route('help.go-online') }}">How to put E-Skwela online →</a></p>
                     </div>
                     <div class="space-y-4 px-6 py-5">
-                        <div class="grid gap-3 sm:grid-cols-2">
-                            @foreach(['lan' => ['Offline on school Wi-Fi (LAN)', 'Works inside the school network. Staff register students; no student or parent accounts.'], 'hosted' => ['Online (web host)', 'Reachable from anywhere. Student and parent accounts, online applications and email notices.']] as $v => [$t, $d])
+                        <div class="grid gap-3 lg:grid-cols-3">
+                            @foreach(\App\Support\School::MODES as $v => [$t, $d])
                                 <label class="flex min-h-11 cursor-pointer gap-3 rounded-xl border p-4" :class="mode === '{{ $v }}' ? 'border-brand-600 ring-1 ring-brand-600' : 'border-slate-200'">
                                     <input type="radio" name="deployment_mode" value="{{ $v }}" x-model="mode" class="mt-1">
                                     <span><span class="block text-sm font-semibold">{{ $t }}</span><span class="block text-xs text-slate-500">{{ $d }}</span></span>
@@ -224,7 +224,7 @@
                             @endforeach
                         </div>
                         <div x-show="mode !== @js(\App\Support\School::mode())" x-cloak class="rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
-                            <p class="font-semibold" x-text="mode === 'hosted' ? 'Before switching to Online' : 'Before switching to LAN'"></p>
+                            <p class="font-semibold" x-text="mode === 'hosted' ? 'Before switching to Online' : 'Before switching to the school network'"></p>
                             <ul class="mt-1 list-disc space-y-1 pl-5" x-show="mode === 'hosted'">
                                 <li><b>E-Skwela becomes fully online: everyone needs internet to use it.</b> If the school's internet is down, nobody can sign in – including teachers taking attendance and the gate scanner.</li>
                                 <li>New features turn on: parent and student accounts, the online application form, email alerts, <b>Email (SMTP)</b> settings and <b>two-step sign-in</b> (both below on this page).</li>
@@ -232,7 +232,7 @@
                                 <li>This turns on the online features. To reach E-Skwela from outside the school, it must also run on a web host – install it there with the Online option and restore your backup.</li>
                             </ul>
                             <a x-show="mode === 'hosted'" href="{{ route('help.go-online') }}" class="btn btn-sm mt-3 min-h-11 bg-white"><x-icon name="sparkles" class="h-4 w-4 text-violet-500" /> Step-by-step guide to go online</a>
-                            <ul class="mt-1 list-disc space-y-1 pl-5" x-show="mode === 'lan'">
+                            <ul class="mt-1 list-disc space-y-1 pl-5" x-show="mode !== 'hosted'">
                                 <li>Student and parent logins stop working; their data is kept.</li>
                                 <li>Online applications and email notices are turned off.</li>
                             </ul>

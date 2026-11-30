@@ -18,6 +18,7 @@ use App\Http\Controllers\GradebookController;
 use App\Http\Controllers\HealthController;
 use App\Http\Controllers\HelpController;
 use App\Http\Controllers\LibraryController;
+use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\OnlinePaymentController;
 use App\Http\Controllers\PayrollController;
 use App\Http\Controllers\PortalController;
@@ -103,16 +104,16 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::get('/schedule', [PortalController::class, 'schedule'])->name('portal.schedule');
         Route::get('/section-choice', [AllocationController::class, 'choice'])->middleware('role:student')->name('portal.section-choice');
         Route::post('/section-choice', [AllocationController::class, 'choose'])->middleware(['role:student', 'throttle:20,1'])->name('portal.section-choose');
-        Route::get('/account', [PortalController::class, 'account'])->name('portal.account');
+        Route::get('/account', [PortalController::class, 'account'])->middleware('module:finance')->name('portal.account');
         Route::get('/assignments', [PortalController::class, 'assignments'])->name('portal.assignments');
         Route::post('/assignments/{assignment}', [PortalController::class, 'submit'])->name('portal.submit');
         Route::get('/classes', [PortalController::class, 'classes'])->name('portal.classes');
         Route::get('/id-card', [PortalController::class, 'idCard'])->name('portal.id');
-        Route::get('/services', [ServiceController::class, 'index'])->name('portal.services');
-        Route::post('/services/{student}', [ServiceController::class, 'request'])->name('portal.services.request');
-        Route::get('/shop', [ShopController::class, 'store'])->name('portal.shop');
-        Route::post('/shop/{student}', [ShopController::class, 'checkout'])->name('portal.shop.checkout');
-        Route::post('/pay/{student}', [OnlinePaymentController::class, 'submit'])->name('portal.pay');
+        Route::get('/services', [ServiceController::class, 'index'])->middleware('module:document_requests')->name('portal.services');
+        Route::post('/services/{student}', [ServiceController::class, 'request'])->middleware('module:document_requests')->name('portal.services.request');
+        Route::get('/shop', [ShopController::class, 'store'])->middleware('module:bookstore')->name('portal.shop');
+        Route::post('/shop/{student}', [ShopController::class, 'checkout'])->middleware('module:bookstore')->name('portal.shop.checkout');
+        Route::post('/pay/{student}', [OnlinePaymentController::class, 'submit'])->middleware('module:online_payments')->name('portal.pay');
         Route::get('/quiz/{assignment}', [QuizController::class, 'take'])->name('quiz.take');
         Route::post('/quiz/{assignment}/start', [QuizController::class, 'start'])->name('quiz.start');
         Route::post('/quiz-attempts/{attempt}', [QuizController::class, 'submit'])->name('quiz.submit');
@@ -253,7 +254,7 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
     });
 
     // Finance
-    Route::middleware('role:admin,cashier')->prefix('finance')->group(function () {
+    Route::middleware(['role:admin,cashier', 'module:finance'])->prefix('finance')->group(function () {
         Route::get('/bookstore', [ShopController::class, 'awaitingPayment'])->name('finance.bookstore');
         Route::get('/', [FinanceController::class, 'index'])->name('finance.index');
         Route::get('/payments', [FinanceController::class, 'payments'])->name('finance.payments');
@@ -269,7 +270,7 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
     });
 
     // Library
-    Route::middleware('role:admin,librarian')->prefix('library')->group(function () {
+    Route::middleware(['role:admin,librarian', 'module:library'])->prefix('library')->group(function () {
         Route::get('/', [LibraryController::class, 'index'])->name('library.index');
         Route::post('/books', [LibraryController::class, 'saveBook'])->name('library.books.store');
         Route::post('/books/{book}', [LibraryController::class, 'saveBook'])->name('library.books.update');
@@ -279,7 +280,7 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
     });
 
     // HR & payroll
-    Route::middleware('role:admin,hr')->prefix('payroll')->group(function () {
+    Route::middleware(['role:admin,hr', 'module:payroll'])->prefix('payroll')->group(function () {
         Route::get('/', [PayrollController::class, 'index'])->name('payroll.index');
         Route::post('/', [PayrollController::class, 'store'])->name('payroll.store');
         Route::get('/rates', [PayrollController::class, 'rates'])->name('payroll.rates');
@@ -295,14 +296,14 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
     });
 
     // Administration
-    Route::middleware('role:admin,registrar')->prefix('requests')->group(function () {
+    Route::middleware(['role:admin,registrar', 'module:document_requests'])->prefix('requests')->group(function () {
         Route::get('/', [ServiceController::class, 'manage'])->name('services.manage');
         Route::post('/services', [ServiceController::class, 'save'])->name('services.store');
         Route::post('/services/{service}', [ServiceController::class, 'save'])->name('services.update');
         Route::post('/{req}/notify', [ServiceController::class, 'notify'])->name('services.requests.notify');
         Route::post('/{req}', [ServiceController::class, 'update'])->name('services.requests.update');
     });
-    Route::middleware('role:admin,bookstore')->prefix('bookstore')->group(function () {
+    Route::middleware(['role:admin,bookstore', 'module:bookstore'])->prefix('bookstore')->group(function () {
         Route::get('/', [ShopController::class, 'manage'])->name('shop.manage');
         Route::get('/orders.json', [ShopController::class, 'orders'])->name('shop.orders');
         Route::get('/students', [ShopController::class, 'studentLookup'])->middleware('throttle:120,1')->name('shop.students');
@@ -321,6 +322,8 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
 
             return redirect()->route('crud.index', 'identifier-types')->with('ok', 'Country preset switched. Review the IDs below.');
         })->name('country-pack.apply');
+        Route::get('/settings/modules', [ModuleController::class, 'edit'])->name('modules.edit');
+        Route::post('/settings/modules', [ModuleController::class, 'update'])->name('modules.update');
         Route::get('/payment-methods', [OnlinePaymentController::class, 'channels'])->name('channels.index');
         Route::post('/payment-methods', [OnlinePaymentController::class, 'saveChannel'])->name('channels.store');
         Route::post('/payment-methods/{channel}', [OnlinePaymentController::class, 'saveChannel'])->name('channels.update');

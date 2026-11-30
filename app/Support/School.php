@@ -15,18 +15,65 @@ class School
 
     public const LAN = 'lan';
 
-    /** Features whose availability depends on the deployment mode. */
-    private const BY_MODE = [
-        'student_accounts' => [self::HOSTED => true, self::LAN => false],
-        'parent_accounts' => [self::HOSTED => true, self::LAN => false],
-        'online_application' => [self::HOSTED => true, self::LAN => false],
-        'email_notifications' => [self::HOSTED => true, self::LAN => false],
-        'student_reminders' => [self::HOSTED => true, self::LAN => false],
-        'configurable_message_retention' => [self::HOSTED => true, self::LAN => false],
-        // Class cards with assignments/projects (Google Classroom style). In LAN mode teachers use the gradebook only.
-        'classwork' => [self::HOSTED => true, self::LAN => false],
-        // Students pick their own section during an enrollment window (needs students online).
-        'student_section_choice' => [self::HOSTED => true, self::LAN => false],
+    /** On the school network, but the server can reach the internet (email, Google sign-in, polling a gateway). */
+    public const LAN_OUTBOUND = 'lan_outbound';
+
+    public const MODES = [
+        self::LAN => ['Offline on school Wi-Fi (LAN)', 'Everything works inside the school network. Internet features are hidden.'],
+        self::LAN_OUTBOUND => ['School network, with internet going out', 'Works inside the school. The server can send email and SMS and check payments, but no one can reach it from outside.'],
+        self::HOSTED => ['Online (reachable from anywhere)', 'Parents and students use it from home, online applications, the mobile app and payment webhooks.'],
+    ];
+
+    /**
+     * Capability registry: what network each feature needs.
+     * none = works on the school network alone; outbound = the server must reach the internet;
+     * inbound = people or providers must reach the server from outside.
+     */
+    public const NEEDS = [
+        'student_accounts' => 'inbound',
+        'parent_accounts' => 'inbound',
+        'online_application' => 'inbound',
+        'classwork' => 'inbound',              // class cards are used from home
+        'student_section_choice' => 'inbound',
+        'configurable_message_retention' => 'inbound',
+        'payment_webhooks' => 'inbound',
+        'mobile_app' => 'inbound',
+        'email_notifications' => 'outbound',
+        'student_reminders' => 'outbound',
+        'sms' => 'outbound',
+        'google_signin' => 'outbound',
+        'online_backup' => 'outbound',
+        'gateway_polling' => 'outbound',
+        'update_checks' => 'outbound',
+    ];
+
+    /** What each mode provides. */
+    private const PROVIDES = [
+        self::LAN => ['none'],
+        self::LAN_OUTBOUND => ['none', 'outbound'],
+        self::HOSTED => ['none', 'outbound', 'inbound'],
+    ];
+
+    /** Optional modules (Section 1.2). Off = hidden from navigation and its routes answer 404. */
+    public const MODULES = [
+        'finance' => ['Payments and finance', 'Fees, payment plans, receipts and balances'],
+        'online_payments' => ['Online payments', 'Families pay by GCash, bank or card and send proof'],
+        'bookstore' => ['Bookstore and inventory', 'Books, uniforms and school items with orders'],
+        'payroll' => ['Payroll and HR', 'Employees, salaries and payslips'],
+        'clinic' => ['Clinic', 'Clinic visits and health records'],
+        'library' => ['Library', 'Catalogue, borrowing and returns'],
+        'guidance' => ['Guidance and discipline', 'Counseling notes with strict privacy'],
+        'gate' => ['Gate and visitors', 'QR gate scanning and visitor passes'],
+        'document_requests' => ['Document requests', 'TOR, certificates and forms students can request'],
+        'official_forms' => ['Official school forms', 'DepEd forms filled from your records'],
+        'custom_templates' => ['Custom document templates', 'Staff make their own forms from Word or Excel'],
+    ];
+
+    /** Recommended modules per school type; public schools usually skip finance and the bookstore. */
+    public const MODULE_DEFAULTS = [
+        'private' => ['finance', 'online_payments', 'bookstore', 'payroll', 'clinic', 'library', 'guidance', 'gate', 'document_requests', 'official_forms'],
+        'public' => ['clinic', 'library', 'guidance', 'gate', 'document_requests', 'official_forms'],
+        'tertiary' => ['finance', 'online_payments', 'bookstore', 'payroll', 'clinic', 'library', 'guidance', 'gate', 'document_requests', 'custom_templates'],
     ];
 
     public static function mode(): string
@@ -35,12 +82,13 @@ class School
         // unless the Superadmin later changed it in settings.
         $m = Setting::get('deployment_mode') ?: config('smartschool.mode');
 
-        return in_array($m, [self::HOSTED, self::LAN], true) ? $m : self::HOSTED;
+        return array_key_exists((string) $m, self::MODES) ? $m : self::HOSTED;
     }
 
+    /** Not reachable from outside the school (LAN, with or without internet going out). */
     public static function isLan(): bool
     {
-        return self::mode() === self::LAN;
+        return self::mode() !== self::HOSTED;
     }
 
     public static function isHosted(): bool
@@ -68,10 +116,45 @@ class School
         return (int) (GradeLevel::selectRaw('terms, count(*) n')->groupBy('terms')->orderByDesc('n')->value('terms') ?: 4);
     }
 
-    /** Is a mode-dependent feature on? Unknown features are off. */
+    /** Is a network-dependent feature available in the current mode? Unknown features are off. */
     public static function allows(string $feature): bool
     {
-        return self::BY_MODE[$feature][self::mode()] ?? false;
+        $need = self::NEEDS[$feature] ?? null;
+
+        return $need !== null && in_array($need, self::PROVIDES[self::mode()], true);
+    }
+
+    /** Plain-language reason a feature is unavailable, or null. */
+    public static function whyNot(string $feature): ?string
+    {
+        if (self::allows($feature)) {
+            return null;
+        }
+
+        return match (self::NEEDS[$feature] ?? null) {
+            'outbound' => 'Needs internet. Turn on "School network, with internet going out" in Settings.',
+            'inbound' => 'Needs E-Skwela to be reachable from outside the school (Online mode).',
+            default => 'Not available.',
+        };
+    }
+
+    /** Is an optional module turned on? Modules not yet chosen follow the school type's recommendation. */
+    public static function module(string $key): bool
+    {
+        $chosen = Setting::get('modules');
+        if ($chosen === null || $chosen === '') {
+            $type = (string) (Setting::get('school_type') ?: 'private');
+
+            return in_array($key, self::MODULE_DEFAULTS[$type] ?? self::MODULE_DEFAULTS['private'], true);
+        }
+
+        return in_array($key, json_decode((string) $chosen, true) ?: [], true);
+    }
+
+    /** @return list<string> */
+    public static function modules(): array
+    {
+        return array_values(array_filter(array_keys(self::MODULES), fn ($k) => self::module($k)));
     }
 
     /** Is first-run setup (mode + Superadmin) finished? */
