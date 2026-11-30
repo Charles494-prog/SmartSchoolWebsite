@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\Discount;
 use App\Models\Enrollment;
 use App\Models\FeeItem;
+use App\Models\LedgerEntry;
 use App\Models\Payment;
 use App\Models\PaymentPlan;
 use App\Models\PaymentProof;
@@ -13,6 +14,7 @@ use App\Models\SchoolYear;
 use App\Models\StudentAccount;
 use App\Notifications\GeneralNotice;
 use App\Services\Billing;
+use App\Services\Ledger;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -79,8 +81,14 @@ class FinanceController extends Controller
     public function assess(Request $request, Enrollment $enrollment)
     {
         $data = $request->validate(['payment_plan' => 'required|exists:payment_plans,id', 'discount_ids' => 'array', 'discount_ids.*' => 'exists:discounts,id']);
-        if ($enrollment->account?->payments()->where('is_void', false)->exists() && $enrollment->account->payment_plan !== $data['payment_plan']) {
-            // allowed, but recorded in the audit log by the model
+        $a = $enrollment->account;
+        if ($a?->payments()->where('is_void', false)->exists() && ! $request->user()->isAdmin()) {
+            // Once money has come in, only an administrator may change the plan or the discounts.
+            $had = $a->discounts()->pluck('discount_id')->map(fn ($i) => (int) $i)->sort()->values()->all();
+            $want = collect($data['discount_ids'] ?? [])->map(fn ($i) => (int) $i)->sort()->values()->all();
+            if ($had !== $want || (string) $a->payment_plan !== (string) $data['payment_plan']) {
+                return back()->with('error', 'Payments were already received on this account. Ask an administrator to change the plan or discounts.');
+            }
         }
         Billing::assess($enrollment, $data['payment_plan'], $data['discount_ids'] ?? []);
 
@@ -141,9 +149,60 @@ class FinanceController extends Controller
     {
         abort_unless(auth()->user()->isAdmin(), 403, 'Only an administrator can void a receipt.');
         $request->validate(['void_reason' => 'required|max:255']);
-        $payment->update(['is_void' => true, 'void_reason' => $request->void_reason]);
+        Billing::voidPayment($payment, (string) $request->void_reason);
 
         return back()->with('ok', "OR {$payment->or_number} voided.");
+    }
+
+    /** The account's full history: every entry with a running balance. */
+    public function ledger(Enrollment $enrollment)
+    {
+        $enrollment->load('student', 'gradeLevel', 'schoolYear', 'section');
+        $a = $enrollment->account;
+        abort_unless($a, 404);
+        $entries = $a->ledger()->with('author', 'reversal')->get();
+        $running = 0;
+        $rows = $entries->map(function ($e) use (&$running) {
+            $running += $e->amount_cents;
+
+            return ['e' => $e, 'balance' => $running / 100];
+        });
+
+        return view('finance.ledger', ['e' => $enrollment, 'a' => $a, 'rows' => $rows->reverse()->values(), 'balance' => $running / 100]);
+    }
+
+    /** An administrator's correction to the balance, with a reason. The request key makes a resubmit harmless. */
+    public function adjust(Request $request, Enrollment $enrollment)
+    {
+        abort_unless($request->user()->isAdmin(), 403, 'Only an administrator can adjust a balance.');
+        $a = $enrollment->account;
+        abort_unless($a, 404);
+        $data = $request->validate([
+            'direction' => 'required|in:add,reduce',
+            'amount' => 'required|numeric|min:0.01|max:1000000',
+            'reason' => 'required|string|min:3|max:150',
+            'request_key' => 'required|string|max:40|alpha_dash',
+        ]);
+        $cents = Ledger::cents($data['amount']) * ($data['direction'] === 'add' ? 1 : -1);
+        Ledger::adjust($a, $cents, 'Adjustment: '.$data['reason'], $data['request_key'], $request->user()->id);
+
+        return back()->with('ok', 'Adjustment posted.');
+    }
+
+    /** Undo a manual adjustment by posting its opposite. Payments are undone by voiding the receipt. */
+    public function reverse(Request $request, LedgerEntry $entry)
+    {
+        abort_unless($request->user()->isAdmin(), 403, 'Only an administrator can reverse an entry.');
+        $data = $request->validate(['reason' => 'required|string|min:3|max:100']);
+        if (! $entry->isReversible()) {
+            return back()->with('error', 'Only manual adjustments can be reversed here. Void the receipt to undo a payment.');
+        }
+        if ($entry->reversal()->exists()) {
+            return back()->with('ok', 'This entry was already reversed.');
+        }
+        Ledger::reverse($entry, $data['reason'], $request->user()->id);
+
+        return back()->with('ok', 'Entry reversed.');
     }
 
     public function receipt(Payment $payment)

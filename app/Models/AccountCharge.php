@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\Ledger;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -9,6 +10,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 class AccountCharge extends Model
 {
     protected $guarded = ['id'];
+
+    protected static function booted(): void
+    {
+        static::created(fn (AccountCharge $c) => Ledger::recordCharge($c));
+        static::updated(fn (AccountCharge $c) => Ledger::chargeChanged($c));
+    }
 
     protected $casts = ['amount' => 'float', 'is_void' => 'boolean'];
 

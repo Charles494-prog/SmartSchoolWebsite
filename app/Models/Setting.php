@@ -25,6 +25,10 @@ class Setting extends Model
 
     public const DEFAULTS = [
         'country_pack' => 'ph',
+        'discount_stacking' => 'stack',
+        'discount_cap_percent' => '100',
+        'discount_scholarship_stacks' => '1',
+        'plan_choice_by_family' => '1',
         'heads_approve_first' => '1',
         'currency_code' => 'PHP',
         'currency_symbol' => '₱',

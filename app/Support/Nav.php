@@ -195,7 +195,7 @@ class Nav
 
         if ($is(Role::CASHIER, Role::ADMIN) && School::module('finance')) {
             $g['Finance'] = [
-                $item('Transactions', 'finance.index', 'wallet', 'Find a student, take a payment, receipts and balances', 'rose', ['finance.index', 'finance.show', 'finance.payments', 'finance.overdue']),
+                $item('Transactions', 'finance.index', 'wallet', 'Find a student, take a payment, receipts and balances', 'rose', ['finance.index', 'finance.show', 'finance.ledger', 'finance.payments', 'finance.overdue']),
                 ...(School::allows('parent_accounts') && School::module('online_payments') ? [$item('Online payments', 'finance.proofs', 'receipt', 'Check payments families sent online', 'emerald', 'finance.proofs*') + ['badge' => PaymentProof::where('status', 'pending')->count()]] : []),
                 ...(School::module('bookstore') ? [$item('Bookstore orders to pay', 'finance.bookstore', 'tag', 'Bookstore orders waiting for payment (walk-ins first)', 'amber', 'finance.bookstore') + ['badge' => self::ordersToPay()]] : []),
                 $crud('Fees', 'fee-items', 'tag', 'Tuition and other fees'),
@@ -252,6 +252,7 @@ class Nav
                 $item('Activity log', 'audit', 'history', 'Who changed what, and when'),
                 $item('Backups', 'backups.index', 'database', 'Save a copy of all data'),
                 $item('Data and backups', 'data-settings.edit', 'history', 'How long backups, messages and the activity log are kept'),
+                ...(School::module('finance') ? [$item('Finance settings', 'finance-settings.edit', 'wallet', 'Discount policy and payment plan choice')] : []),
             ];
         }
 

@@ -7,9 +7,11 @@ use App\Models\Assignment;
 use App\Models\AttendanceRecord;
 use App\Models\ClassSubject;
 use App\Models\Event;
+use App\Models\PaymentPlan;
 use App\Models\ScheduleSlot;
 use App\Models\Student;
 use App\Models\Submission;
+use App\Services\Billing;
 use App\Services\Grading;
 use App\Support\Classwork;
 use App\Support\ParentAccess;
@@ -54,8 +56,19 @@ class PortalController extends Controller
         return view($view, ['children' => $this->children(), 'child' => $child, 'enrollment' => $child?->currentEnrollment()] + ($child ? $data($child, $child->currentEnrollment()) : []));
     }
 
+    /** May this user pick the plan for this child? Students for themselves; parents only with the "pay" permission. */
+    private function canChoosePlan(Request $request, ?Student $child): bool
+    {
+        return $child !== null && ($request->user()->role === 'student' || in_array('pay', ParentAccess::for($request->user(), $child), true));
+    }
+
     public function home(Request $request)
     {
+        $child = $this->child($request);
+        if (School::module('finance') && $this->canChoosePlan($request, $child) && Billing::needsPlanChoice($child->currentEnrollment()?->account)) {
+            return redirect()->route('portal.plan');
+        }
+
         return $this->view($request, 'portal.home', fn ($c, $e) => [
             // Student's to-do list: every piece of classwork not yet turned in (stays until it is).
             'todo' => ($request->user()->role === 'student' && $request->user()->pref('todo_home', true) && School::allows('classwork') && $e?->section_id)
@@ -93,7 +106,36 @@ class PortalController extends Controller
 
     public function account(Request $request)
     {
-        return $this->view($request, 'portal.account', fn ($c, $e) => ['a' => $e?->account?->load('installments', 'payments')]);
+        return $this->view($request, 'portal.account', fn ($c, $e) => ['a' => $e?->account?->load('installments', 'payments', 'ledger')]);
+    }
+
+    /** First sign-in after assessment: pick how to pay. */
+    public function plan(Request $request)
+    {
+        $child = $this->child($request);
+        abort_unless($this->canChoosePlan($request, $child), 403);
+        $a = $child->currentEnrollment()?->account;
+        if (! Billing::needsPlanChoice($a)) {
+            return redirect()->route('portal.account');
+        }
+        $plans = PaymentPlan::orderBy('installments')->get();
+        $base = round($a->gross_amount - $a->discount_amount, 2);
+
+        return view('portal.plan', ['children' => $this->children(), 'child' => $child, 'a' => $a, 'plans' => $plans, 'base' => $base]);
+    }
+
+    public function choosePlan(Request $request)
+    {
+        $child = $this->child($request);
+        abort_unless($this->canChoosePlan($request, $child), 403);
+        $a = $child->currentEnrollment()?->account;
+        $plan = PaymentPlan::findOrFail($request->validate(['payment_plan' => 'required|integer|exists:payment_plans,id'])['payment_plan']);
+        if (! Billing::needsPlanChoice($a)) {
+            return redirect()->route('portal.account')->with('ok', 'The payment plan is already set.');
+        }
+        Billing::choosePlan($a, $plan, $request->user()->id);
+
+        return redirect()->route('portal.account')->with('ok', 'Payment plan saved: '.$plan->name.'.');
     }
 
     public function assignments(Request $request)

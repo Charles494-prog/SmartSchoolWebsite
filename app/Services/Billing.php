@@ -8,8 +8,10 @@ use App\Models\FeeItem;
 use App\Models\Payment;
 use App\Models\PaymentAllocation;
 use App\Models\PaymentPlan;
+use App\Models\Setting;
 use App\Models\StudentAccount;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class Billing
 {
@@ -58,11 +60,9 @@ class Billing
 
         $account->discounts()->delete();
         $discountTotal = 0.0;
-        foreach (Discount::whereIn('id', $discountIds)->get() as $d) {
-            $base = $d->tuition_only ? $tuition : $gross;
-            $amt = $d->type === 'percent' ? round($base * $d->value / 100, 2) : min($d->value, $base);
-            $account->discounts()->create(['discount_id' => $d->id, 'amount' => $amt]);
-            $discountTotal += $amt;
+        foreach (DiscountPolicy::apply(Discount::whereIn('id', $discountIds)->get(), $gross, $tuition) as $r) {
+            $account->discounts()->create(['discount_id' => $r['discount']->id, 'amount' => $r['amount']]);
+            $discountTotal += $r['amount'];
         }
         $discountTotal = min($discountTotal, $gross);
         $surcharge = $planModel ? round(($gross - $discountTotal) * $planModel->surcharge_percent / 100, 2) : 0;
@@ -98,6 +98,40 @@ class Billing
                 'amount' => $amount,
             ]);
         }
+    }
+
+    /** Whether the family still has to pick a payment plan on the portal. */
+    public static function needsPlanChoice(?StudentAccount $a): bool
+    {
+        return $a !== null && $a->assessed_at !== null && $a->plan_chosen_at === null
+            && Setting::get('plan_choice_by_family') === '1' && PaymentPlan::count() > 1
+            && ! $a->payments()->where('is_void', false)->exists();
+    }
+
+    /** The family picks the plan once; fees are re-split by it, keeping the discounts already granted. Idempotent. */
+    public static function choosePlan(StudentAccount $a, PaymentPlan $plan, int $userId): StudentAccount
+    {
+        return DB::transaction(function () use ($a, $plan, $userId) {
+            $a = StudentAccount::whereKey($a->id)->lockForUpdate()->firstOrFail();
+            if ($a->plan_chosen_at !== null) {
+                return $a;
+            }
+            $account = self::assess($a->enrollment, $plan->id, $a->discounts()->pluck('discount_id')->all());
+            $account->forceFill(['plan_chosen_at' => now(), 'plan_chosen_by' => $userId])->save();
+
+            return $account->fresh();
+        });
+    }
+
+    /** Void a receipt: the payment is kept, flagged void, and a reversal is posted to the ledger. */
+    public static function voidPayment(Payment $p, string $reason): void
+    {
+        DB::transaction(function () use ($p, $reason) {
+            $p = Payment::whereKey($p->id)->lockForUpdate()->firstOrFail();
+            if (! $p->is_void) {
+                $p->update(['is_void' => true, 'void_reason' => $reason]);
+            }
+        });
     }
 
     public static function nextOrNumber(): string
