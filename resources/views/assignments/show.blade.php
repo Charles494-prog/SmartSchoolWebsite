@@ -17,7 +17,7 @@
             <div class="flex flex-wrap items-start gap-4">
                 <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl {{ $tClass }}"><x-icon :name="$tIcon" class="h-6 w-6" /></span>
                 <div class="min-w-0 flex-1">
-                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">{{ $tLabel }}</p>
+                    <p class="text-xs font-semibold text-slate-500">{{ $tLabel }}</p>
                     <h1 class="text-2xl font-bold text-slate-900 dark:text-white">{{ $a->title }}</h1>
                     <div class="mt-2 flex flex-wrap gap-2 text-sm">
                         @if($a->due_at)<span class="rounded-lg bg-slate-100 px-2.5 py-1 dark:bg-slate-800">Due {{ $a->due_at->format('D, M d · g:i A') }}</span>@endif

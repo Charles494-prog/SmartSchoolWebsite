@@ -16,7 +16,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#24392f">
+    <meta name="theme-color" content="#F7F7F5">
     @auth<meta name="user-id" content="{{ auth()->id() }}">@endauth
     <title>{{ $title ?? 'Home' }} · {{ $school }}</title>
     @include('components.layouts._favicon', ['logo' => $logo])
@@ -25,18 +25,18 @@
 <body class="h-full font-sans text-slate-800 antialiased dark:text-slate-200" x-data="{ menu: false, mini: localStorage.getItem('navMini') === '1' }" x-init="$watch('mini', v => localStorage.setItem('navMini', v ? '1' : '0'))" @keydown.window.prevent.ctrl.k="$dispatch('palette')" @keydown.window.prevent.meta.k="$dispatch('palette')">
 
 {{-- Mobile drawer backdrop --}}
-<div x-show="menu" x-cloak x-transition.opacity @click="menu=false" class="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-sm lg:hidden"></div>
+<div x-show="menu" x-cloak x-transition.opacity @click="menu=false" class="fixed inset-0 z-40 bg-slate-900/40 lg:hidden"></div>
 
 {{-- Sidebar --}}
 <aside :class="[menu ? 'translate-x-0' : '-translate-x-full', mini ? 'lg:w-20' : 'lg:w-72']" class="app-sidebar fixed inset-y-0 left-0 z-50 flex w-72 transform flex-col bg-white ring-1 ring-slate-900/5 dark:bg-slate-900 dark:ring-white/10 transition-[transform,width] duration-300 lg:translate-x-0">
     <a href="{{ $isPortal ? route('portal') : route('dashboard') }}" class="flex items-center gap-3 px-6 pt-6 pb-4">
         @if($logo)
-            <img src="{{ $logo }}" class="h-10 w-10 rounded-xl object-contain ring-1 ring-slate-200" alt="">
+            <img src="{{ $logo }}" class="h-10 w-10 rounded-md object-contain ring-1 ring-slate-200" alt="">
         @else
-            <div class="flex h-10 w-10 items-center justify-center rounded-md bg-board font-display text-lg font-bold text-chalk shadow-[inset_0_-3px_0_#8a5a35]">E</div>
+            <div class="flex h-10 w-10 items-center justify-center rounded-md bg-brand-600 text-lg font-bold text-white">E</div>
         @endif
         <div class="min-w-0" :class="mini && 'lg:hidden'">
-            <div class="line-clamp-2 font-display text-[15px] leading-tight font-bold text-slate-900" title="{{ $school }}">{{ $school }}</div>
+            <div class="line-clamp-2 text-[15px] leading-tight font-bold text-slate-900" title="{{ $school }}">{{ $school }}</div>
             <div class="text-xs text-slate-500">{{ $isPortal ? ($u->role === 'parent' ? 'Parent portal' : 'Student portal') : 'Staff portal' }}</div>
         </div>
         <button @click.prevent="menu=false" class="ml-auto rounded-lg p-1 text-slate-400 hover:bg-slate-100 lg:hidden"><x-icon name="x" /></button>
@@ -72,7 +72,7 @@
 
 <div :class="mini ? 'lg:pl-20' : 'lg:pl-72'" class="lg:pl-72 transition-[padding] duration-300">
     {{-- Top bar --}}
-    <header class="sticky top-0 z-30 border-b border-slate-200/70 bg-white/80 backdrop-blur dark:border-white/10 dark:bg-slate-900/80">
+    <header class="sticky top-0 z-30 border-b border-slate-200/70 bg-white dark:border-white/10 dark:bg-slate-900">
         @if(\App\Http\Controllers\DevController::impersonating())
             <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-fuchsia-800 px-4 py-2 text-sm font-medium text-white" role="status">
                 <x-icon name="key" class="h-4 w-4" /> <span>Viewing as <b>{{ $u->roleLabel() }}</b> – {{ $u->name }}</span>
@@ -81,12 +81,12 @@
         @endif
         <div class="mx-auto flex h-16 max-w-7xl items-center gap-3 px-4 sm:px-6">
             <button class="rounded-xl p-2 text-slate-600 hover:bg-slate-100 lg:hidden" @click="menu=true" aria-label="Open menu"><x-icon name="menu" /></button>
-            <button @click="$dispatch('palette')" class="flex max-w-md flex-1 items-center gap-3 rounded-xl bg-slate-100 px-3.5 py-2.5 text-left text-sm text-slate-400 hover:bg-slate-200/70 dark:bg-white/5 dark:hover:bg-white/10">
+            <button @click="$dispatch('palette')" class="flex min-w-0 max-w-md flex-1 items-center gap-3 rounded-md bg-slate-100 px-3.5 py-2.5 text-left text-sm text-slate-400 hover:bg-slate-200/70 dark:bg-white/5 dark:hover:bg-white/10">
                 <x-icon name="search" class="h-4 w-4" /><span class="flex-1 truncate">{{ $canSearch ? 'Search students or jump to a page…' : 'Search…' }}</span>
                 <kbd class="hidden rounded-md bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-500 shadow-sm sm:inline dark:bg-white/10">Ctrl K</kbd>
             </button>
             <div class="ml-auto flex items-center gap-1">
-                <a href="{{ route('guide') }}" class="hidden items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 sm:flex dark:text-slate-300 dark:hover:bg-white/10"><x-icon name="sparkles" class="h-4 w-4 text-violet-500" /> How it works</a>
+                <a href="{{ route('guide') }}" class="hidden items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 sm:flex dark:text-slate-300 dark:hover:bg-white/10"><x-icon name="sparkles" class="h-4 w-4 text-slate-400" /> How it works</a>
                 <a href="{{ route('notifications') }}" class="relative flex h-11 w-11 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-700" title="Notifications"
                    x-data x-init="$store.bell.count = {{ $unread }}" :aria-label="'Notifications' + ($store.bell.count ? ', ' + $store.bell.count + ' unread' : '')">
                     <x-icon name="bell" />
@@ -117,7 +117,7 @@
                                 <div x-show="dev" x-cloak>
                                     @if(session('dev_unlocked'))
 <div class="border-b border-slate-100 px-4 py-3 dark:border-white/10">
-                                <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Mode</p>
+                                <p class="text-xs font-semibold text-slate-400">Mode</p>
                                 <form method="post" action="{{ route('dev.mode') }}" class="mt-2 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-white/5">@csrf
                                     <button name="mode" value="lan" class="rounded-lg px-2 py-1.5 text-sm font-semibold {{ $devLan ? 'bg-white shadow text-slate-900 dark:bg-slate-700 dark:text-white' : 'text-slate-500' }}">Offline (LAN)</button>
                                     <button name="mode" value="hosted" class="rounded-lg px-2 py-1.5 text-sm font-semibold {{ ! $devLan ? 'bg-white shadow text-slate-900 dark:bg-slate-700 dark:text-white' : 'text-slate-500' }}">Online</button>
@@ -128,7 +128,7 @@
                                 <p class="mt-1 text-center text-[11px] text-slate-500">Switches you to the Superadmin account</p>
                             </form>
                             <div class="px-2 py-2" x-data="{ f: '' }">
-                                <p class="px-2 pb-1 text-xs font-semibold uppercase tracking-wider text-slate-400">Sign in as</p>
+                                <p class="px-2 pb-1 text-xs font-semibold text-slate-400">Sign in as</p>
                                 <input x-model="f" class="input mb-1 h-9 text-sm" placeholder="Filter: student, teacher, a name…">
                                 <div class="max-h-72 overflow-y-auto">
                                 @foreach(\App\Http\Controllers\DevController::accounts() as $acc)
@@ -205,7 +205,7 @@
         <ul class="max-h-[55vh] overflow-y-auto p-2" role="listbox">
             <template x-for="(r, i) in results" :key="r.url + i">
                 <li>
-                    <template x-if="i === 0 || results[i-1].group !== r.group"><div class="px-3 pt-3 pb-1 text-[11px] font-semibold uppercase tracking-wider text-slate-400" x-text="r.group"></div></template>
+                    <template x-if="i === 0 || results[i-1].group !== r.group"><div class="px-3 pt-3 pb-1 text-[11px] font-semibold text-slate-400" x-text="r.group"></div></template>
                     <a :href="r.url" @mouseenter="sel=i" :class="sel===i ? 'bg-brand-50 text-brand-700 dark:bg-brand-500/15 dark:text-brand-200' : ''" class="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm" role="option" :aria-selected="sel===i">
                         <span class="font-medium" x-text="r.label"></span><span class="truncate text-slate-400" x-text="r.hint"></span>
                     </a>

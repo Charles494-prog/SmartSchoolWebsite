@@ -52,19 +52,18 @@
         @endif
     </div>
     <div class="mb-4 flex flex-wrap gap-4 text-xs text-slate-500">
-        @foreach([['Not started', 'bg-slate-300'], ['In progress', 'bg-amber-400'], ['Submitted', 'bg-sky-500'], ['Approved', 'bg-emerald-500'], ['Returned', 'bg-rose-500']] as [$l, $c])<span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full {{ $c }}"></span>{{ $l }}</span>@endforeach
+        @foreach([['Not started', 'bg-slate-300'], ['In progress', 'bg-amber-400'], ['Submitted', 'bg-brand-500'], ['Approved', 'bg-emerald-500'], ['Returned', 'bg-rose-500']] as [$l, $c])<span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full {{ $c }}"></span>{{ $l }}</span>@endforeach
     </div>
 
     @if(auth()->user()->role === 'teacher')
         {{-- Teacher: one card per class --}}
-        @php $tone = ['bg-indigo-700', 'bg-emerald-700', 'bg-sky-700', 'bg-amber-600', 'bg-rose-700', 'bg-fuchsia-700', 'bg-teal-700', 'bg-slate-800']; @endphp
         <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             @forelse($classes as $c)
                 @php $terms = $c->section->gradeLevel->terms ?: 4; $now = collect(range(1, $terms))->first(fn ($t) => $state($c, $t)[0] !== 'Approved') ?? $terms; @endphp
-                <a href="{{ route('gradebook.show', [$c, 'term' => $now]) }}" class="group flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:-translate-y-0.5 hover:shadow-md dark:border-slate-800 dark:bg-slate-900">
-                    <div class="px-5 py-4 text-white {{ $tone[crc32($c->subject->name) % count($tone)] }}">
-                        <p class="text-lg font-bold group-hover:underline">{{ $c->subject->name }}</p>
-                        <p class="text-sm text-white/85">{{ $c->section->label() }}</p>
+                <a href="{{ route('gradebook.show', [$c, 'term' => $now]) }}" class="group flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-white transition-colors hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900">
+                    <div class="border-b border-slate-100 px-5 py-4 dark:border-slate-800">
+                        <p class="text-lg font-bold text-slate-900 group-hover:underline">{{ $c->subject->name }}</p>
+                        <p class="text-sm text-slate-500">{{ $c->section->label() }}</p>
                     </div>
                     <div class="flex flex-1 flex-col gap-3 p-5">
                         <div class="grid gap-1.5" style="grid-template-columns: repeat({{ $terms }}, minmax(0, 1fr))">

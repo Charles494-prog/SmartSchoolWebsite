@@ -23,7 +23,7 @@
             <div class="text-right">
                 <div class="text-4xl font-bold tabular-nums text-slate-900 dark:text-white">{{ $avg ?? '—' }}</div>
                 <div class="text-sm text-slate-500">{{ $term ? $period.' average' : ($done < $terms ? 'Year so far · '.$done.' of '.$terms.' periods' : 'Year average') }}</div>
-                @if($honor)<div class="mt-1 text-sm font-semibold text-amber-700">🏅 {{ $honor }}</div>@endif
+                @if($honor)<div class="mt-1 text-sm font-semibold text-amber-700">{{ $honor }}</div>@endif
             </div>
         </div>
         <div class="mt-5 inline-flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800">

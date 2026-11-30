@@ -51,7 +51,7 @@
                         <h2 class="border-b border-slate-100 px-5 py-3 font-semibold dark:border-slate-800">{{ $level }} <span class="text-sm font-normal text-slate-500">· {{ $rows->count() }} {{ str('class')->plural($rows->count()) }}</span></h2>
                         <div class="overflow-x-auto">
                             <table class="w-full text-sm">
-                                <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500 dark:bg-white/5"><tr><th class="px-5 py-2.5">Section</th><th class="px-3 py-2.5">Time</th><th class="px-3 py-2.5">Days</th><th class="px-3 py-2.5">Teacher</th><th class="px-3 py-2.5">Room</th></tr></thead>
+                                <thead class="bg-slate-50 text-left text-xs text-slate-500 dark:bg-white/5"><tr><th class="px-5 py-2.5">Section</th><th class="px-3 py-2.5">Time</th><th class="px-3 py-2.5">Days</th><th class="px-3 py-2.5">Teacher</th><th class="px-3 py-2.5">Room</th></tr></thead>
                                 <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                                     @foreach($rows as $r)
                                         @php $s = $r['slot']; @endphp

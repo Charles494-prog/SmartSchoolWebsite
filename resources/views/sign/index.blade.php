@@ -13,21 +13,21 @@
     <header class="flex items-center gap-4">
         <a href="{{ route('dashboard') }}" class="btn min-h-11">Exit</a>
         <div class="min-w-0 flex-1">
-            <h1 class="font-display text-2xl font-bold text-slate-900">Sign Mode</h1>
+            <h1 class="text-2xl font-bold text-slate-900">Sign Mode</h1>
             <p class="text-sm text-slate-600"><span x-text="done"></span> of <span x-text="total"></span> done</p>
         </div>
         <button type="button" class="btn min-h-11" x-show="left.length > 1" x-on:click="approveAll()" :disabled="busy">Approve all <span x-text="left.length"></span></button>
     </header>
-    <div class="mt-4 h-1.5 overflow-hidden rounded-sm bg-slate-200"><div class="h-full bg-board transition-[width]" :style="`width: ${total ? done / total * 100 : 0}%`"></div></div>
+    <div class="mt-4 h-1.5 overflow-hidden rounded-sm bg-slate-200"><div class="h-full bg-brand-600 transition-[width]" :style="`width: ${total ? done / total * 100 : 0}%`"></div></div>
 
     <template x-if="current">
         <section class="mt-8 flex-1" aria-live="polite">
-            <p class="text-sm font-semibold text-redpen" x-text="current.kind"></p>
-            <h2 class="mt-1 font-display text-3xl font-bold text-slate-900" x-text="current.title"></h2>
+            <p class="text-sm font-semibold text-slate-500" x-text="current.kind"></p>
+            <h2 class="mt-1 text-3xl font-bold text-slate-900" x-text="current.title"></h2>
             <p class="mt-2 text-slate-600" x-text="current.meta"></p>
             <dl class="mt-6 grid grid-cols-3 overflow-hidden rounded-lg border border-slate-200 bg-white">
                 <template x-for="(f, i) in current.facts" :key="i">
-                    <div class="px-4 py-3" :class="i && 'border-l border-slate-200'"><dt class="text-xs text-slate-500" x-text="f[0]"></dt><dd class="font-display text-2xl font-bold tabular-nums" x-text="f[1]"></dd></div>
+                    <div class="px-4 py-3" :class="i && 'border-l border-slate-200'"><dt class="text-xs text-slate-500" x-text="f[0]"></dt><dd class="text-2xl font-bold tabular-nums" x-text="f[1]"></dd></div>
                 </template>
             </dl>
             <a :href="current.url" class="mt-3 inline-block text-sm link">Open the full details</a>
@@ -46,7 +46,7 @@
         </section>
     </template>
     <section x-show="!current" x-cloak class="mt-16 text-center">
-        <h2 class="font-display text-2xl font-bold">Nothing waiting for you</h2>
+        <h2 class="text-2xl font-bold">Nothing waiting for you</h2>
         <p class="mt-2 text-slate-600">New items appear here when teachers submit grades.</p>
         <a href="{{ route('dashboard') }}" class="btn btn-primary mt-6 min-h-11">Back to home</a>
     </section>

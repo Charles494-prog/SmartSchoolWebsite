@@ -26,7 +26,7 @@
             {{-- Right now --}}
             <div class="mb-6 grid gap-3 sm:grid-cols-2 print:hidden">
                 <div class="rounded-2xl bg-slate-900 p-5 text-white dark:bg-slate-800">
-                    <p class="text-xs font-semibold uppercase tracking-wider text-white/70">Now</p>
+                    <p class="text-xs font-semibold text-white/70">Now</p>
                     @if($current)
                         <p class="mt-1 text-2xl font-bold">{{ $current->classSubject->subject->name }}</p>
                         <p class="text-white/85">until {{ ampm(substr($current->ends_at, 0, 5)) }} · {{ $current->classSubject->teacher?->name }} · {{ $current->room }}</p>
@@ -35,7 +35,7 @@
                     @endif
                 </div>
                 <div class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Next today</p>
+                    <p class="text-xs font-semibold text-slate-400">Next today</p>
                     @if($next)
                         <p class="mt-1 text-2xl font-bold">{{ $next->classSubject->subject->name }}</p>
                         <p class="text-slate-500">{{ ampm(substr($next->starts_at, 0, 5)) }} · {{ $next->classSubject->teacher?->name }} · {{ $next->room }}</p>

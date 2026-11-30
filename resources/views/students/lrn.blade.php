@@ -30,7 +30,7 @@
                     </form>
                 </li>
             @empty
-                <li class="px-5 py-10 text-center text-slate-500">{{ $missing ? 'Every student has an LRN. 🎉' : 'No students found.' }}</li>
+                <li class="px-5 py-10 text-center text-slate-500">{{ $missing ? 'Every student has an LRN.' : 'No students found.' }}</li>
             @endforelse
         </ul>
     </div>

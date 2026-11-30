@@ -11,7 +11,7 @@
             <div class="h-1.5 bg-brand-600"></div>
             <div class="flex flex-wrap items-end gap-4 p-6">
                 <div class="mr-auto">
-                    <p class="text-xs font-semibold uppercase tracking-wider text-brand-600">Quiz builder</p>
+                    <p class="text-xs font-semibold text-brand-600">Quiz builder</p>
                     <h1 class="text-2xl font-bold">{{ $a->title }}</h1>
                     <p class="text-sm text-slate-500"><span x-text="questions.length"></span> questions · <span x-text="total()"></span> quiz points → scaled to {{ rtrim(rtrim(number_format((float) $a->max_score, 2), '0'), '.') }} pts @if($a->due_at)· due {{ $a->due_at->format('M d, g:i A') }}@endif</p>
                 </div>

@@ -12,7 +12,7 @@
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
             <div class="overflow-x-auto">
                 <table class="w-full text-sm">
-                    <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500 dark:bg-white/5"><tr><th class="px-4 py-2.5">Student</th><th class="px-3 py-2.5 text-right">Initial</th><th class="px-3 py-2.5 text-right">Grade</th><th class="px-3 py-2.5 text-right">Missing</th></tr></thead>
+                    <thead class="bg-slate-50 text-left text-xs text-slate-500 dark:bg-white/5"><tr><th class="px-4 py-2.5">Student</th><th class="px-3 py-2.5 text-right">Initial</th><th class="px-3 py-2.5 text-right">Grade</th><th class="px-3 py-2.5 text-right">Missing</th></tr></thead>
                     <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                         @forelse($sheet as $id => $r)
                             <tr><td class="px-4 py-2 break-words">{{ $r['student']->full_name }}</td><td class="px-3 py-2 text-right tabular-nums">{{ $fmt($r['initial']) }}</td>

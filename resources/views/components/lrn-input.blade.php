@@ -16,7 +16,7 @@
     <p class="mt-1 text-xs" :class="taken ? 'font-semibold text-rose-600' : 'text-slate-500'">
         <span x-show="taken" x-text="'Already used by ' + taken + ' – every LRN must be unique.'"></span>
         <span x-show="!taken && value.length > 0 && value.length < 12" x-text="(12 - value.length) + ' more digit(s)'"></span>
-        <span x-show="!taken && value.length === 12 && checked" class="text-emerald-600">✓ Available</span>
+        <span x-show="!taken && value.length === 12 && checked" class="text-emerald-600">Available</span>
         <span x-show="!value">12 digits from DepEd. Paste it into any box. Leave empty if the student has none yet.</span>
     </p>
     @error($name)<p class="field-error">{{ $message }}</p>@enderror

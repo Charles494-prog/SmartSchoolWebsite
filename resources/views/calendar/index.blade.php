@@ -28,7 +28,7 @@
         <div class="hidden overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm md:block dark:border-slate-800 dark:bg-slate-900">
             <div class="grid grid-cols-7 border-b border-slate-200 dark:border-slate-800">
                 @foreach(['Sun','Mon','Tue','Wed','Thu','Fri','Sat'] as $i => $d)
-                    <div class="px-3 py-2.5 text-xs font-semibold uppercase tracking-wider {{ in_array($i, [0, 6]) ? 'text-slate-400' : 'text-slate-500' }}">{{ $d }}</div>
+                    <div class="px-3 py-2.5 text-xs font-semibold {{ in_array($i, [0, 6]) ? 'text-slate-400' : 'text-slate-500' }}">{{ $d }}</div>
                 @endforeach
             </div>
             <div class="grid grid-cols-7">
