@@ -17,12 +17,12 @@ Updated after each phase. Percentages are rough effort estimates.
 | 8 | Class cards overhaul | Done (sections + drag-drop, prerequisites, open/close windows, access codes, attempt rules, certificates, export/import with approval) | 100% |
 | 9 | Dashboards, student home, announcements | Done (role dashboards with SVG charts, student/parent home, announcement expiry + scheduling + notify-on-publish, lightbox) | 100% |
 | 10 | Backups, reliability, mobile API + Expo app | Done (encrypted backups + retention, health heartbeats, /api/v1 Sanctum, Expo skeleton not yet run) | 90% |
-| 11 | Official forms (DepEd SF, CHED), custom templates | Waiting for templates in `docs/reference-forms/` | 0% |
-| 12 | Optional modules | School property, Alumni, teacher substitution, parent-teacher conferences, discipline records built | 60% |
+| 11 | Official forms (DepEd SF, CHED), custom templates | Forms engine, SF templates, source data + review flow built; more forms to map | 50% |
+| 12 | Optional modules | Property, Alumni, bulk import, academic calendar, substitution, conferences, discipline, early warning, trash + undo, system health, EN/FIL, onboarding, sandbox done; remaining: clinic/library/bookstore/HR extensions, online payments 13.1/13.2, offline sync | 75% |
 | 13 | Smart indexing, size tiers | Done (db_health snapshots, tiers, reversible archiving) | 100% |
 | 14 | Final security hardening | | 0% |
 
-**Overall: about 70%.**
+**Overall: about 85%.** (Dec 1, 2026: 371/371 tests green; wizard has 20 parts in 5 chapters with preset file export/import.)
 
 ## Phase 1 checklist
 - [x] Rename to E-School (one config file)
