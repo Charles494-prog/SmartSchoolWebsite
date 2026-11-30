@@ -229,6 +229,7 @@ class Nav
                 $item('Modules', 'modules.edit', 'layers', 'Turn optional parts of E-Skwela on or off'),
                 $crud('School years', 'school-years', 'calendar', 'Start a new school year'),
                 $crud('Grade levels', 'grade-levels', 'cap', 'Kinder to Grade 12'),
+                $crud('Class schedules', 'session-templates', 'clock', 'School day, periods and breaks per grade'),
                 $crud('Learner & staff IDs', 'identifier-types', 'key', 'LRN and other ID numbers, and their rules'),
                 $crud('Rooms', 'rooms', 'home', 'Classrooms and how many seats each has'),
                 $crud('User accounts', 'users', 'shield', 'Staff logins and roles'),

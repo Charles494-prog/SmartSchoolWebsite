@@ -2,7 +2,7 @@
 @php
     $days = [1 => 'Monday', 2 => 'Tuesday', 3 => 'Wednesday', 4 => 'Thursday', 5 => 'Friday'];
     $rowsFor = function ($slots) {
-        $t = collect(\App\Services\Timetable::PERIODS)->map(fn ($p) => $p[0].'|'.$p[1])
+        $t = collect(\App\Services\SchoolDay::periods())->map(fn ($p) => $p[0].'|'.$p[1])
             ->merge($slots->map(fn ($s) => substr($s->starts_at, 0, 5).'|'.substr($s->ends_at, 0, 5)))->unique()->sort()->values();
         return $t;
     };
@@ -19,9 +19,11 @@
             <tbody>
                 @foreach($rowsFor($slots) as $i => $t)
                     @php [$st, $en] = explode('|', $t); @endphp
-                    @if($st === \App\Services\Timetable::LUNCH[1] && $i > 0)
-                        <tr><td><b>{{ ampm(\App\Services\Timetable::LUNCH[0]) }} – {{ ampm(\App\Services\Timetable::LUNCH[1]) }}</b></td><td colspan="{{ count($cols) }}" style="text-align:center;background:#f3f3f3">LUNCH BREAK</td></tr>
-                    @endif
+                    @foreach(\App\Services\SchoolDay::breaks() as $b)
+                        @if($st === $b['end'] && $i > 0)
+                            <tr><td><b>{{ ampm($b['start']) }} – {{ ampm($b['end']) }}</b></td><td colspan="{{ count($cols) }}" style="text-align:center;background:#f3f3f3">{{ mb_strtoupper($b['name']) }}</td></tr>
+                        @endif
+                    @endforeach
                     <tr>
                         <td><b>{{ ampm($st) }}</b><br>{{ ampm($en) }}</td>
                         @foreach($cols as $dn => $d)

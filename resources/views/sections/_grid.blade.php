@@ -9,7 +9,7 @@
     $startMin = min(7 * 60, $all->isEmpty() ? 7 * 60 : (int) floor($all->min(fn ($s) => $toMin($s->starts_at)) / 30) * 30);
     $endMin = max(17 * 60 + 30, $all->isEmpty() ? 0 : (int) ceil($all->max(fn ($s) => $toMin($s->ends_at)) / 30) * 30);
     $px = 1.4; // pixels per minute → 84px per hour
-    $lunch = array_map($toMin, \App\Services\Timetable::LUNCH);
+    $breaks = $breaks ?? \App\Services\SchoolDay::breaks();
     $nowMin = now()->hour * 60 + now()->minute;
     $colW = $colW ?? '11rem';
 @endphp
@@ -38,7 +38,10 @@
                 @for($m = $startMin; $m < $endMin; $m += 30)
                     <div class="absolute inset-x-0 border-t {{ $m % 60 === 0 ? 'border-slate-200 dark:border-white/10' : 'border-dashed border-slate-100 dark:border-white/5' }}" style="top: {{ ($m - $startMin) * $px }}px"></div>
                 @endfor
-                <div class="tt-lunch absolute inset-x-0 flex items-center justify-center text-[11px] font-medium uppercase tracking-wider text-slate-500" style="top: {{ ($lunch[0] - $startMin) * $px }}px; height: {{ ($lunch[1] - $lunch[0]) * $px }}px">Lunch break</div>
+                @foreach($breaks as $b)
+                    @php [$bs, $be] = [$toMin($b['start']), $toMin($b['end'])]; @endphp
+                    <div class="tt-lunch absolute inset-x-0 flex items-center justify-center text-[11px] font-medium text-slate-500" style="top: {{ ($bs - $startMin) * $px }}px; height: {{ ($be - $bs) * $px }}px">{{ $b['name'] }}</div>
+                @endforeach
                 @if(in_array($key, $nowCols ?? [], true) && $nowMin >= $startMin && $nowMin <= $endMin)
                     <div class="pointer-events-none absolute inset-x-0 z-[5] border-t-2 border-rose-600" style="top: {{ ($nowMin - $startMin) * $px }}px" aria-label="Now"><span class="absolute -left-1 -top-[5px] h-2 w-2 rounded-full bg-rose-600"></span></div>
                 @endif

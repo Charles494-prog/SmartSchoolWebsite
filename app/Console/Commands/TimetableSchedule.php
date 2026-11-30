@@ -7,6 +7,7 @@ use App\Models\ClassSubject;
 use App\Models\SchoolYear;
 use App\Models\Student;
 use App\Models\User;
+use App\Services\SchoolDay;
 use App\Services\Timetable;
 use App\Support\DemoNames;
 use App\Support\Role;
@@ -59,7 +60,7 @@ class TimetableSchedule extends Command
     {
         $classes = ClassSubject::whereHas('section', fn ($q) => $q->where('school_year_id', $sy->id))->count();
         $have = User::where('role', Role::TEACHER)->where('is_active', true)->count();
-        $need = (int) ceil($classes / (count(Timetable::PERIODS) - 1));
+        $need = (int) ceil($classes / (count(SchoolDay::periods()) - 1));
         $added = 0;
         for ($k = 0; $have + $added < $need; $k++) {
             $email = 'teacher'.(100 + $k).'@school.test';

@@ -295,8 +295,8 @@ class SchoolTest extends TestCase
         $free = ClassSubject::create(['section_id' => $sec->id, 'subject_id' => $level->subjects()->skip(1)->first()->id]);
         $this->postJson("/classes/{$free->id}/place", ['day' => 1, 'start' => '07:30', 'minutes' => 60, 'room' => 'Room 101'])->assertStatus(422);
         // A free time works, then moving it onto the busy time is refused
-        $slot = $this->postJson("/classes/{$cs->id}/place", ['day' => 6, 'start' => '09:00', 'minutes' => 60])->assertOk()->json();
-        $this->assertSame('10:00', $slot['end']);
+        $slot = $this->postJson("/classes/{$cs->id}/place", ['day' => 6, 'start' => '13:00', 'minutes' => 60])->assertOk()->json();
+        $this->assertSame('14:00', $slot['end']);
         $this->patchJson("/slots/{$slot['id']}", ['day' => 1, 'start' => '07:30'])->assertStatus(422);
         $this->patchJson("/slots/{$slot['id']}", ['day' => 6, 'start' => '10:00', 'minutes' => 90])->assertOk()->assertJsonPath('end', '11:30');
         // Assigning a teacher who is busy at this subject's time is refused

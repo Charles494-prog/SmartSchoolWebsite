@@ -21,10 +21,7 @@ use Illuminate\Validation\ValidationException;
  */
 class Timetable
 {
-    /** School day: 8 one-hour periods with a morning break and a lunch break (11:45 – 1:00). */
-    public const PERIODS = [['07:30', '08:30'], ['08:30', '09:30'], ['09:45', '10:45'], ['10:45', '11:45'], ['13:00', '14:00'], ['14:00', '15:00'], ['15:00', '16:00'], ['16:00', '17:00']];
-
-    public const LUNCH = ['11:45', '13:00'];
+    // Periods and breaks come from the grade's session template (App\Services\SchoolDay), never from constants.
 
     public const MAX_ROOMS_PER_GRADE = 10;
 
@@ -149,9 +146,25 @@ class Timetable
     /** Throws when the slot would double-book a room, teacher or section. */
     public static function guard(ScheduleSlot $slot): void
     {
+        $grade = $slot->classSubject()->with('section.gradeLevel')->first()?->section?->gradeLevel;
+        if ($b = SchoolDay::breakAt($grade, (string) $slot->starts_at, (string) $slot->ends_at)) {
+            throw ValidationException::withMessages(['schedule' => 'Not saved – that time is during '.$b['name'].' ('.ampm($b['start']).'–'.ampm($b['end']).').']);
+        }
         if ($why = self::clashFor($slot)) {
             throw ValidationException::withMessages(['schedule' => 'Not saved – '.$why]);
         }
+    }
+
+    /** Does [start, end] overlap any of the given time ranges? */
+    private static function overlaps(array $ranges, array $slot): bool
+    {
+        foreach ($ranges as [$s, $e]) {
+            if ($slot[0] < $e && $slot[1] > $s) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     // ------------------------------------------------------------------ scheduler
@@ -193,7 +206,6 @@ class Timetable
      */
     public static function schedule(SchoolYear $sy, bool $reassign = false): array
     {
-        $periods = count(self::PERIODS);
         $days = [1, 2, 3, 4, 5];
         $sections = Section::where('school_year_id', $sy->id)->with('gradeLevel', 'classSubjects.subject')->get()
             ->sortBy(fn ($s) => [$s->gradeLevel->sort_order, $s->name])->values();
@@ -203,19 +215,26 @@ class Timetable
         $failed = [];
         $teachers = User::where('role', Role::TEACHER)->where('is_active', true)->orderBy('id')->pluck('id')->all();
 
-        DB::transaction(function () use ($sections, $periods, $days, &$busy, &$load, &$placed, &$failed, $teachers, $reassign) {
+        DB::transaction(function () use ($sections, $days, &$busy, &$load, &$placed, &$failed, $teachers, $reassign) {
             ScheduleSlot::whereIn('class_subject_id', ClassSubject::whereIn('section_id', $sections->pluck('id'))->pluck('id'))->delete();
             foreach ($sections as $si => $section) {
                 $used = [];   // "d-p" => true for this section
+                $grid = SchoolDay::periods($section->gradeLevel);
+                $periods = count($grid);
+                if ($periods === 0) {
+                    $failed[] = $section->label().' – no class periods (check its class schedule in Settings)';
+
+                    continue;
+                }
                 $classes = $section->classSubjects->each(fn ($c) => $c->setRelation('section', $section))
                     ->sortByDesc(fn ($c) => self::hoursFor($c))->values();
                 foreach ($classes as $i => $cs) {
                     $need = self::hoursFor($cs);
-                    $pick = function (?int $t) use ($need, $i, $si, $periods, $days, &$used, &$busy) {
+                    $pick = function (?int $t) use ($need, $i, $si, $periods, $grid, $days, &$used, &$busy) {
                         // Same period on $need different days first; then any free slots on different days.
                         foreach (range(0, $periods - 1) as $k) {
                             $p = ($i + $si + $k) % $periods;
-                            $free = array_values(array_filter($days, fn ($d) => empty($used["$d-$p"]) && (! $t || empty($busy[$t]["$d-$p"]))));
+                            $free = array_values(array_filter($days, fn ($d) => empty($used["$d-$p"]) && (! $t || ! self::overlaps($busy[$t][$d] ?? [], $grid[$p]))));
                             if (count($free) >= $need) {
                                 $start = ($si + $i) % count($free);
                                 $free = array_merge(array_slice($free, $start), array_slice($free, 0, $start));
@@ -227,7 +246,7 @@ class Timetable
                         foreach ($days as $d) {
                             foreach (range(0, $periods - 1) as $k) {
                                 $p = ($i + $si + $k) % $periods;
-                                if (empty($used["$d-$p"]) && (! $t || empty($busy[$t]["$d-$p"]))) {
+                                if (empty($used["$d-$p"]) && (! $t || ! self::overlaps($busy[$t][$d] ?? [], $grid[$p]))) {
                                     $out[] = [$d, $p];
                                     break;
                                 }
@@ -256,9 +275,9 @@ class Timetable
                     foreach ($slots as [$d, $p]) {
                         $used["$d-$p"] = true;
                         if ($cs->teacher_id) {
-                            $busy[$cs->teacher_id]["$d-$p"] = true;
+                            $busy[$cs->teacher_id][$d][] = $grid[$p];
                         }
-                        ScheduleSlot::withoutEvents(fn () => $cs->slots()->create(['day_of_week' => $d, 'starts_at' => self::PERIODS[$p][0], 'ends_at' => self::PERIODS[$p][1], 'room' => $section->room]));
+                        ScheduleSlot::withoutEvents(fn () => $cs->slots()->create(['day_of_week' => $d, 'starts_at' => $grid[$p][0], 'ends_at' => $grid[$p][1], 'room' => $section->room]));
                     }
                     $load[$cs->teacher_id] = ($load[$cs->teacher_id] ?? 0) + $need;
                     $placed++;
