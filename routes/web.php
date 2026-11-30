@@ -14,6 +14,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DataSettingsController;
 use App\Http\Controllers\DevController;
 use App\Http\Controllers\FinanceController;
+use App\Http\Controllers\FinanceSettingsController;
 use App\Http\Controllers\FirstRunController;
 use App\Http\Controllers\GateController;
 use App\Http\Controllers\GradeApprovalController;
@@ -111,6 +112,8 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::get('/section-choice', [AllocationController::class, 'choice'])->middleware('role:student')->name('portal.section-choice');
         Route::post('/section-choice', [AllocationController::class, 'choose'])->middleware(['role:student', 'throttle:20,1'])->name('portal.section-choose');
         Route::get('/account', [PortalController::class, 'account'])->middleware('module:finance')->name('portal.account');
+        Route::get('/plan', [PortalController::class, 'plan'])->middleware('module:finance')->name('portal.plan');
+        Route::post('/plan', [PortalController::class, 'choosePlan'])->middleware(['module:finance', 'throttle:10,1'])->name('portal.plan.choose');
         Route::get('/assignments', [PortalController::class, 'assignments'])->name('portal.assignments');
         Route::post('/assignments/{assignment}', [PortalController::class, 'submit'])->name('portal.submit');
         Route::get('/classes', [PortalController::class, 'classes'])->name('portal.classes');
@@ -307,7 +310,10 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::post('/accounts/{enrollment}/assess', [FinanceController::class, 'assess'])->name('finance.assess');
         Route::post('/accounts/{enrollment}/schedule', [FinanceController::class, 'schedule'])->name('finance.schedule');
         Route::post('/accounts/{enrollment}/pay', [FinanceController::class, 'pay'])->name('finance.pay');
-        Route::post('/payments/{payment}/void', [FinanceController::class, 'void'])->name('finance.void');
+        Route::post('/payments/{payment}/void', [FinanceController::class, 'void'])->middleware('throttle:30,1')->name('finance.void');
+        Route::get('/accounts/{enrollment}/ledger', [FinanceController::class, 'ledger'])->name('finance.ledger');
+        Route::post('/accounts/{enrollment}/adjust', [FinanceController::class, 'adjust'])->middleware('throttle:30,1')->name('finance.adjust');
+        Route::post('/ledger/{entry}/reverse', [FinanceController::class, 'reverse'])->middleware('throttle:30,1')->name('finance.reverse');
         Route::get('/online', [OnlinePaymentController::class, 'proofs'])->name('finance.proofs');
         Route::post('/online/{proof}', [OnlinePaymentController::class, 'review'])->name('finance.proofs.review');
     });
@@ -366,6 +372,8 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
             return redirect()->route('crud.index', 'identifier-types')->with('ok', 'Country preset switched. Review the IDs below.');
         })->name('country-pack.apply');
         Route::get('/settings/data', [DataSettingsController::class, 'edit'])->name('data-settings.edit');
+        Route::get('/settings/finance', [FinanceSettingsController::class, 'edit'])->name('finance-settings.edit');
+        Route::post('/settings/finance', [FinanceSettingsController::class, 'update'])->middleware('throttle:30,1')->name('finance-settings.update');
         Route::post('/settings/data', [DataSettingsController::class, 'update'])->name('data-settings.update');
         Route::get('/settings/modules', [ModuleController::class, 'edit'])->name('modules.edit');
         Route::post('/settings/modules', [ModuleController::class, 'update'])->name('modules.update');

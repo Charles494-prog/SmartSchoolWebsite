@@ -102,7 +102,7 @@
 
                 {{-- Payments --}}
                 <div class="card p-0">
-                    <h2 class="h2 px-6 pt-5 pb-3">Payments received</h2>
+                    <div class="flex flex-wrap items-center gap-2 px-6 pt-5 pb-3"><h2 class="h2 mr-auto">Payments received</h2><a class="btn btn-sm min-h-11" href="{{ route('finance.ledger', $e) }}"><x-icon name="history" class="h-4 w-4" /> Full history</a></div>
                     <table class="table">
                         <thead><tr><th>Date</th><th>Receipt</th><th>Method</th><th class="text-right">Amount</th><th></th></tr></thead>
                         <tbody>
@@ -113,7 +113,7 @@
                                 <td>{{ \App\Models\Payment::METHODS[$p->method] }} <span class="text-slate-400">{{ $p->reference }}</span></td>
                                 <td class="text-right font-semibold {{ $p->is_void ? 'line-through' : '' }}">{{ $peso($p->amount) }}</td>
                                 <td class="text-right">@if(! $p->is_void && $isAdmin)
-                                    <form x-data method="post" action="{{ route('finance.void', $p) }}" x-on:submit="const r=prompt('Why is OR {{ $p->or_number }} being voided?'); if(!r){ $event.preventDefault(); return } $el.void_reason.value=r;">@csrf<input type="hidden" name="void_reason"><button class="text-xs text-slate-400 hover:text-rose-600">Void</button></form>@endif</td>
+                                    <form x-data method="post" action="{{ route('finance.void', $p) }}" x-on:submit="const r=prompt('Void OR {{ $p->or_number }}? The receipt stays on record and a reversal is added to the history. This cannot be undone. Why is it being voided?'); if(!r){ $event.preventDefault(); return } $el.void_reason.value=r;">@csrf<input type="hidden" name="void_reason"><button class="min-h-11 px-2 text-xs text-slate-500 hover:text-rose-700">Void</button></form>@endif</td>
                             </tr>
                         @empty
                             <tr><td colspan="5" class="py-8 text-center text-slate-500">No payments yet.</td></tr>

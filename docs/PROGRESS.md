@@ -13,7 +13,7 @@ Updated after each phase. Percentages are rough effort estimates.
 | 4 | Timetable on schedule templates, attendance rework | Done (per-subject sessions, QR + grace, advisory monitor, offline queue) | 100% |
 | 5 | Gate visitor passes + logbook | Done (one-time hashed QR passes, scanner, logbook, printable pass) | 100% |
 | 6 | Students hub, promotion, assign sections, ID print fix, scholarships, room reservations | Done | 100% |
-| 7 | Finance ledger, immutable payments, discount policy | | 0% |
+| 7 | Finance ledger, immutable payments, discount policy | Done: append-only ledger (centavos, model guard + DB trigger, back-filled), reversals, admin adjustments, discount policy, family plan choice | 100% |
 | 8 | Class cards overhaul | | 0% |
 | 9 | Dashboards, student home, announcements | | 0% |
 | 10 | Backups, reliability, mobile API + Expo app | | 0% |

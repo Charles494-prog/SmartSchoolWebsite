@@ -168,7 +168,7 @@ class SchoolTest extends TestCase
     {
         $e = Enrollment::first();
         $sib = Discount::where('name', 'Sibling discount')->first();
-        $e->account?->payments()->delete();
+        $e->account?->delete(); // payments are immutable; start from a fresh account
         $acc = Billing::assess($e, 'quarterly', [$sib->id]);
         // 25,000 tuition + 4,500 misc + 350 ID = 29,850; 10% of tuition = 2,500
         $this->assertSame(29850.0, $acc->gross_amount);
@@ -312,7 +312,7 @@ class SchoolTest extends TestCase
         $this->as('admin@school.test');
         $plan = PaymentPlan::create(['name' => '20% down + 4', 'installments' => 5, 'months_between' => 2, 'downpayment_percent' => 20, 'surcharge_percent' => 0]);
         $e = Enrollment::first();
-        $e->account?->payments()->delete();
+        $e->account?->delete(); // payments are immutable; start from a fresh account
         $acc = Billing::assess($e, $plan->id);
         $this->assertCount(5, $acc->installments);
         $this->assertEqualsWithDelta($acc->net_amount * 0.2, $acc->installments->first()->amount, 0.01);

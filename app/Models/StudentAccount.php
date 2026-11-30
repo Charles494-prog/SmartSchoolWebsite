@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use App\Services\Billing;
+use App\Services\Ledger;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,7 +16,27 @@ class StudentAccount extends Model
 
     protected $guarded = ['id'];
 
-    protected $casts = ['gross_amount' => 'float', 'discount_amount' => 'float', 'net_amount' => 'float'];
+    protected $casts = ['gross_amount' => 'float', 'discount_amount' => 'float', 'net_amount' => 'float', 'plan_chosen_at' => 'datetime'];
+
+    /** Every change to the amount due is posted to the ledger as the difference, never by rewriting history. */
+    protected static function booted(): void
+    {
+        static::saved(fn (StudentAccount $a) => $a->wasRecentlyCreated || $a->wasChanged('net_amount') ? Ledger::syncAssessment($a) : null);
+    }
+
+    public function ledger(): HasMany
+    {
+        return $this->hasMany(LedgerEntry::class)->orderBy('id');
+    }
+
+    /** Manual adjustments still in force (reversed ones cancel out). */
+    public function adjustmentsTotal(): float
+    {
+        $adjustments = LedgerEntry::where('student_account_id', $this->id)->where('type', 'adjustment')->get(['id', 'amount_cents']);
+        $reversed = (int) LedgerEntry::whereIn('reverses_id', $adjustments->pluck('id'))->sum('amount_cents');
+
+        return ((int) $adjustments->sum('amount_cents') + $reversed) / 100;
+    }
 
     public function planName(): string
     {
@@ -83,7 +104,7 @@ class StudentAccount extends Model
     /** Everything still owed: tuition plus unpaid orders/charges. */
     public function balance(): float
     {
-        return round($this->net_amount + $this->chargesTotal() - $this->paidAmount(), 2);
+        return Ledger::balance($this);
     }
 
     /** Tuition that should have been paid by today but was not. */
