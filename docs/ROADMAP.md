@@ -56,7 +56,7 @@ Status: **plan only, waiting for approval.** No code changes have been made for 
 | 8 | Class cards: sections/drag-drop, prerequisites, availability, access codes, quiz attempts, certificates, export/import + approvals | `course_sections`, `item_prerequisites`, `certificates`, `card_packages`, `card_imports` |
 | 9 | Dashboards, student home, announcements expiry + lightbox | `DashboardController`, charts (no new heavy lib) |
 | 10 | Backups/retention jobs, reliability audit, `/api/v1` + Sanctum, `docs/MOBILE_API.md`, Expo app skeleton in `mobile/` | scheduler, `backups` table, `routes/api.php` |
-| 11 | Forms engine (SF1, SF2, SF9, SF10 first), CHED/tertiary starters, custom templates (12.1) | `form_definitions`, `form_versions`, `generated_forms`, `data_catalog`, `doc_templates` |
+| 11 | Forms engine in three areas (see `docs/reference-forms/README.md`): **11a teacher clerical automation** (SF1, SF2, SF9, SF5, SF8, SF3, ECR) in the class card; **11b school reports** (SF4, SF6, SF7) in the Forms center; **11c student requests** (SF10, SF9 copy, certificates) through Document requests; then CHED starters and custom templates (12.1) | `form_definitions`, `form_versions`, `generated_forms`, `data_catalog`, `doc_templates` |
 | 12 | Optional modules in the order of Section 20 | per module |
 | 13 | Smart indexing, size tiers, archiving | `db_health`, scheduled jobs |
 | 14 | Final security hardening + `docs/SECURITY.md` | |
