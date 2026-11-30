@@ -7,21 +7,21 @@
     @include('components.layouts._favicon', ['logo' => \App\Models\Setting::logoUrl()])
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-full bg-white font-sans text-slate-800 antialiased">
-    <header class="border-b border-slate-200">
+<body class="min-h-full bg-slate-50 font-sans text-slate-800 antialiased">
+    <header class="border-b-[6px] border-wood bg-board text-chalk">
         <div class="mx-auto flex h-16 max-w-5xl items-center gap-3 px-4 sm:px-6">
             <a href="{{ url('/') }}" class="flex items-center gap-3">
                 @if(\App\Models\Setting::get('logo_path'))
                     <img src="{{ \App\Models\Setting::logoUrl() }}" class="h-9 w-9 rounded-lg object-contain" alt="">
                 @else
-                    <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-slate-900 text-white"><x-icon name="cap" class="h-5 w-5" /></div>
+                    <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-chalk text-board"><x-icon name="cap" class="h-5 w-5" /></div>
                 @endif
-                <span class="text-sm font-semibold text-slate-900">{{ \App\Models\Setting::get('school_name') }}</span>
+                <span class="font-display text-base font-bold text-chalk">{{ \App\Models\Setting::get('school_name') }}</span>
             </a>
             <nav class="ml-auto flex items-center gap-1 text-sm">
-                <a href="{{ route('apply.create') }}" class="rounded-lg px-3 py-2 {{ request()->routeIs('apply.create') ? 'font-semibold text-slate-900' : 'text-slate-500 hover:text-slate-900' }}">Apply</a>
-                <a href="{{ route('apply.status') }}" class="hidden rounded-lg px-3 py-2 sm:block {{ request()->routeIs('apply.status') ? 'font-semibold text-slate-900' : 'text-slate-500 hover:text-slate-900' }}">Check status</a>
-                <a href="{{ route('login') }}" class="ml-2 rounded-lg border border-slate-300 px-3.5 py-1.5 font-medium text-slate-700 hover:bg-slate-50">Log in</a>
+                <a href="{{ route('apply.create') }}" class="rounded-lg px-3 py-2 {{ request()->routeIs('apply.create') ? 'font-semibold text-chalk-yellow' : 'text-chalk/80 hover:text-chalk' }}">Apply</a>
+                <a href="{{ route('apply.status') }}" class="hidden rounded-lg px-3 py-2 sm:block {{ request()->routeIs('apply.status') ? 'font-semibold text-chalk-yellow' : 'text-chalk/80 hover:text-chalk' }}">Check status</a>
+                <a href="{{ route('login') }}" class="ml-2 rounded-lg bg-chalk-yellow px-3.5 py-1.5 font-semibold text-slate-950 hover:bg-[#f7dc7e]">Log in</a>
             </nav>
         </div>
     </header>
@@ -29,7 +29,7 @@
         @if(session('ok'))<div class="mb-6 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm">{{ session('ok') }}</div>@endif
         {{ $slot }}
     </main>
-    <footer class="border-t border-slate-200">
+    <footer class="border-t border-slate-200 bg-slate-100">
         <div class="mx-auto flex max-w-5xl flex-wrap justify-between gap-2 px-4 py-6 text-xs text-slate-500 sm:px-6">
             <span>© {{ date('Y') }} {{ \App\Models\Setting::get('school_name') }} · Powered by E-Skwela</span>
             <a href="{{ route('privacy') }}" class="hover:text-slate-900">Privacy notice</a>

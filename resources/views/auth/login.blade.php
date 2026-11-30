@@ -13,7 +13,7 @@
                 </div>
             </div>
             <label class="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" name="remember" class="rounded border-slate-300"> Keep me logged in</label>
-            <button class="w-full rounded-lg bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white hover:bg-slate-700">Log in</button>
+            <button class="btn btn-primary w-full">Log in</button>
         </form>
         <p class="mt-6 text-center text-sm text-slate-500">Forgot your password? Ask the school office.</p>
         <div class="mt-10 border-t border-slate-200 pt-6 text-center text-sm text-slate-600">New student? <a href="{{ route('apply.create') }}" class="font-medium text-slate-900 underline underline-offset-2">Apply for admission</a></div>
