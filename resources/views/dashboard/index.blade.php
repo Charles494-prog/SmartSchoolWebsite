@@ -4,10 +4,12 @@
     <div class="mb-8 flex flex-wrap items-end justify-between gap-4 border-b border-slate-200 pb-6 dark:border-white/10">
         <div>
             <p class="text-sm text-slate-500">{{ now()->format('l, M j, Y') }} · S.Y. {{ $sy?->name ?? 'not set yet' }}</p>
-            <h1 class="mt-1 font-display text-2xl font-bold text-slate-900 sm:text-3xl">Good {{ now()->hour < 12 ? 'morning' : (now()->hour < 18 ? 'afternoon' : 'evening') }}, {{ explode(' ', $u->name)[0] }}</h1>
-            <p class="mt-1 text-sm text-slate-600">Signed in as {{ $u->roleLabel() }}</p>
+            <h1 class="mt-1 font-display text-2xl font-bold text-slate-900 sm:text-3xl">{{ __('home.greeting_'.(now()->hour < 12 ? 'morning' : (now()->hour < 18 ? 'afternoon' : 'evening')), ['name' => explode(' ', $u->name)[0]]) }}</h1>
+            <p class="mt-1 text-sm text-slate-600">{{ __('home.signed_in_as', ['role' => $u->roleLabel()]) }}</p>
         </div>
     </div>
+
+    @include('partials.onboarding')
 
     {{-- Setup checklist (admins, until done) --}}
     @isset($steps)
@@ -16,10 +18,10 @@
             <div class="card mb-8" x-data="{ open: false }">
                 <div class="flex flex-wrap items-center gap-4">
                                         <div class="flex-1">
-                        <h2 class="h2">Set up your school</h2>
+                        <h2 class="h2">{{ __('home.setup_school') }}</h2>
                         <p class="muted">{{ $done }} of {{ count($steps) }} steps done – follow them in order.</p>
                     </div>
-                    <a href="{{ route('setup.wizard') }}" class="btn btn-primary btn-sm">Continue setup</a>
+                    <a href="{{ route('setup.wizard') }}" class="btn btn-primary btn-sm">{{ __('home.continue_setup') }}</a>
                     <button @click="open=!open" class="btn btn-sm" x-text="open ? 'Hide' : 'Show steps'"></button>
                 </div>
                 <div class="mt-4 h-2 overflow-hidden rounded-full bg-slate-100"><div class="h-2 rounded-full bg-brand-600" style="width: {{ $done / count($steps) * 100 }}%"></div></div>
@@ -64,7 +66,7 @@
     @isset($classes)
         @if($toCheck->isNotEmpty())
             <div class="card mb-4">
-                <h2 class="h2 mb-3">Classwork to check</h2>
+                <h2 class="h2 mb-3">{{ __('home.classwork_check') }}</h2>
                 <ul class="divide-y divide-slate-100 dark:divide-white/5">
                     @foreach($toCheck as $row)
                         <li><a href="{{ route('assignments.class', $row['class']) }}" class="flex min-h-11 items-center justify-between gap-3 py-2 text-sm hover:text-brand-600"><span class="min-w-0 truncate"><b>{{ $row['class']->subject->name }}</b> <span class="text-slate-500">· {{ $row['class']->section->label() }}</span></span><span class="rounded-sm bg-slate-100 px-2 py-0.5 text-xs font-semibold tabular-nums text-slate-700 dark:bg-white/10 dark:text-slate-200">{{ $row['count'] }} to check</span></a></li>
@@ -74,15 +76,15 @@
         @endif
         <div class="mb-8 grid gap-4 lg:grid-cols-3">
             <div class="card">
-                <div class="mb-4"><h2 class="h2">Today's classes</h2></div>
+                <div class="mb-4"><h2 class="h2">{{ __('home.today_classes') }}</h2></div>
                 <div class="space-y-2">
                     @forelse($todaySlots as $s)
                         <div class="flex items-center gap-3 rounded-xl bg-slate-50 p-3"><div class="w-20 shrink-0 text-sm font-semibold text-brand-600 dark:text-brand-200">{{ ampm($s->starts_at) }}</div><div class="min-w-0"><div class="truncate text-sm font-semibold">{{ $s->classSubject->subject->name }}</div><div class="truncate text-xs text-slate-500">{{ $s->classSubject->section->label() }} {{ $s->room ? '· '.$s->room : '' }}</div></div></div>
-                    @empty <p class="muted">No classes today.</p> @endforelse
+                    @empty <p class="muted">{{ __('home.no_classes_today') }}</p> @endforelse
                 </div>
             </div>
             <div class="card">
-                <div class="mb-4"><h2 class="h2">My classes</h2></div>
+                <div class="mb-4"><h2 class="h2">{{ __('home.my_classes') }}</h2></div>
                 <div class="space-y-1">
                     @forelse($classes as $c)
                         <a href="{{ route('gradebook.show', $c) }}" class="flex items-center justify-between rounded-xl p-2.5 text-sm hover:bg-slate-50"><span><b>{{ $c->subject->name }}</b> <span class="text-slate-500">· {{ $c->section->label() }}</span></span><x-icon name="chevron" class="h-4 w-4 text-slate-300" /></a>
@@ -112,7 +114,7 @@
 
     @isset($academic)
         <section class="mb-10" aria-labelledby="academic-h">
-            <h2 id="academic-h" class="mb-4 font-display text-xl font-bold text-slate-900">Academic overview</h2>
+            <h2 id="academic-h" class="mb-4 font-display text-xl font-bold text-slate-900">{{ __('home.academic_overview') }}</h2>
             <div class="mb-4 grid gap-4 sm:grid-cols-3">
                 <a href="{{ route('approvals.index') }}" class="card block hover:bg-slate-50 dark:hover:bg-white/5"><p class="text-sm text-slate-600">Grade sheets to approve</p><p class="mt-1 font-display text-3xl font-bold tabular-nums text-slate-900">{{ $academic['approvalsPending'] }}</p></a>
                 <div class="card"><p class="text-sm text-slate-600">Students with a failing grade</p><p class="mt-1 font-display text-3xl font-bold tabular-nums text-slate-900">{{ $academic['failingCount'] }}</p></div>
@@ -123,14 +125,14 @@
                 <div class="card"><h3 class="h2 mb-4">Failing students per grade level</h3><x-chart.bar :items="$academic['failingByLevel']" title="Students with a failing grade by grade level" empty="Nobody is failing right now." /></div>
                 @php $failingList = $academic['failing']; @endphp
             <div class="card">
-                <h2 class="h2 mb-4">Needs attention: failing grades</h2>
+                <h2 class="h2 mb-4">{{ __('home.failing') }}</h2>
                 <div class="space-y-2">
                     @forelse($failingList as $f)
                         <a href="{{ route('students.show', $f['student']) }}" class="flex min-h-11 items-center gap-3 rounded-xl p-2 hover:bg-slate-50 dark:hover:bg-white/5">
                             <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-sm font-bold text-rose-700 dark:bg-rose-500/15 dark:text-rose-300">{{ $f['grade'] }}</span>
                             <span class="min-w-0"><span class="block truncate text-sm font-semibold">{{ $f['student']->full_name }}</span><span class="block truncate text-xs text-slate-500">{{ $f['subject'] }} · {{ \App\Support\School::term($f['term'], \App\Support\School::periods()) }} · {{ $f['section'] }}</span></span>
                         </a>
-                    @empty <p class="muted">Nobody is failing right now.</p> @endforelse
+                    @empty <p class="muted">{{ __('home.nobody_failing') }}</p> @endforelse
                 </div>
             </div>
             </div>
@@ -140,28 +142,28 @@
     @isset($enrolledCount)
         <div class="grid gap-4 lg:grid-cols-3">
             <div class="card">
-                <h2 class="h2 mb-4">Students per grade level</h2>
+                <h2 class="h2 mb-4">{{ __('home.students_per_level') }}</h2>
                 <x-chart.bar :items="$byLevel" title="Enrolled students per grade level" empty="No enrollments yet." />
             </div>
             <div class="card">
-                <h2 class="h2 mb-4">Enrollment per school year</h2>
+                <h2 class="h2 mb-4">{{ __('home.enrollment_per_year') }}</h2>
                 <x-chart.line :items="$trend" title="Enrollments per school year" />
                 @if($u->hasRole('admin', 'cashier'))
-                    <h2 class="h2 mt-6 mb-3">Fees collected</h2>
+                    <h2 class="h2 mt-6 mb-3">{{ __('home.fees_collected') }}</h2>
                     <x-chart.donut :value="$rate" title="Share of this year's billing collected" :caption="\App\Services\Billing::peso($collected).' of '.\App\Services\Billing::peso($billed)" />
                 @endif
             </div>
             @unless(isset($academic))
                 @php $failingList = $failing; @endphp
             <div class="card">
-                <h2 class="h2 mb-4">Needs attention: failing grades</h2>
+                <h2 class="h2 mb-4">{{ __('home.failing') }}</h2>
                 <div class="space-y-2">
                     @forelse($failingList as $f)
                         <a href="{{ route('students.show', $f['student']) }}" class="flex min-h-11 items-center gap-3 rounded-xl p-2 hover:bg-slate-50 dark:hover:bg-white/5">
                             <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-rose-50 text-sm font-bold text-rose-700 dark:bg-rose-500/15 dark:text-rose-300">{{ $f['grade'] }}</span>
                             <span class="min-w-0"><span class="block truncate text-sm font-semibold">{{ $f['student']->full_name }}</span><span class="block truncate text-xs text-slate-500">{{ $f['subject'] }} · {{ \App\Support\School::term($f['term'], \App\Support\School::periods()) }} · {{ $f['section'] }}</span></span>
                         </a>
-                    @empty <p class="muted">Nobody is failing right now.</p> @endforelse
+                    @empty <p class="muted">{{ __('home.nobody_failing') }}</p> @endforelse
                 </div>
             </div>
             @endunless
@@ -170,11 +172,11 @@
     {{-- Every tool this account can open: a compact directory, not a wall of tiles --}}
     <section class="mt-10 border-t border-slate-200 pt-8 dark:border-white/10" x-data="{ q: '', match(text) { const t = this.q.trim().toLowerCase(); return !t || text.includes(t) } }" aria-labelledby="todo-h">
         <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-            <h2 id="todo-h" class="font-display text-xl font-bold text-slate-900">All tools</h2>
+            <h2 id="todo-h" class="font-display text-xl font-bold text-slate-900">{{ __('home.all_tools') }}</h2>
             <label class="relative block w-full sm:w-72">
-                <span class="sr-only">Find a tool</span>
+                <span class="sr-only">{{ __('home.find_tool') }}</span>
                 <x-icon name="search" class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <input type="search" x-model="q" x-on:keydown.escape="q = ''" class="input min-h-11 pl-9" placeholder="Find a tool" autocomplete="off">
+                <input type="search" x-model="q" x-on:keydown.escape="q = ''" class="input min-h-11 pl-9" placeholder="{{ __('home.find_tool') }}" autocomplete="off">
             </label>
         </div>
         <div class="columns-1 gap-10 sm:columns-2 xl:columns-3">

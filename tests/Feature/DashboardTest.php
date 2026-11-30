@@ -56,7 +56,7 @@ class DashboardTest extends TestCase
 
     public function test_teacher_sees_own_day(): void
     {
-        $this->home($this->user('teacher@school.test'))->assertOk()->assertSee("Today's classes", false)->assertSee('My classes')->assertDontSee('Academic overview');
+        $this->home($this->user('teacher@school.test'))->assertOk()->assertSee("Today's classes")->assertSee('My classes')->assertDontSee('Academic overview');
     }
 
     public function test_metrics_are_grouped_queries(): void
@@ -116,7 +116,7 @@ class DashboardTest extends TestCase
         if ($res->isRedirect()) {
             $this->markTestSkipped('Demo student must pick a payment plan first.');
         }
-        $res->assertOk()->assertSee("Today's classes", false)->assertSee('Latest grades')->assertSee('Attendance this month')->assertSee('Announcements');
+        $res->assertOk()->assertSee("Today's classes")->assertSee('Latest grades')->assertSee('Attendance this month')->assertSee('Announcements');
     }
 
     public function test_parent_home_renders(): void
