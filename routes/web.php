@@ -12,11 +12,13 @@ use App\Http\Controllers\ChatController;
 use App\Http\Controllers\ClassAttendanceController;
 use App\Http\Controllers\ClassCardController;
 use App\Http\Controllers\CommunicationController;
+use App\Http\Controllers\ConferenceController;
 use App\Http\Controllers\CrudController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DataSettingsController;
 use App\Http\Controllers\DbHealthController;
 use App\Http\Controllers\DevController;
+use App\Http\Controllers\DisciplineController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\FinanceSettingsController;
 use App\Http\Controllers\FirstRunController;
@@ -41,6 +43,7 @@ use App\Http\Controllers\SetupWizardController;
 use App\Http\Controllers\ShopController;
 use App\Http\Controllers\SignModeController;
 use App\Http\Controllers\StudentController;
+use App\Http\Controllers\SubstitutionController;
 use App\Http\Controllers\WelcomeController;
 use App\Http\Middleware\ThrottleWrites;
 use App\Mail\SignInCodeMail;
@@ -330,6 +333,38 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
     });
 
     // Finance
+    // Phase 12: teacher substitution, parent-teacher conferences, discipline records
+    Route::middleware(['role:admin,principal,dean,head', 'module:substitution'])->prefix('substitutions')->name('substitutions.')->group(function () {
+        Route::get('/', [SubstitutionController::class, 'index'])->name('index');
+        Route::post('/', [SubstitutionController::class, 'store'])->middleware('throttle:30,1')->name('store');
+        Route::get('/{absence}', [SubstitutionController::class, 'show'])->whereNumber('absence')->name('show');
+        Route::post('/{absence}/slots/{slot}', [SubstitutionController::class, 'assign'])->middleware('throttle:60,1')->name('assign');
+        Route::delete('/{absence}', [SubstitutionController::class, 'destroy'])->name('destroy');
+        Route::delete('/covers/{substitution}', [SubstitutionController::class, 'unassign'])->name('unassign');
+    });
+    Route::get('/my-substitutions', [SubstitutionController::class, 'mine'])->middleware(['role:teacher', 'module:substitution'])->name('substitutions.mine');
+    Route::middleware(['role:teacher', 'module:conferences'])->prefix('conferences')->name('conferences.')->group(function () {
+        Route::get('/', [ConferenceController::class, 'index'])->name('index');
+        Route::post('/', [ConferenceController::class, 'store'])->middleware('throttle:30,1')->name('store');
+        Route::delete('/{slot}', [ConferenceController::class, 'destroy'])->name('destroy');
+    });
+    Route::middleware(['role:parent', 'module:conferences'])->prefix('portal/conferences')->group(function () {
+        Route::get('/', [ConferenceController::class, 'portal'])->name('portal.conferences');
+        Route::post('/{slot}/book', [ConferenceController::class, 'book'])->middleware('throttle:20,1')->name('portal.conferences.book');
+        Route::post('/{slot}/cancel', [ConferenceController::class, 'cancel'])->middleware('throttle:20,1')->name('portal.conferences.cancel');
+    });
+    Route::middleware(['role:admin,guidance,teacher', 'module:discipline'])->prefix('discipline')->name('discipline.')->group(function () {
+        Route::get('/', [DisciplineController::class, 'index'])->name('index');
+        Route::get('/create', [DisciplineController::class, 'create'])->name('create');
+        Route::post('/', [DisciplineController::class, 'store'])->middleware('throttle:30,1')->name('store');
+        Route::get('/{incident}', [DisciplineController::class, 'show'])->name('show');
+        Route::get('/{incident}/edit', [DisciplineController::class, 'edit'])->name('edit');
+        Route::put('/{incident}', [DisciplineController::class, 'update'])->name('update');
+        Route::post('/{incident}/resolve', [DisciplineController::class, 'resolve'])->name('resolve');
+        Route::delete('/{incident}', [DisciplineController::class, 'destroy'])->name('destroy');
+    });
+    Route::get('/portal/conduct', [DisciplineController::class, 'portal'])->middleware(['role:student,parent', 'module:discipline'])->name('portal.discipline');
+
     Route::middleware(['role:admin,cashier', 'module:finance'])->prefix('finance')->group(function () {
         Route::get('/bookstore', [ShopController::class, 'awaitingPayment'])->name('finance.bookstore');
         Route::get('/', [FinanceController::class, 'index'])->name('finance.index');

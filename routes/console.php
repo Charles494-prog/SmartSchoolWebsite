@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AllocationController;
+use App\Http\Controllers\ConferenceController;
 use App\Models\SectionAllocation;
 use App\Support\Heartbeat;
 use Illuminate\Support\Facades\Schedule;
@@ -25,3 +26,6 @@ Schedule::command('eschool:announcements-publish')->everyMinute()->withoutOverla
 
 // Database health: row counts, sizes and missing indexes for Settings → Database health.
 Schedule::command('eschool:db-health')->dailyAt('03:00')->withoutOverlapping();
+
+// Parent-teacher conferences: remind both sides about bookings in the next 24 hours.
+Schedule::call(fn () => ConferenceController::sendReminders())->hourly()->name('conference-reminders')->withoutOverlapping();

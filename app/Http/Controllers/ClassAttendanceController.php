@@ -7,8 +7,10 @@ use App\Models\AttendanceSession;
 use App\Models\ClassSubject;
 use App\Models\SchoolYear;
 use App\Models\Section;
+use App\Models\Substitution;
 use App\Services\Attendance;
 use App\Support\Role;
+use App\Support\School;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -23,7 +25,8 @@ class ClassAttendanceController extends Controller
     private function authorizeClass(ClassSubject $class): void
     {
         $u = auth()->user();
-        abort_unless($u->hasRole(Role::ADMIN, Role::REGISTRAR) || $class->teacher_id === $u->id, 403);
+        // A substitute assigned to this class today may take its attendance (Phase 12).
+        abort_unless($u->hasRole(Role::ADMIN, Role::REGISTRAR) || $class->teacher_id === $u->id || (School::allows('substitution') && Substitution::covers($u, $class)), 403);
     }
 
     public function show(ClassSubject $class)
