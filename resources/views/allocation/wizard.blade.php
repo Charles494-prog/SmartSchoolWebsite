@@ -203,7 +203,7 @@
         <div class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
             <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
                 <table class="w-full text-sm">
-                    <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500 dark:bg-white/5"><tr><th class="px-4 py-2.5">Section</th><th class="px-3 py-2.5 text-right">Students</th><th class="px-3 py-2.5 text-right">Boys / girls</th><th class="px-3 py-2.5 text-right">Avg GA</th></tr></thead>
+                    <thead class="bg-slate-50 text-left text-xs text-slate-500 dark:bg-white/5"><tr><th class="px-4 py-2.5">Section</th><th class="px-3 py-2.5 text-right">Students</th><th class="px-3 py-2.5 text-right">Boys / girls</th><th class="px-3 py-2.5 text-right">Avg GA</th></tr></thead>
                     <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                         @foreach($sections as $s)
                             @php $st = $stats[$s->id]; @endphp

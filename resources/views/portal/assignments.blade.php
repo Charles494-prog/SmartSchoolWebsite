@@ -9,7 +9,7 @@
                 <div class="flex flex-wrap items-center gap-2">
                     <div class="flex-1"><div class="font-semibold">{{ $a->title }}</div><div class="muted">{{ $a->classSubject->subject->name }} · due {{ $a->due_at->format('M d, Y g:i A') }}</div></div>
                     @if($s?->score !== null)<span class="badge bg-green-100 text-green-800">Score {{ $s->score }}/{{ $a->max_score }}</span>
-                    @elseif($s)<span class="badge bg-blue-100 text-blue-800">Submitted {{ $s->submitted_at->format('M d') }}</span>
+                    @elseif($s)<span class="badge bg-slate-100 text-slate-700">Submitted {{ $s->submitted_at->format('M d') }}</span>
                     @elseif($a->due_at->isPast())<span class="badge bg-red-100 text-red-800">Missing</span>
                     @else<span class="badge bg-amber-100 text-amber-800">To do</span>@endif
                     <button class="btn btn-sm" @click="open=!open">Details</button>

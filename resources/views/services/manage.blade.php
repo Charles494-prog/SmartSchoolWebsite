@@ -96,7 +96,7 @@
         {{-- ================= Documents & fees ================= --}}
         <div x-show="tab === 'list'" x-cloak class="grid gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
             <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
-                <div class="hidden grid-cols-[minmax(0,1fr)_120px_90px_70px_80px] gap-3 border-b border-slate-100 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500 md:grid dark:border-slate-800">
+                <div class="hidden grid-cols-[minmax(0,1fr)_120px_90px_70px_80px] gap-3 border-b border-slate-100 px-4 py-2 text-xs font-semibold text-slate-500 md:grid dark:border-slate-800">
                     <span>Document</span><span>Fee</span><span>Days</span><span>Offered</span><span></span>
                 </div>
                 @forelse($services as $s)

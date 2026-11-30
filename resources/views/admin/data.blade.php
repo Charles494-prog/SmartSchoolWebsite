@@ -14,9 +14,9 @@
             <input id="keep" type="range" name="backup_keep_days" min="7" max="730" step="1" x-model.number="keep" class="w-full accent-[#24392f]">
             <div class="mt-1 flex justify-between text-xs text-slate-500"><span>Fewer copies, less disk</span><span>More copies, more ways to go back</span></div>
             <dl class="mt-4 grid gap-3 sm:grid-cols-3">
-                <div class="rounded-md border border-slate-200 p-3 dark:border-white/10"><dt class="text-xs text-slate-500">Restore points</dt><dd class="font-display text-xl font-bold tabular-nums" x-text="keep"></dd></div>
-                <div class="rounded-md border border-slate-200 p-3 dark:border-white/10"><dt class="text-xs text-slate-500">Estimated disk use</dt><dd class="font-display text-xl font-bold tabular-nums" x-text="size(avg * keep)"></dd></div>
-                <div class="rounded-md border border-slate-200 p-3 dark:border-white/10"><dt class="text-xs text-slate-500">Free disk now</dt><dd class="font-display text-xl font-bold tabular-nums">{{ $freeDisk ? \Illuminate\Support\Number::fileSize($freeDisk, 1) : 'unknown' }}</dd></div>
+                <div class="rounded-md border border-slate-200 p-3 dark:border-white/10"><dt class="text-xs text-slate-500">Restore points</dt><dd class="text-xl font-bold tabular-nums" x-text="keep"></dd></div>
+                <div class="rounded-md border border-slate-200 p-3 dark:border-white/10"><dt class="text-xs text-slate-500">Estimated disk use</dt><dd class="text-xl font-bold tabular-nums" x-text="size(avg * keep)"></dd></div>
+                <div class="rounded-md border border-slate-200 p-3 dark:border-white/10"><dt class="text-xs text-slate-500">Free disk now</dt><dd class="text-xl font-bold tabular-nums">{{ $freeDisk ? \Illuminate\Support\Number::fileSize($freeDisk, 1) : 'unknown' }}</dd></div>
             </dl>
             <p class="muted mt-3">{{ $backupCount }} backups saved now. <a class="link" href="{{ route('backups.index') }}">See and download backups</a></p>
         </section>

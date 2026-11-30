@@ -4,7 +4,7 @@
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
             <div class="h-1.5 bg-brand-600"></div>
             <div class="p-6">
-                <p class="text-xs font-semibold uppercase tracking-wider text-brand-600">Quiz</p>
+                <p class="text-xs font-semibold text-brand-600">Quiz</p>
                 <h1 class="text-2xl font-bold">{{ $a->title }}</h1>
                 @if($a->instructions)<p class="mt-2 whitespace-pre-line text-slate-600 dark:text-slate-300">{{ $a->instructions }}</p>@endif
                 <div class="mt-4 grid grid-cols-2 gap-3 text-sm sm:grid-cols-4">
@@ -40,7 +40,7 @@
                                 <div class="flex gap-2"><span class="font-medium">{{ $loop->iteration }}. {{ $q->text }}</span><span class="ml-auto shrink-0 text-xs text-slate-500">{{ $m ?? '?' }}/{{ $q->points + 0 }}</span></div>
                                 <p class="mt-1 text-slate-600 dark:text-slate-300">Your answer: <b>{{ \App\Support\QuizView::answerText($q, $ans) }}</b></p>
                                 @unless($right || $q->type === 'essay')<p class="text-emerald-700">Correct: {{ \App\Support\QuizView::correctText($q) }}</p>@endunless
-                                @if($q->feedback)<p class="mt-1 text-slate-500">💡 {{ $q->feedback }}</p>@endif
+                                @if($q->feedback)<p class="mt-1 text-slate-500">{{ $q->feedback }}</p>@endif
                             </div>
                         @endforeach
                     </div>

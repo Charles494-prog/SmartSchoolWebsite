@@ -19,18 +19,18 @@
                 $slides[] = $intro($lv['level']->name, 'Top 3 of the grade level');
                 foreach ($lv['top']->reverse()->values() as $r) {
                     $rk = (int) $r['rank'];
-                    $slides[] = ['icon' => [1 => '🏆', 2 => '🥈', 3 => '🥉'][$rk] ?? '🎖️', 'kind' => $lv['level']->name.' · Rank #'.$rk, 'name' => $r['enrollment']->student->full_name, 'detail' => 'Average '.$r['average'].($r['honor'] ? ' · '.$r['honor'] : ''), 'section' => $r['section']->name, 'tier' => $rk];
+                    $slides[] = ['icon' => [1 => '1st', 2 => '2nd', 3 => '3rd'][$rk] ?? '#'.$rk, 'kind' => $lv['level']->name.' · Rank #'.$rk, 'name' => $r['enrollment']->student->full_name, 'detail' => 'Average '.$r['average'].($r['honor'] ? ' · '.$r['honor'] : ''), 'section' => $r['section']->name, 'tier' => $rk];
                 }
             }
             $perfect = collect(); $approved = collect(); $bestSubject = collect();   // the overall show focuses on the top achievers
         }
         if ($perfect->isNotEmpty()) {
             $slides[] = $intro('Perfect attendance', 'Never absent, never late');
-            foreach ($perfect as $p) { $slides[] = ['icon' => '🏅', 'kind' => 'Perfect attendance', 'name' => $p['student']->full_name, 'detail' => $p['days'].' school days', 'section' => $p['section']->name]; }
+            foreach ($perfect as $p) { $slides[] = ['icon' => 'Award', 'kind' => 'Perfect attendance', 'name' => $p['student']->full_name, 'detail' => $p['days'].' school days', 'section' => $p['section']->name]; }
         }
         if ($approved->isNotEmpty()) {
             $slides[] = $intro('Special awards', 'For character, talent and service');
-            foreach ($approved as $a) { $slides[] = ['icon' => '🏆', 'kind' => $a->award->name, 'name' => $a->student->full_name, 'detail' => (string) $a->reason, 'section' => '']; }
+            foreach ($approved as $a) { $slides[] = ['icon' => 'Award', 'kind' => $a->award->name, 'name' => $a->student->full_name, 'detail' => (string) $a->reason, 'section' => '']; }
         }
         if ($bestSubject->isNotEmpty()) {
             $slides[] = $intro('Best in each subject', 'The highest grade in every subject');
@@ -39,7 +39,7 @@
                     $sid = $w['enrollment']->student_id;
                     $lp = $scope !== 'school' ? ($levelSubject[$sub][$sid] ?? null) : null;
                     $also = $lp ? ['Also '.($lp === 1 ? '#1' : 'Top '.$lp).' in '.$sub.' in '.$up] : [];
-                    $slides[] = ['icon' => $scope === 'level' ? '🏆' : '⭐', 'kind' => 'Best in '.$sub.($scope === 'section' ? ' in the section' : ''), 'name' => $w['enrollment']->student->full_name, 'detail' => 'Grade '.$w['grade'], 'section' => $scope === 'level' ? $w['section']->name : '', 'also' => $also];
+                    $slides[] = ['icon' => '1st', 'kind' => 'Best in '.$sub.($scope === 'section' ? ' in the section' : ''), 'name' => $w['enrollment']->student->full_name, 'detail' => 'Grade '.$w['grade'], 'section' => $scope === 'level' ? $w['section']->name : '', 'also' => $also];
                 }
             }
         }
@@ -53,7 +53,7 @@
                 if ($rank === 1) {
                     $slides[] = ['countdown' => true, 'title' => $grand ? 'And the Top 1 of the whole school is…' : 'And the Top 1 is…'];
                 }
-                $icon = match ($rank) { 1 => $grand ? '👑' : ($scope === 'level' ? '🏆' : '🥇'), 2 => '🥈', 3 => '🥉', default => '🎖️' };
+                $icon = match ($rank) { 1 => '1st', 2 => '2nd', 3 => '3rd', default => '#'.$rank };
                 $slides[] = ['grand' => $grand && $rank === 1, 'icon' => $icon, 'kind' => 'Rank #'.$rank, 'name' => $r['enrollment']->student->full_name, 'detail' => 'Average '.$r['average'].($r['honor'] ? ' · '.$r['honor'] : ''), 'section' => $scope !== 'section' ? $r['section']->gradeLevel->name.' – '.$r['section']->name : '', 'tier' => $rank <= 3 ? $rank : 0, 'also' => $also];
             }
         }
@@ -86,7 +86,7 @@
                 @foreach($levels as $lv)
                     <a href="{{ $q(['scope' => 'level', 'level_id' => $lv->id]) }}" class="rounded-full border px-3 py-1.5 text-sm font-medium {{ $scope === 'level' && $levelId == $lv->id ? 'border-slate-900 bg-slate-900 text-white dark:border-white dark:bg-white dark:text-slate-900' : 'border-slate-200 text-slate-600 hover:border-slate-400 dark:border-slate-700 dark:text-slate-300' }}">{{ $lv->name }}</a>
                 @endforeach
-                <a href="{{ $q(['scope' => 'school']) }}" class="rounded-full border px-3 py-1.5 text-sm font-semibold {{ $scope === 'school' ? 'border-amber-500 bg-amber-500 text-white' : 'border-amber-300 text-amber-700 hover:bg-amber-50 dark:text-amber-300' }}">👑 Overall</a>
+                <a href="{{ $q(['scope' => 'school']) }}" class="rounded-full border px-3 py-1.5 text-sm font-semibold {{ $scope === 'school' ? 'border-amber-500 bg-amber-500 text-white' : 'border-amber-300 text-amber-700 hover:bg-amber-50 dark:text-amber-300' }}">Overall</a>
                 <a href="{{ $q(['scope' => 'section', 'level_id' => $levelId]) }}" class="ml-auto rounded-full border px-3 py-1.5 text-sm {{ $scope === 'section' ? 'border-slate-900 bg-slate-900 text-white dark:border-white dark:bg-white dark:text-slate-900' : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300' }}">One section…</a>
             @elseif($section)
                 <a href="{{ $q(['scope' => 'section']) }}" class="rounded-full border px-3 py-1.5 text-sm font-medium {{ $scope === 'section' ? 'border-slate-900 bg-slate-900 text-white dark:border-white dark:bg-white dark:text-slate-900' : 'border-slate-200 text-slate-600 dark:border-slate-700 dark:text-slate-300' }}">My advisory · {{ $section->name }}</a>
@@ -126,7 +126,7 @@
                     @foreach([1, 0, 2] as $pos)
                         @php
                             $r = $top[$pos];
-                            $step = [['h-40 sm:h-48', 'border-amber-400 bg-amber-50 dark:bg-amber-500/10', $scope === 'school' ? '👑' : ($scope === 'level' ? '🏆' : '🥇'), 'text-amber-600'], ['h-28 sm:h-36', 'border-slate-400 bg-slate-100 dark:bg-slate-800', '🥈', 'text-slate-500'], ['h-20 sm:h-24', 'border-orange-400 bg-orange-50 dark:bg-orange-500/10', '🥉', 'text-orange-600']][$pos];
+                            $step = [['h-40 sm:h-48', 'border-amber-400 bg-amber-50 dark:bg-amber-500/10', '1st', 'text-amber-600'], ['h-28 sm:h-36', 'border-slate-400 bg-slate-100 dark:bg-slate-800', '2nd', 'text-slate-500'], ['h-20 sm:h-24', 'border-orange-400 bg-orange-50 dark:bg-orange-500/10', '3rd', 'text-orange-600']][$pos];
                             $url = route('honors.journey', ['student' => $r['enrollment']->student_id, 'term' => $term ?? 'final']);
                         @endphp
                         <a href="{{ $url }}" class="group flex flex-col items-center text-center">
@@ -177,8 +177,7 @@
                     @php $win = $list->where('place', 1); $rest = $list->where('place', '>', 1); @endphp
                     <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
                         <div class="flex items-center gap-2 border-b border-slate-100 px-5 py-3 dark:border-slate-800">
-                            <span>{{ $scope === 'level' ? '🏆' : '⭐' }}</span>
-                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Best in {{ $sub }}</span>
+                                                        <span class="text-xs font-semibold text-slate-500">Best in {{ $sub }}</span>
                         </div>
                         <div class="p-5">
                             @foreach($win as $w)
@@ -192,7 +191,7 @@
                                 <div x-show="podium" class="mt-4 space-y-1.5 border-t border-slate-100 pt-3 dark:border-slate-800">
                                     @foreach($rest as $r)
                                         <a href="{{ route('honors.journey', ['student' => $r['enrollment']->student_id, 'term' => $term ?? 'final']) }}" class="flex items-center gap-2 text-sm hover:underline">
-                                            <span>{{ $r['place'] === 2 ? '🥈' : '🥉' }}</span><span class="min-w-0 flex-1 truncate">{{ $r['enrollment']->student->full_name }}</span><span class="font-semibold text-slate-600 dark:text-slate-300">{{ $r['grade'] }}</span>
+                                            <span>{{ $r['place'] === 2 ? '2nd' : '3rd' }}</span><span class="min-w-0 flex-1 truncate">{{ $r['enrollment']->student->full_name }}</span><span class="font-semibold text-slate-600 dark:text-slate-300">{{ $r['grade'] }}</span>
                                         </a>
                                     @endforeach
                                 </div>
@@ -212,7 +211,7 @@
                 <p class="mb-4 text-sm text-slate-500">No absences and no lates at the gate during {{ strtolower($period) }}.</p>
                 <ul class="grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
                     @forelse($perfect as $p)
-                        <li class="flex items-center gap-3 border-b border-slate-100 py-2.5 dark:border-slate-800"><span class="text-xl">🏅</span><span><span class="font-medium">{{ $p['student']->full_name }}</span><span class="block text-xs text-slate-500">{{ $p['section']->name }} · {{ $p['days'] }} days</span></span></li>
+                        <li class="flex items-center gap-3 border-b border-slate-100 py-2.5 dark:border-slate-800"><x-icon name="award" class="h-5 w-5 text-slate-500" /><span><span class="font-medium">{{ $p['student']->full_name }}</span><span class="block text-xs text-slate-500">{{ $p['section']->name }} · {{ $p['days'] }} days</span></span></li>
                     @empty
                         <li class="text-slate-500">No one with perfect attendance in this period.</li>
                     @endforelse
@@ -249,7 +248,7 @@
                     @php $winners = $approved->where('award_id', $a->id); @endphp
                     <div class="flex flex-col rounded-2xl border bg-white shadow-sm dark:bg-slate-900 {{ $a->is_active ? 'border-slate-200 dark:border-slate-800' : 'border-dashed border-slate-300 opacity-60 dark:border-slate-700' }}">
                         <div class="flex items-start gap-3 p-5">
-                            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-xl dark:bg-amber-500/10">🏆</span>
+                            <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-xl dark:bg-amber-500/10"><x-icon name="award" class="h-5 w-5" /></span>
                             <div class="min-w-0 flex-1">
                                 <p class="font-semibold">{{ $a->name }}</p>
                                 @if($a->description)<p class="text-xs text-slate-500">{{ $a->description }}</p>@endif
@@ -259,7 +258,7 @@
                         <div class="flex-1 px-5">
                             @forelse($winners as $w)
                                 <div class="mb-2 flex items-center gap-2 rounded-xl bg-amber-50 px-3 py-2 text-sm dark:bg-amber-500/10">
-                                    <span>🎖️</span><span class="min-w-0 flex-1"><b class="block truncate">{{ $w->student->full_name }}</b>@if($w->reason)<span class="block truncate text-xs text-slate-500">{{ $w->reason }}</span>@endif</span>
+                                    <x-icon name="award" class="h-4 w-4 shrink-0 text-slate-500" /><span class="min-w-0 flex-1"><b class="block truncate">{{ $w->student->full_name }}</b>@if($w->reason)<span class="block truncate text-xs text-slate-500">{{ $w->reason }}</span>@endif</span>
                                 </div>
                             @empty
                                 <p class="mb-2 text-sm text-slate-400">No one yet this period.</p>
@@ -310,7 +309,7 @@
                     <template x-if="s.cover">
                         <div>
                             <p class="text-sm font-semibold uppercase tracking-[.35em] text-white/50" x-text="s.school"></p>
-                            <div class="mt-6" :class="s.grand ? 'text-8xl' : 'text-7xl'" x-text="s.grand ? '👑' : '🏆'"></div>
+                            <div class="mt-6" :class="s.grand ? 'text-8xl' : 'text-7xl'" x-text="''"></div>
                             <h2 class="mt-6 text-5xl font-bold leading-tight sm:text-7xl" x-text="s.title"></h2>
                             <p class="mt-4 text-2xl text-amber-300" x-text="s.sub"></p>
                             <p class="mx-auto mt-14 flex w-fit items-center gap-3 rounded-full border border-white/20 px-5 py-2.5 text-base text-white/70">
@@ -327,8 +326,8 @@
                         <div>
                             <p class="text-3xl font-semibold text-amber-300 sm:text-5xl" x-text="s.title"></p>
                             <div class="relative mx-auto mt-10 flex h-56 w-56 items-center justify-center">
-                                <span class="absolute inset-0 animate-ping rounded-full border-4 border-amber-400/60"></span>
-                                <span class="absolute inset-6 animate-ping rounded-full border-4 border-amber-300/40 [animation-delay:.3s]"></span>
+                                <span class="absolute inset-0 rounded-full border-4 border-amber-400/60"></span>
+                                <span class="absolute inset-6 rounded-full border-4 border-amber-300/40 [animation-delay:.3s]"></span>
                                 <span class="text-9xl font-black tabular-nums text-white" x-text="count" :key="count"></span>
                             </div>
                         </div>
@@ -338,8 +337,8 @@
                         <div :class="s.tier === 1 && 'reveal-one'">
                             <p x-show="s.grand" class="mb-2 text-sm font-bold uppercase tracking-[.4em] text-yellow-300">Top of the whole school</p>
                             <div class="relative mx-auto flex h-48 w-48 items-center justify-center sm:h-60 sm:w-60">
-                                <template x-if="s.tier"><span class="absolute inset-0 animate-ping rounded-full" :class="{ 'border-8 border-amber-400/70': s.tier === 1, 'border-4 border-slate-300/40': s.tier === 2, 'border-4 border-orange-400/40': s.tier === 3 }"></span></template>
-                                <span :class="s.grand ? 'text-[9rem] sm:text-[13rem] animate-bounce drop-shadow-[0_0_40px_rgba(250,204,21,.7)]' : s.tier === 1 ? 'text-9xl sm:text-[11rem] animate-bounce' : (s.tier ? 'text-8xl sm:text-9xl' : 'text-7xl sm:text-8xl')" x-text="s.icon"></span>
+                                <template x-if="s.tier"><span class="absolute inset-0 rounded-full" :class="{ 'border-8 border-amber-400/70': s.tier === 1, 'border-4 border-slate-300/40': s.tier === 2, 'border-4 border-orange-400/40': s.tier === 3 }"></span></template>
+                                <span :class="s.tier ? 'text-6xl sm:text-8xl font-bold tabular-nums' : 'text-3xl font-semibold'" x-text="s.icon"></span>
                             </div>
                             <p class="mt-4 font-semibold uppercase tracking-[.25em]" :class="s.tier === 1 ? 'text-2xl text-amber-300' : 'text-lg text-amber-400'" x-text="s.kind"></p>
                             <h2 class="mt-3 font-bold" :class="s.tier === 1 ? 'text-6xl sm:text-8xl' : 'text-5xl sm:text-7xl'" x-text="s.name"></h2>
@@ -347,7 +346,7 @@
                             <p class="mt-1 text-lg text-white/40" x-text="s.section"></p>
                             <template x-for="(a, n) in (s.also || [])" :key="n">
                                 <p x-show="showAlso" x-transition:enter="transition duration-700 ease-out" x-transition:enter-start="opacity-0 scale-50" x-transition:enter-end="opacity-100 scale-100"
-                                   class="mx-auto mt-6 w-fit rounded-full border-2 border-amber-400 bg-amber-400/15 px-6 py-2 text-xl font-bold text-amber-200 sm:text-2xl">✨ <span x-text="a"></span></p>
+                                   class="mx-auto mt-6 w-fit rounded-full border-2 border-amber-400 bg-amber-400/15 px-6 py-2 text-xl font-bold text-amber-200 sm:text-2xl"><span x-text="a"></span></p>
                             </template>
                         </div>
                     </template>

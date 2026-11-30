@@ -12,7 +12,7 @@
 
         {{-- Steps rail --}}
         <aside class="border-b border-slate-100 bg-slate-50 p-6 md:border-r md:border-b-0 dark:border-slate-800 dark:bg-white/[.02]">
-            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Personal setup</p>
+            <p class="text-xs font-semibold text-slate-400">Personal setup</p>
             <p class="mt-1 text-sm text-slate-600 dark:text-slate-300">{{ $u->name }}</p>
             <ol class="mt-6 space-y-1">
                 @foreach($steps as $k => $label)

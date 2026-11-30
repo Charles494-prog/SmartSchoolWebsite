@@ -40,7 +40,7 @@
         <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
             <div class="overflow-x-auto">
                 <table class="w-full text-sm">
-                    <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500 dark:bg-white/5"><tr><th class="px-4 py-2.5">Employee</th><th class="px-3 py-2.5 text-right">Gross</th><th class="px-3 py-2.5 text-right">Deductions</th><th class="px-3 py-2.5 text-right">Net pay</th><th class="px-3 py-2.5">Status</th></tr></thead>
+                    <thead class="bg-slate-50 text-left text-xs text-slate-500 dark:bg-white/5"><tr><th class="px-4 py-2.5">Employee</th><th class="px-3 py-2.5 text-right">Gross</th><th class="px-3 py-2.5 text-right">Deductions</th><th class="px-3 py-2.5 text-right">Net pay</th><th class="px-3 py-2.5">Status</th></tr></thead>
                     <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
                         <template x-for="r in shown" :key="r.id">
                             <tr class="cursor-pointer hover:bg-slate-50 dark:hover:bg-white/5" x-on:click="open = r" x-on:keydown.enter="open = r" tabindex="0" :aria-label="'Open payslip of ' + r.name">
@@ -74,7 +74,7 @@
                 <div class="flex-1 overflow-y-auto px-5 py-4">
                     <dl class="space-y-2 text-sm">
                         @foreach($fields as $f => $label)
-                            @if($f === 'sss')<dt class="border-t border-slate-200 pt-3 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-800">Deductions</dt>@endif
+                            @if($f === 'sss')<dt class="border-t border-slate-200 pt-3 text-xs font-semibold text-slate-500 dark:border-slate-800">Deductions</dt>@endif
                             <div class="flex items-center justify-between gap-3"><dt><label for="f-{{ $f }}">{{ $label }}</label></dt>
                                 <dd>@if($p->status === 'draft')<input id="f-{{ $f }}" name="{{ $f }}" type="number" step="0.01" min="0" class="input min-h-10 w-32 text-right tabular-nums" :value="open?.f.{{ $f }}.toFixed(2)" required>
                                     @else<span class="tabular-nums" x-text="peso(open?.f.{{ $f }} ?? 0)"></span>@endif</dd></div>

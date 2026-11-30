@@ -51,7 +51,7 @@
                             <span class="absolute -top-1 -right-1 h-10 w-10 rounded-tr-3xl border-t-4 border-r-4 border-white"></span>
                             <span class="absolute -bottom-1 -left-1 h-10 w-10 rounded-bl-3xl border-b-4 border-l-4 border-white"></span>
                             <span class="absolute -right-1 -bottom-1 h-10 w-10 rounded-br-3xl border-r-4 border-b-4 border-white"></span>
-                            <span class="scanline absolute inset-x-6 h-0.5 rounded-full bg-brand-500/90 shadow-[0_0_12px_2px_rgba(99,102,241,.8)]"></span>
+                            <span class="scanline absolute inset-x-6 h-0.5 rounded-full bg-brand-500/90"></span>
                         </div>
                     </div>
                     <div class="absolute top-3 right-3 flex gap-2">
@@ -113,7 +113,7 @@
             <div class="overflow-hidden rounded-2xl border shadow-sm transition-colors" :class="last ? tone(last).card : 'border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900'">
                 <template x-if="!last">
                     <div class="flex min-h-40 flex-col items-center justify-center p-6 text-center">
-                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Latest scan</p>
+                        <p class="text-xs font-semibold text-slate-400">Latest scan</p>
                         <p class="mt-2 text-lg font-medium text-slate-500">Waiting for the first scan…</p>
                     </div>
                 </template>

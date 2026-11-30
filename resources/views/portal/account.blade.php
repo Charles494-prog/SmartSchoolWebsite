@@ -148,7 +148,7 @@
                                         <div x-show="ch === {{ $c->id }}" class="flex flex-wrap gap-5 rounded-xl bg-slate-50 p-4 dark:bg-white/5">
                                             @if($c->qr_path)<img src="{{ route('channels.qr', $c) }}" alt="QR code for {{ $c->name }}" class="h-48 w-48 rounded-xl border border-slate-200 bg-white object-contain p-2">@endif
                                             <div class="min-w-0 flex-1 space-y-2 text-sm">
-                                                <p class="text-xs uppercase tracking-wider text-slate-400">Send exactly</p>
+                                                <p class="text-xs text-slate-400">Send exactly</p>
                                                 <p class="text-3xl font-bold tabular-nums" x-text="peso(amount)"></p>
                                                 @if($c->account_name)<p><span class="text-slate-500">Account name</span><br><b>{{ $c->account_name }}</b></p>@endif
                                                 @if($c->account_number)<p><span class="text-slate-500">Number</span><br><b class="font-mono text-base">{{ $c->account_number }}</b></p>@endif
@@ -174,7 +174,7 @@
                             </div>
                             {{-- summary --}}
                             <aside class="flex flex-col gap-3 border-t border-slate-100 bg-slate-50 p-5 md:border-t-0 md:border-l dark:border-slate-800 dark:bg-white/[.02]">
-                                <p class="text-xs uppercase tracking-wider text-slate-400">You're paying</p>
+                                <p class="text-xs text-slate-400">You're paying</p>
                                 <p class="text-3xl font-bold tabular-nums" x-text="peso(amount)"></p>
                                 <p class="text-sm text-slate-600 dark:text-slate-300" x-text="purpose"></p>
                                 <div class="space-y-1 rounded-lg bg-white p-3 text-xs dark:bg-slate-900" x-show="amount > 0">

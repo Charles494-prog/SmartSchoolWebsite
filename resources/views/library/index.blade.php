@@ -46,7 +46,7 @@
                                         <img src="{{ route('library.cover', $b) }}" alt="{{ $b->title }}" class="absolute inset-0 h-full w-full object-cover" loading="lazy">
                                     @else
                                         <div class="flex h-full flex-col justify-between p-4 text-white {{ $spine[crc32($b->title) % count($spine)] }}">
-                                            <span class="text-xs uppercase tracking-wider text-white/70">{{ $b->category }}</span>
+                                            <span class="text-xs text-white/70">{{ $b->category }}</span>
                                             <span class="text-lg leading-tight font-bold">{{ $b->title }}</span>
                                             <span class="text-xs text-white/80">{{ $b->author }}</span>
                                         </div>

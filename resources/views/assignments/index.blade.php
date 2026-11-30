@@ -25,7 +25,7 @@
                         @endif
                     </div>
                     <div class="flex flex-1 flex-col gap-1 p-5">
-                        <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Next due</p>
+                        <p class="text-xs font-semibold text-slate-400">Next due</p>
                         @if($due)
                             <p class="font-medium text-slate-900 dark:text-white">{{ $due->title }}</p>
                             <p class="text-sm text-slate-500">{{ $due->due_at->format('D, M d · g:i A') }}</p>

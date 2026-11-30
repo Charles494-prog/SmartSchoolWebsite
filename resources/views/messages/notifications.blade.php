@@ -33,7 +33,7 @@
             <div class="space-y-6">
                 @foreach($groups as $bucket => $rows)
                     <section>
-                        <h2 class="mb-2 px-1 text-xs font-semibold uppercase tracking-wider text-slate-500">{{ $bucket }}</h2>
+                        <h2 class="mb-2 px-1 text-xs font-semibold text-slate-500">{{ $bucket }}</h2>
                         <ul class="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
                             @foreach($rows as $g)
                                 @php $ids = $g['items']->pluck('id')->all(); $anyUnread = $g['items']->contains(fn ($n) => ! $n->read_at); @endphp
