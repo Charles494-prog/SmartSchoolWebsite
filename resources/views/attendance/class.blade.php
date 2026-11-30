@@ -5,7 +5,6 @@
         <p class="muted">{{ $class->subject->name }} · {{ $class->section->label() }} · {{ now()->format('l, M j, Y') }}</p>
     </div>
 
-    <x-outbox />
 
     @if(! $session)
         <form method="post" action="{{ route('class-attendance.start', $class) }}" class="card max-w-2xl" x-data="{ mode: 'manual', busy: false }" x-on:submit="busy = true">@csrf

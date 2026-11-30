@@ -17,6 +17,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#24392f">
+    @auth<meta name="user-id" content="{{ auth()->id() }}">@endauth
     <title>{{ $title ?? 'Home' }} · {{ $school }}</title>
     @include('components.layouts._favicon', ['logo' => $logo])
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -148,7 +149,7 @@
                                 </div>
                             </div>
                         @endif
-                        <form method="post" action="{{ route('logout') }}">@csrf<button class="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-rose-600 hover:bg-rose-50"><x-icon name="logout" class="h-4 w-4" /> Log out</button></form>
+                        <form method="post" action="{{ route('logout') }}" data-logout>@csrf<button class="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-rose-600 hover:bg-rose-50"><x-icon name="logout" class="h-4 w-4" /> Log out</button></form>
                     </div>
                 </div>
             </div>
@@ -172,6 +173,7 @@
         @if($errors->any() && ! ($hideErrorSummary ?? false))
             <div class="mb-6 flex items-center gap-3 rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-800 ring-1 ring-rose-200"><x-icon name="alert" class="h-5 w-5" /> Some fields need your attention – they are marked in red below.</div>
         @endif
+        <x-outbox />
         {{ $slot }}
     </main>
 </div>

@@ -104,4 +104,18 @@ class ClassAttendanceTest extends TestCase
             $this->assertContains($t, $periods);
         }
     }
+
+    public function test_offline_drafts_are_tied_to_the_teacher_and_reminded_on_every_page(): void
+    {
+        $page = $this->actingAs($this->teacher)->get(route('class-attendance.show', $this->class))->assertOk();
+        $page->assertSee('<meta name="user-id" content="'.$this->teacher->id.'">', false)
+            ->assertSee('data-logout', false)
+            ->assertSee('only you can send it', false);
+        $this->assertSame(1, substr_count($page->getContent(), 'only you can send it'));
+        // Another teacher cannot send this teacher's draft.
+        $other = \App\Models\User::where('role', \App\Support\Role::TEACHER)->whereKeyNot($this->teacher->id)->first();
+        $first = $this->class->section->enrollments()->value('student_id');
+        $this->actingAs($this->teacher)->post(route('class-attendance.start', $this->class), ['grace_minutes' => 5, 'mode' => 'manual']);
+        $this->actingAs($other)->post(route('class-attendance.save', $this->class), ['status' => [$first => 'present'], 'taken_on' => today()->toDateString()])->assertForbidden();
+    }
 }
