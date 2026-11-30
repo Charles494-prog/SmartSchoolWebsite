@@ -47,6 +47,10 @@ class Billing
             ->where(fn ($q) => $q->whereNull('grade_level_id')->orWhere('grade_level_id', $e->grade_level_id))
             ->where('amount', '>', 0)   // a ₱0 fee (e.g. tuition at a public school) is not billed
             ->get();
+        // College billed per unit: the flat tuition fee is replaced by lecture/lab units × rate from the enlisted courses.
+        if (($unitTuition = Tertiary::unitTuitionFees($e)) !== null) {
+            $fees = $fees->reject(fn ($f) => $f->category === 'tuition')->values()->concat($unitTuition);
+        }
         $gross = round($fees->sum('amount'), 2);
         $tuition = round($fees->where('category', 'tuition')->sum('amount'), 2);
 

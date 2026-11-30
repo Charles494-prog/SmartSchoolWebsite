@@ -3,9 +3,9 @@
 namespace App\Models;
 
 use App\Notifications\GeneralNotice;
+use App\Support\AdminAlerts;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Facades\Notification;
 
 class PaymentAllocation extends Model
 {
@@ -24,7 +24,7 @@ class PaymentAllocation extends Model
             }
             $order = ShopOrder::with('student')->whereHas('charge', fn ($c) => $c->whereKey($a->account_charge_id))->whereIn('status', ['approved', 'ready'])->first();
             if ($order && $order->isPaid()) {
-                Notification::send(User::whereIn('role', ['bookstore', 'admin'])->where('is_active', true)->get(),
+                AdminAlerts::send('fee_paid', User::whereIn('role', ['bookstore', 'admin'])->where('is_active', true)->get(),
                     new GeneralNotice('Paid – ready for releasing', 'Bookstore order #'.$order->id.' for '.$order->student->full_name.' is paid.', route('shop.manage', [], false)));
                 if ($order->status === 'ready') {
                     $order->tellFamilyReady(); // prepared + paid: the family can come now
@@ -32,7 +32,7 @@ class PaymentAllocation extends Model
             }
             $req = ServiceRequest::with('service', 'student', 'charge')->where('account_charge_id', $a->account_charge_id)->whereIn('status', ['processing', 'ready'])->first();
             if ($req && $req->isPaid()) {
-                Notification::send(User::whereIn('role', ['registrar', 'admin'])->where('is_active', true)->get(),
+                AdminAlerts::send('fee_paid', User::whereIn('role', ['registrar', 'admin'])->where('is_active', true)->get(),
                     new GeneralNotice('Paid – ready for releasing', $req->service->name.' for '.$req->student->full_name.' is paid.', route('services.manage', ['status' => $req->status], false)));
                 if ($req->status === 'ready') {
                     $req->tellFamilyReady(); // papers ready + paid: the family can come now

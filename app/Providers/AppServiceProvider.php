@@ -5,9 +5,11 @@ namespace App\Providers;
 use App\Models\Setting;
 use App\Support\EnvCheck;
 use App\Support\SchoolMail;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -18,6 +20,12 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Stamp each web sign-in so "Sign out all devices" can end sessions on any session driver.
+        Event::listen(Login::class, function (Login $e) {
+            if (request()->hasSession()) {
+                request()->session()->put('auth_at', now()->getTimestamp());
+            }
+        });
         // Checked when serving web requests (console commands such as package:discover
         // must still work before .env exists, e.g. during install or CI).
         if (! $this->app->runningInConsole()) {

@@ -40,6 +40,10 @@ class AuthController extends Controller
         }
         RateLimiter::clear($key);
         $user = $request->user();
+        if (! $user->is_active) {
+            Auth::logout();
+            throw ValidationException::withMessages(['email' => 'This account is deactivated. Please contact the school.']);
+        }
         if (TwoStep::requiredFor($user)) {
             Auth::logout();
             $request->session()->regenerate();

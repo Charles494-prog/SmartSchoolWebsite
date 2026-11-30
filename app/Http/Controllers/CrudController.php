@@ -18,6 +18,7 @@ class CrudController extends Controller
         $r = Resources::get($slug);
         abort_unless($r, 404);
         abort_unless(empty($r['module']) || School::module($r['module']), 404);
+        abort_unless(empty($r['division']) || School::offers($r['division']), 404);
         abort_unless(auth()->user()->hasRole(...$r['roles']), 403);
 
         return $r;

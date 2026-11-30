@@ -2,6 +2,7 @@
 
 namespace App\Crud;
 
+use App\Http\Controllers\CollegeController;
 use App\Models;
 use App\Notifications\GeneralNotice;
 use App\Services\StaffAccounts;
@@ -96,6 +97,74 @@ class Resources
                     ['name' => 'kind', 'label' => 'Type', 'type' => 'select', 'options' => fn () => Models\Department::KINDS, 'rules' => 'required|in:area,college,department,program'],
                     ['name' => 'parent_id', 'label' => 'Part of (optional)', 'type' => 'select', 'options' => fn () => Models\Department::orderBy('name')->pluck('name', 'id')->all(), 'rules' => 'nullable|exists:departments,id'],
                     ['name' => 'head_id', 'label' => 'Head', 'type' => 'select', 'options' => fn () => Models\User::whereIn('role', [Role::TEACHER, Role::HEAD, Role::PRINCIPAL, Role::DEAN])->where('is_active', true)->orderBy('last_name')->get()->mapWithKeys(fn ($u) => [$u->id => $u->formattedName('last_first').' · '.$u->roleLabel()])->all(), 'rules' => ['nullable', Rule::exists('users', 'id')->where(fn ($q) => $q->whereIn('role', [Role::TEACHER, Role::HEAD, Role::PRINCIPAL, Role::DEAN]))], 'help' => 'Can be changed any time. Pending grades follow the new head.'],
+                ],
+            ],
+            'programs' => [
+                'model' => Models\Program::class, 'title' => 'College programs', 'singular' => 'program', 'division' => 'tertiary',
+                'roles' => [Role::ADMIN, Role::REGISTRAR, Role::DEAN], 'order' => ['code', 'asc'], 'search' => ['code', 'name'], 'with' => ['department'],
+                'help' => 'Degree programs such as BSIT, with their CHED memorandum order. Leave the unit rates empty to use the school rates in College settings.',
+                'columns' => ['code' => 'Code', 'name' => 'Program', 'department.name' => 'College / department', 'cmo_reference' => 'CMO', 'is_active' => 'Offered'],
+                'fields' => [
+                    ['name' => 'code', 'label' => 'Code', 'rules' => fn ($m) => ['required', 'max:20', Rule::unique('programs', 'code')->ignore($m?->id)], 'placeholder' => 'BSIT'],
+                    ['name' => 'name', 'label' => 'Name', 'rules' => 'required|max:150', 'placeholder' => 'Bachelor of Science in Information Technology'],
+                    ['name' => 'department_id', 'label' => 'College or department', 'type' => 'select', 'options' => fn () => Models\Department::whereIn('kind', ['college', 'department'])->orderBy('name')->pluck('name', 'id')->all(), 'rules' => 'nullable|exists:departments,id'],
+                    ['name' => 'cmo_reference', 'label' => 'CMO reference (optional)', 'rules' => 'nullable|max:80', 'placeholder' => 'CMO No. 25, s. 2015'],
+                    ['name' => 'years', 'label' => 'Years to finish', 'type' => 'number', 'rules' => 'required|integer|min:1|max:6', 'default' => fn () => 4],
+                    ['name' => 'lecture_rate', 'label' => 'Tuition per lecture unit (optional)', 'type' => 'number', 'rules' => 'nullable|numeric|min:0|max:100000'],
+                    ['name' => 'lab_rate', 'label' => 'Tuition per lab unit (optional)', 'type' => 'number', 'rules' => 'nullable|numeric|min:0|max:100000'],
+                    ['name' => 'is_active', 'label' => 'Offered (untick to hide it)', 'type' => 'checkbox', 'rules' => 'boolean'],
+                ],
+            ],
+            'program-majors' => [
+                'model' => Models\ProgramMajor::class, 'title' => 'Majors and minors', 'singular' => 'major or minor', 'division' => 'tertiary',
+                'roles' => [Role::ADMIN, Role::REGISTRAR, Role::DEAN], 'order' => ['name', 'asc'], 'search' => ['code', 'name'], 'with' => ['program'],
+                'help' => 'A major belongs to one program. A minor with no program is open to students of every program.',
+                'filters' => ['kind' => ['label' => 'Type', 'options' => fn () => Models\ProgramMajor::KINDS]],
+                'columns' => ['code' => 'Code', 'name' => 'Name', 'kind' => 'Type', 'program.code' => 'Program'],
+                'fields' => [
+                    ['name' => 'kind', 'label' => 'Type', 'type' => 'select', 'options' => fn () => Models\ProgramMajor::KINDS, 'rules' => 'required|in:major,minor'],
+                    ['name' => 'program_id', 'label' => 'Program (required for a major)', 'type' => 'select', 'options' => fn () => Models\Program::orderBy('code')->pluck('code', 'id')->all(), 'rules' => 'nullable|required_if:kind,major|exists:programs,id'],
+                    ['name' => 'code', 'label' => 'Code', 'rules' => 'required|max:20', 'placeholder' => 'WMA'],
+                    ['name' => 'name', 'label' => 'Name', 'rules' => 'required|max:150', 'placeholder' => 'Web and Mobile Applications'],
+                ],
+            ],
+            'courses' => [
+                'model' => Models\Course::class, 'title' => 'College courses', 'singular' => 'course', 'division' => 'tertiary',
+                'roles' => [Role::ADMIN, Role::REGISTRAR, Role::DEAN], 'order' => ['code', 'asc'], 'search' => ['code', 'title'], 'with' => ['requisites'],
+                'help' => 'Unit-based courses for college (separate from basic-education subjects). Non-credited courses such as NSTP are shown on records but left out of the GWA.',
+                'filters' => ['type' => ['label' => 'Type', 'options' => fn () => Models\Course::TYPES]],
+                'columns' => ['code' => 'Code', 'title' => 'Title', 'lecture_units' => 'Lec units', 'lab_units' => 'Lab units', 'type' => 'Type', 'credited' => 'In GWA', 'prereq_codes' => 'Prerequisites'],
+                'fields' => [
+                    ['name' => 'code', 'label' => 'Code', 'rules' => fn ($m) => ['required', 'max:20', Rule::unique('courses', 'code')->ignore($m?->id)], 'placeholder' => 'IT 101'],
+                    ['name' => 'title', 'label' => 'Title', 'rules' => 'required|max:150'],
+                    ['name' => 'lecture_units', 'label' => 'Lecture units', 'type' => 'number', 'rules' => 'required|numeric|min:0|max:12', 'default' => fn () => 3],
+                    ['name' => 'lab_units', 'label' => 'Lab units', 'type' => 'number', 'rules' => 'required|numeric|min:0|max:12', 'default' => fn () => 0],
+                    ['name' => 'contact_hours', 'label' => 'Contact hours per week', 'type' => 'number', 'rules' => 'required|numeric|min:0|max:40', 'default' => fn () => 3],
+                    ['name' => 'type', 'label' => 'Type', 'type' => 'select', 'options' => fn () => Models\Course::TYPES, 'rules' => 'required|in:core,major,minor,elective,ge'],
+                    ['name' => 'credited', 'label' => 'Counts toward the GWA (untick for NSTP, PE if your school excludes them)', 'type' => 'checkbox', 'rules' => 'boolean', 'default' => fn () => true],
+                    ['name' => 'prereq_codes', 'label' => 'Prerequisites (course codes, comma separated)', 'rules' => 'nullable|max:300', 'placeholder' => 'IT 101, MATH 1'],
+                    ['name' => 'coreq_codes', 'label' => 'Co-requisites (course codes, comma separated)', 'rules' => 'nullable|max:300'],
+                ],
+                'saving' => function ($data, $model) {
+                    CollegeController::$pendingRequisites = ['pre' => $data['prereq_codes'] ?? '', 'co' => $data['coreq_codes'] ?? ''];
+                    unset($data['prereq_codes'], $data['coreq_codes']);
+
+                    return $data;
+                },
+                'validate' => fn ($data) => CollegeController::requisiteErrors($data),
+                'after_save' => fn ($m) => CollegeController::syncRequisites($m),
+            ],
+            'curricula' => [
+                'model' => Models\Curriculum::class, 'title' => 'Curricula', 'singular' => 'curriculum', 'division' => 'tertiary',
+                'roles' => [Role::ADMIN, Role::REGISTRAR, Role::DEAN], 'order' => ['effective_year', 'desc'], 'search' => ['name'], 'with' => ['program'],
+                'help' => 'One version per program and effectivity year. Open "Curriculum builder" to place courses in each year and term.',
+                'panel' => 'college._curricula-panel',
+                'columns' => ['program.code' => 'Program', 'name' => 'Curriculum', 'effective_year' => 'Effective', 'is_active' => 'In use'],
+                'fields' => [
+                    ['name' => 'program_id', 'label' => 'Program', 'type' => 'select', 'options' => fn () => Models\Program::orderBy('code')->pluck('code', 'id')->all(), 'rules' => 'required|exists:programs,id'],
+                    ['name' => 'name', 'label' => 'Name', 'rules' => 'required|max:100', 'placeholder' => 'BSIT Curriculum'],
+                    ['name' => 'effective_year', 'label' => 'Effective from (school year starting)', 'type' => 'number', 'rules' => fn ($m) => ['required', 'integer', 'min:1990', 'max:2100', Rule::unique('curricula', 'effective_year')->where('program_id', request('program_id'))->ignore($m?->id)], 'default' => fn () => (int) date('Y')],
+                    ['name' => 'is_active', 'label' => 'In use', 'type' => 'checkbox', 'rules' => 'boolean', 'default' => fn () => true],
                 ],
             ],
             'session-templates' => [

@@ -80,6 +80,113 @@ class School
         'tertiary' => ['finance', 'online_payments', 'bookstore', 'payroll', 'clinic', 'library', 'guidance', 'gate', 'document_requests', 'custom_templates'],
     ];
 
+    /**
+     * Section 1.1: one install normally runs ONE division (basic education or college). Big integrated
+     * schools may run several in one install ("advanced"). Each division is public or private.
+     */
+    public const DIVISIONS = [
+        'basic' => ['Basic education (Kindergarten to Grade 12)', 'DepEd levels, quarters and DepEd school forms.'],
+        'tertiary' => ['Tertiary (college or university)', 'Colleges, programs and year levels, CHED conventions, custom schedules with gaps.'],
+    ];
+
+    public const SECTORS = ['private' => 'Private', 'public' => 'Public'];
+
+    /** @return list<string> divisions this install runs, e.g. ['basic'] or ['basic', 'tertiary']. */
+    public static function divisions(): array
+    {
+        $saved = json_decode((string) Setting::get('divisions'), true);
+        if (is_array($saved) && ($saved = array_values(array_intersect(array_keys(self::DIVISIONS), $saved)))) {
+            return $saved;
+        }
+
+        // Not chosen yet (older installs): infer from levels that already hold sections or enrollments.
+        $used = GradeLevel::where(fn ($q) => $q->whereHas('sections')->orWhereExists(fn ($e) => $e->from('enrollments')->whereColumn('enrollments.grade_level_id', 'grade_levels.id')))
+            ->distinct()->pluck('department')->map(fn ($d) => $d === 'college' ? 'tertiary' : ($d === 'other' ? null : 'basic'))->filter()->unique();
+        if ($used->isNotEmpty()) {
+            return array_values(array_intersect(array_keys(self::DIVISIONS), $used->all()));
+        }
+
+        return [Setting::get('school_type') === 'tertiary' ? 'tertiary' : 'basic'];
+    }
+
+    public static function offers(string $division): bool
+    {
+        return in_array($division, self::divisions(), true);
+    }
+
+    public static function offersBasic(): bool
+    {
+        return self::offers('basic');
+    }
+
+    public static function offersTertiary(): bool
+    {
+        return self::offers('tertiary');
+    }
+
+    public static function isMultiDivision(): bool
+    {
+        return count(self::divisions()) > 1;
+    }
+
+    /** public or private for one division. */
+    public static function sector(string $division): string
+    {
+        $s = (string) Setting::get('sector_'.$division);
+        if (isset(self::SECTORS[$s])) {
+            return $s;
+        }
+
+        return $division === 'basic' && Setting::get('school_type') === 'public' ? 'public' : 'private';
+    }
+
+    /**
+     * One division's profile value: head, head_position, school_id, permit_no, sig_head or sig_registrar
+     * (signatures return the private storage path). The college registrar falls back to the shared one.
+     */
+    public static function profile(string $division, string $field): ?string
+    {
+        $key = SchoolProfile::DIVISION_KEYS[$division][$field] ?? null;
+        if ($key === null) {
+            return null;
+        }
+        if (str_starts_with($field, 'sig_')) {
+            $v = (string) Setting::get($key.'_path');
+
+            return $v !== '' ? $v : ($field === 'sig_registrar' && $division !== 'basic' ? self::profile('basic', 'sig_registrar') : null);
+        }
+        $v = trim((string) Setting::get($key));
+
+        return $v !== '' ? $v : null;
+    }
+
+    /** Division a grade level belongs to: college levels are tertiary, everything else basic. */
+    public static function divisionOf(?GradeLevel $level): string
+    {
+        return $level?->department === 'college' ? 'tertiary' : 'basic';
+    }
+
+    /** Grade level departments that belong to the divisions this install runs. */
+    public static function departments(): array
+    {
+        return array_values(array_merge(
+            self::offersBasic() ? ['kinder', 'elementary', 'jhs', 'shs'] : [],
+            self::offersTertiary() ? ['college'] : [],
+            ['other'],
+        ));
+    }
+
+    /** Recommended modules: the union of each division's recommendation. */
+    public static function recommendedModules(): array
+    {
+        $out = [];
+        foreach (self::divisions() as $d) {
+            $out = array_merge($out, self::MODULE_DEFAULTS[$d === 'tertiary' ? 'tertiary' : self::sector('basic')]);
+        }
+
+        return array_values(array_intersect(array_keys(self::MODULES), array_unique($out)));
+    }
+
     public static function mode(): string
     {
         // One source of truth: the mode chosen in the installer (SMARTSCHOOL_MODE in .env),
@@ -147,9 +254,7 @@ class School
     {
         $chosen = Setting::get('modules');
         if ($chosen === null || $chosen === '') {
-            $type = (string) (Setting::get('school_type') ?: 'private');
-
-            return in_array($key, self::MODULE_DEFAULTS[$type] ?? self::MODULE_DEFAULTS['private'], true);
+            return in_array($key, self::recommendedModules(), true);
         }
 
         return in_array($key, json_decode((string) $chosen, true) ?: [], true);

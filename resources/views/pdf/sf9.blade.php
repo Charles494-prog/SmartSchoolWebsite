@@ -10,9 +10,9 @@
     <table class="grid">
         <tr><th>Subject</th>@foreach(range(1, $e->gradeLevel->terms) as $t)<th class="c">{{ $t }}</th>@endforeach<th class="c">Final</th><th class="c">Remarks</th></tr>
         @foreach($rc['subjects'] as $s)
-            <tr><td>{{ $s['name'] }}</td>@foreach($s['terms'] as $g)<td class="c">{{ $g }}</td>@endforeach<td class="c b">{{ $s['final'] }}</td><td class="c">{{ $s['remark'] }}</td></tr>
+            <tr><td>{{ $s['name'] }}</td>@foreach($s['terms_shown'] as $g)<td class="c">{{ $g }}</td>@endforeach<td class="c b">{{ $s['final_shown'] }}</td><td class="c">{{ $s['remark'] }}</td></tr>
         @endforeach
-        <tr><td class="b" colspan="{{ $e->gradeLevel->terms + 1 }}">General Average</td><td class="c b">{{ $rc['general_average'] }}</td><td class="c">{{ $rc['general_average'] !== null ? ($rc['general_average'] >= (float) \App\Models\Setting::get('passing_grade') ? 'Promoted' : 'Retained') : '' }}</td></tr>
+        <tr><td class="b" colspan="{{ $e->gradeLevel->terms + 1 }}">General Average</td><td class="c b">{{ $rc['general_average_shown'] }}</td><td class="c">{{ $rc['general_average'] !== null ? ($rc['general_average'] >= $rc['passing'] ? 'Promoted' : 'Retained') : '' }}</td></tr>
     </table>
     @if($rc['honor'])<p class="b">{{ $rc['honor'] }}</p>@endif
     <table class="grid" style="margin-top:8px;width:70%">

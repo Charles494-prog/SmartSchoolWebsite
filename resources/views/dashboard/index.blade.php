@@ -62,6 +62,16 @@
     @endisset
 
     @isset($classes)
+        @if(($formsDue ?? collect())->isNotEmpty())
+            <div class="card mb-4">
+                <h2 class="h2 mb-3">Forms due</h2>
+                <ul class="divide-y divide-slate-100 dark:divide-white/5">
+                    @foreach($formsDue as $row)
+                        <li><a href="{{ route('forms.index', $row['section']) }}" class="flex min-h-11 items-center justify-between gap-3 py-2 text-sm hover:text-brand-600"><span class="min-w-0 truncate"><b>{{ $row['label'] }}</b> <span class="text-slate-500">· {{ $row['section']->label() }}</span></span><x-icon name="chevron" class="h-4 w-4 text-slate-300" /></a></li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
         @if($toCheck->isNotEmpty())
             <div class="card mb-4">
                 <h2 class="h2 mb-3">Classwork to check</h2>

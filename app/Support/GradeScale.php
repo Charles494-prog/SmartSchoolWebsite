@@ -36,23 +36,35 @@ class GradeScale
     /** number = only 0–100; scale = only the scale value; both = "1.25 (95)". */
     public const SHOW = ['number' => 'Number only (e.g. 95)', 'scale' => 'Scale only (e.g. 1.25)', 'both' => 'Both (e.g. 1.25 · 95)'];
 
-    /** @return list<array{min: float, label: string, desc: string}> highest band first */
-    /** @var array<int, ?array> per-request copy of level scales */
-    private static array $levelRows = [];
+    /** @var array<int, array{scale: ?array, pass: ?float, dept: ?string}>|null every level's own scale, loaded once per request */
+    private static ?array $levels = null;
 
-    public static function rows(?int $levelId = null): array
+    /** Each grade level's own scale/passing score, read in ONE query (no N+1 when many students/sections are shown). */
+    private static function levelMap(): array
     {
-        if ($levelId) {
-            if (! array_key_exists($levelId, self::$levelRows) || app()->runningUnitTests()) {
-                self::$levelRows[$levelId] = GradeLevel::whereKey($levelId)->value('grade_scale');
-                if (is_string(self::$levelRows[$levelId])) {
-                    self::$levelRows[$levelId] = json_decode(self::$levelRows[$levelId], true);
-                }
-            }
-            if (is_array(self::$levelRows[$levelId]) && self::$levelRows[$levelId] !== []) {
-                return self::normalize(self::$levelRows[$levelId]);
+        if (app()->runningUnitTests()) {
+            self::$levels = null;
+        }
+        if (self::$levels === null) {
+            try {
+                self::$levels = GradeLevel::query()->get(['id', 'grade_scale', 'passing_grade', 'department'])
+                    ->mapWithKeys(fn ($g) => [$g->id => ['scale' => is_array($g->grade_scale) && $g->grade_scale !== [] ? $g->grade_scale : null, 'pass' => $g->passing_grade !== null ? (float) $g->passing_grade : null, 'dept' => $g->department]])->all();
+            } catch (\Throwable) {
+                self::$levels = []; // no database (pure unit tests)
             }
         }
+
+        return self::$levels;
+    }
+
+    public static function flush(): void
+    {
+        self::$levels = null;
+    }
+
+    /** The school default scale (used by every level without its own). */
+    public static function defaultRows(): array
+    {
         try {
             $rows = json_decode((string) Setting::get('grade_scale'), true);
         } catch (\Throwable) {
@@ -65,6 +77,14 @@ class GradeScale
         return self::normalize($rows);
     }
 
+    /** @return list<array{min: float, label: string, desc: string}> highest band first – the level's own scale, else the default */
+    public static function rows(?int $levelId = null): array
+    {
+        $own = $levelId ? (self::levelMap()[$levelId]['scale'] ?? null) : null;
+
+        return $own ? self::normalize($own) : self::defaultRows();
+    }
+
     private static function normalize(array $rows): array
     {
         return collect($rows)->map(fn ($r) => ['min' => (float) $r['min'], 'label' => (string) ($r['label'] ?? ''), 'desc' => (string) ($r['desc'] ?? '')])
@@ -74,14 +94,23 @@ class GradeScale
     /** Passing score (out of 100) for a level, falling back to the school's. */
     public static function passing(?int $levelId = null): float
     {
-        $own = $levelId ? GradeLevel::whereKey($levelId)->value('passing_grade') : null;
+        $own = $levelId ? (self::levelMap()[$levelId]['pass'] ?? null) : null;
 
-        return (float) ($own ?? (Setting::get('passing_grade') ?: 75));
+        return (float) ($own ?? self::defaultPassing());
+    }
+
+    public static function defaultPassing(): float
+    {
+        try {
+            return (float) (Setting::get('passing_grade') ?: 75);
+        } catch (\Throwable) {
+            return 75.0;
+        }
     }
 
     public static function hasOwn(int $levelId): bool
     {
-        return ! empty(GradeLevel::whereKey($levelId)->value('grade_scale'));
+        return (self::levelMap()[$levelId]['scale'] ?? null) !== null;
     }
 
     public static function preset(string $key): array
@@ -146,16 +175,68 @@ class GradeScale
         return rtrim(rtrim(number_format($g, 2, '.', ''), '0'), '.');
     }
 
-    /** Validate and store the scale from a form (grade_scale[i][min|label|desc], grade_scale_show). */
+    public static function passed(?float $grade, ?int $levelId = null): ?bool
+    {
+        return $grade === null ? null : $grade >= self::passing($levelId);
+    }
+
+    /**
+     * Grade level ids a scale target points at: 'default' => null (the school default),
+     * 'group:<department>' => every level in that group, '<id>' => one level.
+     *
+     * @return list<int>|null
+     */
+    public static function targetLevels(string $target): ?array
+    {
+        if ($target === 'default' || $target === '') {
+            return null;
+        }
+        if (str_starts_with($target, 'group:')) {
+            $dept = substr($target, 6);
+            if (! isset(GradeLevel::DEPARTMENTS[$dept])) {
+                throw ValidationException::withMessages(['scale_target' => 'Choose a grade level group from the list.']);
+            }
+            $ids = GradeLevel::where('department', $dept)->pluck('id')->all();
+            if ($ids === []) {
+                throw ValidationException::withMessages(['scale_target' => 'There are no grade levels in that group yet.']);
+            }
+        } else {
+            $ids = ctype_digit($target) ? GradeLevel::whereKey((int) $target)->pluck('id')->all() : [];
+        }
+        if ($ids === []) {
+            throw ValidationException::withMessages(['scale_target' => 'That grade level no longer exists.']);
+        }
+
+        return $ids;
+    }
+
+    /**
+     * Validate and store the scale from a form (grade_scale[i][min|label|desc], grade_scale_show).
+     * scale_target picks what is edited: the school default, a group or one level (see targetLevels()).
+     * Saving the default never touches levels that have their own scale. scale_reset=1 puts the
+     * target levels back on the default. Forms without scale_target keep the older levels[] behaviour.
+     */
     public static function saveFrom(Request $r): void
     {
-        $levels = GradeComponents::pickedLevels($r);
-        if ($levels && $r->boolean('grade_scale_reset')) {
+        self::flush();
+        $targeted = $r->filled('scale_target');
+        $levels = $targeted ? self::targetLevels((string) $r->input('scale_target')) : GradeComponents::pickedLevels($r);
+        if ($levels && ($r->boolean('scale_reset') || (! $targeted && $r->boolean('grade_scale_reset')))) {
             GradeLevel::whereIn('id', $levels)->update(['grade_scale' => null, 'passing_grade' => null]);
+            self::flush();
 
             return;
         }
         if (! $r->has('grade_scale')) {
+            return;
+        }
+        // A level that still uses the default and was not edited stays on the default.
+        if ($targeted && $levels && ! $r->boolean('scale_touched')) {
+            if ($r->has('grade_scale_show')) {
+                $show = $r->validate(['grade_scale_show' => 'required|in:'.implode(',', array_keys(self::SHOW))])['grade_scale_show'];
+                Setting::put('grade_scale_show', $show);
+            }
+
             return;
         }
         $d = $r->validate([
@@ -175,18 +256,33 @@ class GradeScale
         }
         $pass = $r->validate(['passing_grade' => 'nullable|numeric|between:50,100'])['passing_grade'] ?? null;
         if ($levels) {
-            // Only the ticked levels get this scale and passing score.
+            // Only the chosen levels get this scale and passing score.
             GradeLevel::whereIn('id', $levels)->update(['grade_scale' => $rows->toJson(), 'passing_grade' => $pass]);
         } else {
-            // Every level: this becomes the school's scale and no level keeps its own.
+            // The school default: used by every level that has no scale of its own.
             Setting::put('grade_scale', $rows->toJson());
             if ($pass !== null) {
                 Setting::put('passing_grade', (string) $pass);
             }
-            if ($r->has('levels')) {   // every level was ticked on purpose
+            if (! $targeted && $r->has('levels')) {   // older form: every level was ticked on purpose
                 GradeLevel::query()->update(['grade_scale' => null, 'passing_grade' => null]);
             }
         }
         Setting::put('grade_scale_show', $d['grade_scale_show']);
+        self::flush();
+    }
+
+    /** Data for the editor: the default plus each level's own scale (null = uses default). */
+    public static function editorData(): array
+    {
+        $levels = GradeLevel::orderBy('sort_order')->get(['id', 'name', 'department', 'grade_scale', 'passing_grade']);
+
+        return [
+            'default' => ['rows' => self::defaultRows(), 'pass' => self::defaultPassing()],
+            'levels' => $levels->map(fn ($g) => ['id' => (string) $g->id, 'name' => $g->name, 'dept' => $g->department,
+                'rows' => is_array($g->grade_scale) && $g->grade_scale !== [] ? self::normalize($g->grade_scale) : null,
+                'pass' => $g->passing_grade !== null ? (float) $g->passing_grade : null])->values()->all(),
+            'groups' => $levels->groupBy('department')->keys()->mapWithKeys(fn ($k) => [$k => GradeLevel::DEPARTMENTS[$k] ?? 'Other'])->all(),
+        ];
     }
 }

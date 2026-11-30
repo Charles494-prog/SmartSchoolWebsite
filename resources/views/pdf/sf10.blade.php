@@ -12,11 +12,11 @@
     <table class="grid">
         <tr><th>Subject</th>@foreach(range(1, $e->gradeLevel->terms) as $t)<th class="c">{{ $t }}</th>@endforeach<th class="c">Final rating</th><th class="c">Remarks</th></tr>
         @forelse($rc['subjects'] as $sub)
-            <tr><td>{{ $sub['name'] }}</td>@foreach($sub['terms'] as $g)<td class="c">{{ $g }}</td>@endforeach<td class="c b">{{ $sub['final'] }}</td><td class="c">{{ $sub['remark'] }}</td></tr>
+            <tr><td>{{ $sub['name'] }}</td>@foreach($sub['terms_shown'] as $g)<td class="c">{{ $g }}</td>@endforeach<td class="c b">{{ $sub['final_shown'] }}</td><td class="c">{{ $sub['remark'] }}</td></tr>
         @empty
             <tr><td colspan="9" class="muted">No grades recorded.</td></tr>
         @endforelse
-        <tr><td class="b" colspan="{{ $e->gradeLevel->terms + 1 }}">General average</td><td class="c b">{{ $rc['general_average'] }}</td><td class="c">{{ ucwords(str_replace('_', ' ', $e->status)) }}</td></tr>
+        <tr><td class="b" colspan="{{ $e->gradeLevel->terms + 1 }}">General average</td><td class="c b">{{ $rc['general_average_shown'] }}</td><td class="c">{{ ucwords(str_replace('_', ' ', $e->status)) }}</td></tr>
     </table>
 @endforeach
 @foreach($s->transfers()->get() as $t)

@@ -45,7 +45,7 @@ class StudentController extends Controller
         $this->authorizeStudent($request, $student, 'grades');
         $e = $student->currentEnrollment();
 
-        return response()->json(['data' => $e ? Grading::reportCard($e) : ['subjects' => [], 'general_average' => null, 'honor' => null]]);
+        return response()->json(['data' => $e ? Grading::reportCard($e) : ['subjects' => [], 'general_average' => null, 'honor' => null, 'general_average_shown' => '', 'general_average_desc' => '']]);
     }
 
     public function attendance(Request $request, Student $student)

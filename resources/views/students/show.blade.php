@@ -129,13 +129,13 @@
                         <thead><tr><th>Subject</th>@foreach(range(1, $current->gradeLevel->terms) as $t)<th>{{ \App\Support\School::term($t, $current->gradeLevel->terms) }}</th>@endforeach<th>Final</th><th>Remarks</th></tr></thead>
                         <tbody>
                         @forelse($report['subjects'] as $sub)
-                            <tr><td>{{ $sub['name'] }}</td>@foreach($sub['terms'] as $g)<td>{{ $g ?? '' }}</td>@endforeach<td class="font-semibold">{{ $sub['final'] ?? '' }}</td><td>{{ $sub['remark'] }}</td></tr>
+                            <tr><td>{{ $sub['name'] }}</td>@foreach($sub['terms_shown'] as $g)<td>{{ $g }}</td>@endforeach<td class="font-semibold">{{ $sub['final_shown'] }}</td><td>{{ $sub['remark'] }}</td></tr>
                         @empty
                             <tr><td colspan="9" class="muted">No subjects yet (assign a section with classes).</td></tr>
                         @endforelse
                         </tbody>
                     </table>
-                    @if($report['general_average'])<p class="mt-3 font-semibold">General average: {{ $report['general_average'] }} {{ $report['honor'] ? '· '.$report['honor'] : '' }}</p>@endif
+                    @if($report['general_average'])<p class="mt-3 font-semibold">General average: {{ $report['general_average_shown'] }} {{ $report['honor'] ? '· '.$report['honor'] : '' }}</p>@endif
                 </div>
             @endif
 
@@ -170,9 +170,17 @@
                     <form method="post" action="{{ route('students.account', $s) }}" class="space-y-2">
                         @csrf
                         <x-field name="email" label="Login email" type="email" :value="$s->user?->email ?? $s->email" required />
-                        <button class="btn w-full">{{ $s->user ? 'Reset password' : 'Create login' }}</button>
+                        <button class="btn w-full">{{ $s->user ? 'Save email and reset password' : 'Create login' }}</button>
                     </form>
                 </div>
+                @if($s->user && \App\Services\AccountAccess::canManage(auth()->user(), $s->user))
+                    @include('accounts._panel', ['account' => $s->user, 'title' => 'Student account access'])
+                @endif
+                @foreach($s->guardians as $g)
+                    @if($g->user && \App\Services\AccountAccess::canManage(auth()->user(), $g->user))
+                        @include('accounts._panel', ['account' => $g->user, 'title' => 'Parent account access'])
+                    @endif
+                @endforeach
                 @if($s->status === 'active')
                 <details class="card">
                     <summary class="cursor-pointer font-semibold text-red-700">Transfer out</summary>

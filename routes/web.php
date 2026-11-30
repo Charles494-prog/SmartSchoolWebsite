@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AccountAccessController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AllocationController;
 use App\Http\Controllers\ApplicationController;
@@ -11,6 +12,7 @@ use App\Http\Controllers\CertificateController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\ClassAttendanceController;
 use App\Http\Controllers\ClassCardController;
+use App\Http\Controllers\CollegeController;
 use App\Http\Controllers\CommunicationController;
 use App\Http\Controllers\CrudController;
 use App\Http\Controllers\DashboardController;
@@ -20,6 +22,7 @@ use App\Http\Controllers\DevController;
 use App\Http\Controllers\FinanceController;
 use App\Http\Controllers\FinanceSettingsController;
 use App\Http\Controllers\FirstRunController;
+use App\Http\Controllers\FormRecordsController;
 use App\Http\Controllers\GateController;
 use App\Http\Controllers\GradeApprovalController;
 use App\Http\Controllers\GradebookController;
@@ -27,6 +30,7 @@ use App\Http\Controllers\HealthController;
 use App\Http\Controllers\HelpController;
 use App\Http\Controllers\LibraryController;
 use App\Http\Controllers\ModuleController;
+use App\Http\Controllers\OfficialFormController;
 use App\Http\Controllers\OnlinePaymentController;
 use App\Http\Controllers\PayrollController;
 use App\Http\Controllers\PortalController;
@@ -35,6 +39,7 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\QuizController;
 use App\Http\Controllers\RoomBookingController;
 use App\Http\Controllers\ScholarshipController;
+use App\Http\Controllers\SchoolSetupController;
 use App\Http\Controllers\SectionController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\SetupWizardController;
@@ -194,6 +199,16 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
 
     // Registrar & admin
     Route::middleware('role:admin,registrar')->group(function () {
+        // Account access (record-level checks in AccountAccess::canManage)
+        Route::get('/accounts/{user}', [AccountAccessController::class, 'show'])->name('accounts.show');
+        Route::middleware('throttle:20,1')->group(function () {
+            Route::post('/accounts/{user}/reset-password', [AccountAccessController::class, 'resetPassword'])->name('accounts.reset');
+            Route::post('/accounts/{user}/sign-out', [AccountAccessController::class, 'signOut'])->name('accounts.signout');
+            Route::post('/accounts/{user}/deactivate', [AccountAccessController::class, 'deactivate'])->name('accounts.deactivate');
+            Route::post('/accounts/{user}/restore', [AccountAccessController::class, 'restore'])->name('accounts.restore');
+            Route::put('/accounts/{user}/email', [AccountAccessController::class, 'email'])->name('accounts.email');
+        });
+        Route::post('/students-bulk/reset-passwords', [AccountAccessController::class, 'bulkReset'])->middleware('throttle:5,1')->name('students.bulk-reset');
         Route::get('/applications', [ApplicationController::class, 'index'])->name('applications.index');
         Route::get('/applications/{application}', [ApplicationController::class, 'show'])->name('applications.show');
         Route::post('/applications/{application}/decide', [ApplicationController::class, 'decide'])->name('applications.decide');
@@ -255,6 +270,7 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::post('/passes/{pass}/reissue', [GateController::class, 'reissue'])->middleware('throttle:30,1')->name('passes.reissue');
         Route::post('/passes/{pass}/check-out', [GateController::class, 'checkOut'])->middleware('throttle:60,1')->name('passes.checkout');
         Route::post('/passes/{pass}/revoke', [GateController::class, 'revoke'])->middleware('throttle:60,1')->name('passes.revoke');
+        Route::post('/settings', [GateController::class, 'settings'])->middleware('throttle:30,1')->name('settings');
         Route::post('/scan', [GateController::class, 'scan'])->middleware('throttle:120,1')->name('passes.scan');
     });
 
@@ -303,6 +319,27 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::get('/assignments/{assignment}', [AssignmentController::class, 'show'])->name('assignments.show');
         Route::post('/submissions/{submission}/grade', [AssignmentController::class, 'grade'])->name('assignments.grade');
         Route::get('/submissions/{submission}/file', [AssignmentController::class, 'file'])->name('assignments.file');
+    });
+
+    // Phase 11a: official forms for advisers and teachers (record checks in the controller)
+    Route::middleware(['role:teacher', 'module:official_forms'])->group(function () {
+        Route::get('/sections/{section}/forms', [OfficialFormController::class, 'index'])->name('forms.index');
+        Route::post('/sections/{section}/forms', [OfficialFormController::class, 'generate'])->middleware('throttle:20,1')->name('forms.generate');
+        Route::post('/generated-forms/{form}/submit', [OfficialFormController::class, 'submit'])->name('forms.submit');
+        Route::post('/classes/{class}/forms', [OfficialFormController::class, 'generateClass'])->middleware('throttle:20,1')->name('forms.generate-class');
+        Route::get('/sections/{section}/core-values', [FormRecordsController::class, 'coreValues'])->name('forms.core-values');
+        Route::put('/sections/{section}/core-values', [FormRecordsController::class, 'saveCoreValues'])->middleware('throttle:30,1')->name('forms.core-values.save');
+        Route::get('/sections/{section}/measurements', [FormRecordsController::class, 'measurements'])->name('forms.measurements');
+        Route::put('/sections/{section}/measurements', [FormRecordsController::class, 'saveMeasurements'])->middleware('throttle:30,1')->name('forms.measurements.save');
+    });
+    // Phase 11b: the school head reviews submitted forms (approve and lock, return with a comment, unlock with a reason)
+    Route::middleware(['role:teacher,admin,principal,head,dean', 'module:official_forms'])->group(function () {
+        Route::get('/generated-forms/{form}', [OfficialFormController::class, 'download'])->name('forms.download');
+    });
+    Route::middleware(['role:admin,principal,head,dean', 'module:official_forms'])->group(function () {
+        Route::get('/forms/review', [OfficialFormController::class, 'queue'])->name('forms.review');
+        Route::post('/generated-forms/{form}/review', [OfficialFormController::class, 'review'])->middleware('throttle:60,1')->name('forms.review.decide');
+        Route::post('/generated-forms/{form}/unlock', [OfficialFormController::class, 'unlock'])->middleware('throttle:20,1')->name('forms.unlock');
     });
 
     // Phase 8: class card sections, order, rules, certificates, export/import (owner checks in the controller)
@@ -405,6 +442,9 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::get('/settings/finance', [FinanceSettingsController::class, 'edit'])->name('finance-settings.edit');
         Route::post('/settings/finance', [FinanceSettingsController::class, 'update'])->middleware('throttle:30,1')->name('finance-settings.update');
         Route::post('/settings/data', [DataSettingsController::class, 'update'])->name('data-settings.update');
+        Route::get('/settings/school-setup/{section?}', [SchoolSetupController::class, 'edit'])->name('school-setup.edit');
+        Route::post('/settings/school-setup/{section}', [SchoolSetupController::class, 'update'])->middleware('throttle:30,1')->name('school-setup.update');
+        Route::post('/settings/connection-test', [SchoolSetupController::class, 'testConnection'])->middleware('throttle:10,1')->name('connection.test');
         Route::get('/settings/modules', [ModuleController::class, 'edit'])->name('modules.edit');
         Route::post('/settings/modules', [ModuleController::class, 'update'])->name('modules.update');
         Route::get('/payment-methods', [OnlinePaymentController::class, 'channels'])->name('channels.index');
@@ -432,6 +472,22 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
     });
 
     // Simple record screens (each resource checks its own roles)
+    // Tertiary division (404 unless the school runs a college division).
+    Route::middleware('role:admin')->prefix('college')->name('college.')->group(function () {
+        Route::get('/settings', [CollegeController::class, 'settings'])->name('settings');
+        Route::post('/settings', [CollegeController::class, 'saveSettings'])->middleware('throttle:30,1')->name('settings.save');
+    });
+    Route::middleware('role:admin,registrar,dean')->prefix('college')->name('college.')->group(function () {
+        Route::get('/curricula/{curriculum}/builder', [CollegeController::class, 'builder'])->name('builder');
+        Route::post('/curricula/{curriculum}/builder', [CollegeController::class, 'saveBuilder'])->middleware('throttle:60,1')->name('builder.save');
+        Route::get('/students', [CollegeController::class, 'students'])->name('students');
+        Route::get('/enrollments/{enrollment}', [CollegeController::class, 'enrollment'])->name('enrollment');
+        Route::post('/enrollments/{enrollment}/program', [CollegeController::class, 'saveProgram'])->middleware('throttle:60,1')->name('enrollment.program');
+        Route::post('/enrollments/{enrollment}/enlist', [CollegeController::class, 'enlist'])->middleware('throttle:60,1')->name('enrollment.enlist');
+        Route::delete('/enrollments/{enrollment}/enlist/{enlistment}', [CollegeController::class, 'drop'])->middleware('throttle:60,1')->name('enrollment.drop');
+        Route::post('/enrollments/{enrollment}/grades', [CollegeController::class, 'grades'])->middleware('throttle:60,1')->name('enrollment.grades');
+        Route::post('/enrollments/{enrollment}/assess', [CollegeController::class, 'assess'])->middleware('throttle:30,1')->name('enrollment.assess');
+    });
     Route::get('/manage/{resource}', [CrudController::class, 'index'])->name('crud.index');
     Route::get('/manage/{resource}/create', [CrudController::class, 'create'])->name('crud.create');
     Route::post('/manage/{resource}', [CrudController::class, 'store'])->name('crud.store');

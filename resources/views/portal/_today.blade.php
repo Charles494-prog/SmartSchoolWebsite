@@ -11,7 +11,7 @@
     })->filter()->values();
 @endphp
 <div class="mb-8 grid gap-4 sm:grid-cols-3">
-    @if($may['grades'])<x-stat icon="award" label="General average" :value="$report['general_average'] ?? 'No grades yet'" tone="brand" :href="route('portal.grades')" />@endif
+    @if($may['grades'])<x-stat icon="award" label="General average" :value="$report['general_average'] !== null ? $report['general_average_shown'] : 'No grades yet'" tone="brand" :href="route('portal.grades')" />@endif
     @if($may['attendance'])<x-stat icon="check-square" :label="'Absent this month · '.$late.' late'" :value="$absent" :href="route('portal.attendance')" />@endif
     @if($may['pay'] && \App\Support\School::module('finance'))<x-stat icon="wallet" label="Balance" :value="$balance === null ? '—' : \App\Services\Billing::peso($balance)" :href="route('portal.account')" />@endif
 </div>

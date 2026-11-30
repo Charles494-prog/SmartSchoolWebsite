@@ -19,7 +19,9 @@ use App\Models\StudentAccount;
 use App\Models\Subject;
 use App\Models\Submission;
 use App\Models\User;
+use App\Support\GradeScale;
 use App\Support\Role;
+use App\Support\School;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -102,6 +104,7 @@ class Dashboard
             'advisory' => Section::with('gradeLevel')->where('adviser_id', $u->id)->where('school_year_id', $sy?->id)
                 ->withCount(['enrollments' => fn ($q) => $q->where('status', 'enrolled')])->get(),
             'toCheck' => $classes->filter(fn ($c) => ($toCheck[$c->id] ?? 0) > 0)->map(fn ($c) => ['class' => $c, 'count' => (int) $toCheck[$c->id]])->values(),
+            'formsDue' => School::module('official_forms') ? OfficialForms::dueFor($u, $sy?->id) : collect(),
         ];
     }
 
@@ -156,10 +159,10 @@ class Dashboard
         if ($latest->isEmpty()) {
             return [];
         }
-        $passing = (float) Setting::get('passing_grade');
         $out = [];
         foreach (ClassSubject::with('subject', 'section.gradeLevel')->whereIn('id', $latest->keys())->get() as $cs) {
             $t = (int) $latest[$cs->id];
+            $passing = GradeScale::passing($cs->section->grade_level_id); // level's own passing score, else the default
             foreach (Grading::sheet($cs, $t) as $row) {
                 if ($row['quarterly'] !== null && $row['quarterly'] < $passing) {
                     $out[] = ['student' => $row['student'], 'subject' => $cs->subject->name, 'section' => $cs->section->label(),

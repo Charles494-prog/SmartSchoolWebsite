@@ -75,9 +75,10 @@ class Grading
         return Setting::get('use_transmutation') === '1' ? self::transmute($initial) : (int) round($initial);
     }
 
-    public static function descriptor(?float $grade): string
+    /** Description of a grade on the level's scale (falls back to the school default). */
+    public static function descriptor(?float $grade, ?int $levelId = null): string
     {
-        return GradeScale::descriptor($grade);
+        return GradeScale::descriptor($grade, $levelId);
     }
 
     public static function honor(?float $average): ?string
@@ -222,24 +223,32 @@ class Grading
     /**
      * Report card data (SF9) for an enrollment.
      *
-     * @return array{subjects: array, general_average: ?float, honor: ?string}
+     * Each subject also carries how its grades are shown on the student's level scale
+     * (terms_shown, final_shown, final_desc), resolved once per report card.
+     *
+     * @return array{subjects: array, general_average: ?float, honor: ?string, general_average_shown: string, general_average_desc: string, passing: float, grade_level_id: ?int}
      */
     public static function reportCard(Enrollment $e, $classSubjects = null): array
     {
         $subjects = [];
-        $pass = GradeScale::passing($e->grade_level_id ?? $e->section?->grade_level_id);
+        $level = $e->grade_level_id ?? $e->section?->grade_level_id;
+        $pass = GradeScale::passing($level);
         if ($e->section) {
             $classSubjects ??= $e->section->classSubjects()->with(['subject', 'section.gradeLevel', 'assessments'])->get();
             foreach ($classSubjects->sortBy('subject.name') as $cs) {
                 $terms = self::studentTerms($cs, $e->student);
                 $final = self::finalGrade($terms);
-                $subjects[] = ['name' => $cs->subject->name, 'terms' => $terms, 'final' => $final, 'remark' => $final === null ? '' : ($final >= $pass ? 'Passed' : 'Failed')];
+                $subjects[] = ['name' => $cs->subject->name, 'terms' => $terms, 'final' => $final, 'remark' => $final === null ? '' : ($final >= $pass ? 'Passed' : 'Failed'),
+                    'terms_shown' => array_map(fn ($g) => GradeScale::format($g, $level), $terms),
+                    'final_shown' => GradeScale::format($final, $level), 'final_desc' => GradeScale::descriptor($final, $level)];
             }
         }
         $finals = array_filter(array_column($subjects, 'final'), fn ($g) => $g !== null);
         $ga = ($finals !== [] && count($finals) === count($subjects)) ? round(array_sum($finals) / count($finals), 2) : null;
 
-        return ['subjects' => $subjects, 'general_average' => $ga, 'honor' => self::honor($ga)];
+        return ['subjects' => $subjects, 'general_average' => $ga, 'honor' => self::honor($ga),
+            'general_average_shown' => GradeScale::format($ga, $level), 'general_average_desc' => GradeScale::descriptor($ga, $level),
+            'passing' => $pass, 'grade_level_id' => $level ? (int) $level : null];
     }
 
     /** Recompute and store general averages for a section; returns ranking (best first). */
@@ -253,6 +262,7 @@ class Grading
         $classSubjects = $section->classSubjects()->with(['subject', 'section.gradeLevel', 'assessments', 'submissions'])->get(); // once per section, not per student
         // Periods each subject already submitted/approved – an unfinished period would pull the live year average down.
         $locked = $classSubjects->mapWithKeys(fn ($cs) => [$cs->subject->name => $cs->submissions->whereIn('status', ['submitted', 'approved'])->pluck('term')->map(fn ($t) => (int) $t)->all()])->all();
+        $pass = GradeScale::passing($section->grade_level_id); // once per section
         foreach ($section->enrollments()->where('status', 'enrolled')->with('student')->get() as $e) {
             $e->setRelation('section', $section);
             $rc = self::reportCard($e, $classSubjects);
@@ -267,7 +277,6 @@ class Grading
             } else {
                 $avg = $grades !== [] && ! in_array(null, $grades, true) ? round(array_sum($grades) / count($grades), 2) : null;
             }
-            $pass = GradeScale::passing($section->grade_level_id);
             // 'failed' rows are never shown on public lists – kept private for the adviser and parents.
             $failed = collect($grades)->filter(fn ($g) => $g !== null && $g < $pass)->isNotEmpty();
             $rows[] = ['enrollment' => $e, 'average' => $avg, 'honor' => $failed ? null : self::honor($avg), 'failed' => $failed, 'grades' => $grades];

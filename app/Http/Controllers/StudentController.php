@@ -95,6 +95,7 @@ class StudentController extends Controller
             'sections' => Section::where('school_year_id', $sy?->id)->with('gradeLevel')->get()->mapWithKeys(fn ($s) => [$s->id => $s->label()]),
             'levels' => GradeLevel::orderBy('sort_order')->pluck('name', 'id'),
             'canEdit' => $u->hasRole(...self::EDITORS),
+            'canReset' => $u->hasRole(...self::EDITORS),
         ]);
     }
 

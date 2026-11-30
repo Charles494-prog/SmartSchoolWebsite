@@ -1,18 +1,38 @@
 <div id="grade-scale" class="scroll-mt-24"></div>
 {{-- Grading scale editor (Settings + setup wizard). Posts grade_scale[i][min|label|desc] and grade_scale_show. --}}
 @php
-    $gsLevel = null;
-    $gsRows = old('grade_scale', \App\Support\GradeScale::rows($gsLevel?->id));
+    $gsData = \App\Support\GradeScale::editorData();
+    $gsOldRows = old('grade_scale');
     $gsPresets = collect(\App\Support\GradeScale::PRESETS)->map(fn ($p, $k) => ['name' => $p[0], 'rows' => \App\Support\GradeScale::preset($k)]);
-    $gsPass = (float) old('passing_grade', \App\Support\GradeScale::passing($gsLevel?->id));
 @endphp
 <div x-data="{
-        rows: @js(array_values($gsRows)),
+        data: @js($gsData),
+        target: @js((string) old('scale_target', 'default')),
+        rows: [], pass: 75, touched: false,
         presets: @js($gsPresets),
-        pass: @js($gsPass),
-        add() { this.rows.push({ min: '', label: '', desc: '' }) },
-        remove(i) { if (this.rows.length > 2) this.rows.splice(i, 1) },
-        use(k) { if (k) this.rows = JSON.parse(JSON.stringify(this.presets[k].rows)) },
+        init() {
+            this.load(this.target);
+            const old = @js($gsOldRows ? array_values($gsOldRows) : null);
+            if (old) { this.rows = old; this.pass = @js(old('passing_grade') !== null ? (float) old('passing_grade') : null) ?? this.pass; this.touched = true }
+        },
+        clone(x) { return JSON.parse(JSON.stringify(x)) },
+        levelsOf(t) { if (t === 'default') return []; if (t.startsWith('group:')) return this.data.levels.filter(l => l.dept === t.slice(6)); return this.data.levels.filter(l => l.id === t) },
+        load(t) {
+            const own = this.levelsOf(t).find(l => l.rows);
+            this.rows = this.clone(own ? own.rows : this.data.default.rows);
+            this.pass = own && own.pass !== null ? own.pass : this.data.default.pass;
+            this.touched = false;
+        },
+        status(t) {
+            if (t === 'default') return 'school default';
+            const ls = this.levelsOf(t); const n = ls.filter(l => l.rows).length;
+            return n === 0 ? 'uses default' : (n === ls.length ? 'custom' : n + ' of ' + ls.length + ' custom');
+        },
+        get isCustom() { return this.target !== 'default' && this.levelsOf(this.target).some(l => l.rows) },
+        copyDefault() { this.rows = this.clone(this.data.default.rows); this.pass = this.data.default.pass; this.touched = true },
+        add() { this.rows.push({ min: '', label: '', desc: '' }); this.touched = true },
+        remove(i) { if (this.rows.length > 2) { this.rows.splice(i, 1); this.touched = true } },
+        use(k) { if (k) { this.rows = this.clone(this.presets[k].rows); this.touched = true } },
         sorted() { return [...this.rows].filter(r => r.min !== '' && r.min !== null).sort((a, b) => b.min - a.min) },
         upper(i) { const s = this.sorted(); const r = this.rows[i]; const k = s.indexOf(r); return k <= 0 ? 100 : s[k - 1].min - 0.01 },
         problem() {
@@ -22,7 +42,36 @@
             if (Math.min(...m) !== 0) return 'One row must start at 0 so every grade has a place.';
             return '';
         },
-     }" class="space-y-3">
+     }" x-on:input="touched = true" class="space-y-3">
+    <input type="hidden" name="scale_target" :value="target">
+    <input type="hidden" name="scale_touched" :value="touched ? 1 : 0">
+    <div class="rounded-xl border border-slate-200 p-3 dark:border-white/10">
+        <label class="block"><span class="label">Which scale are you editing?</span>
+            <select class="input" x-model="target" x-on:change="load(target)" x-on:input.stop aria-describedby="gs-status">
+                <option value="default">Default for all levels</option>
+                @if(count($gsData['groups']) > 1)
+                    <optgroup label="Apply to a whole group">
+                        @foreach($gsData['groups'] as $k => $name)<option value="group:{{ $k }}" x-text="@js($name) + ' (' + status(@js('group:'.$k)) + ')'">{{ $name }}</option>@endforeach
+                    </optgroup>
+                @endif
+                @foreach(collect($gsData['levels'])->groupBy('dept') as $dept => $ls)
+                    <optgroup label="{{ $gsData['groups'][$dept] ?? 'Other' }}">
+                        @foreach($ls as $l)<option value="{{ $l['id'] }}" x-text="@js($l['name']) + ' (' + status(@js($l['id'])) + ')'">{{ $l['name'] }}</option>@endforeach
+                    </optgroup>
+                @endforeach
+            </select>
+        </label>
+        <p id="gs-status" class="mt-2 text-xs text-slate-600 dark:text-slate-300" aria-live="polite">
+            <span x-show="target === 'default'">Every level without its own scale uses this one.</span>
+            <span x-show="target !== 'default' && !isCustom">This uses the default scale. Change anything below and save to give it its own.</span>
+            <span x-show="isCustom">This has its own scale. Saving updates it; the default is not changed.</span>
+        </p>
+        <div class="mt-2 flex flex-wrap gap-2" x-show="target !== 'default'" x-cloak>
+            <button type="button" class="btn btn-sm min-h-11" x-on:click="copyDefault()"><x-icon name="layers" class="h-4 w-4" /> Copy from default</button>
+            <button type="submit" name="scale_reset" value="1" class="btn btn-sm min-h-11" x-show="isCustom"
+                    x-on:click="if (!confirm('Put this back on the default scale? Its own scale and passing score will be removed.')) $event.preventDefault()"><x-icon name="history" class="h-4 w-4" /> Reset to default</button>
+        </div>
+    </div>
     <input type="hidden" name="passing_present" value="1">
     <div class="flex flex-wrap items-end gap-3">
         <label class="block min-w-0 flex-1"><span class="label">Start from a ready-made scale</span>
@@ -32,7 +81,7 @@
             </select>
         </label>
         <label class="block w-full sm:w-64"><span class="label">On grades and report cards, show</span>
-            <select name="grade_scale_show" class="input">
+            <select name="grade_scale_show" class="input" x-on:input.stop>
                 @foreach(\App\Support\GradeScale::SHOW as $k => $l)<option value="{{ $k }}" @selected(old('grade_scale_show', \App\Support\GradeScale::show()) === $k)>{{ $l }}</option>@endforeach
             </select>
         </label>

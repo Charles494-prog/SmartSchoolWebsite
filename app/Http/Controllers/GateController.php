@@ -23,7 +23,7 @@ class GateController extends Controller
             'day' => ['nullable', Rule::in(['today', 'yesterday', 'week', 'month'])],
         ]);
         $q = trim((string) $request->query('q'));
-        $passes = VisitorPass::with('issuer')
+        $passes = VisitorPass::with('issuer')->withCount(['scans as entries_count' => fn ($s) => $s->where('direction', 'in')])
             ->when($q !== '', fn ($w) => $w->where(fn ($s) => $s->where('visitor_name', 'like', '%'.addcslashes($q, '%_\\').'%')
                 ->orWhere('purpose', 'like', '%'.addcslashes($q, '%_\\').'%')
                 ->orWhere('visiting', 'like', '%'.addcslashes($q, '%_\\').'%')))
@@ -37,7 +37,8 @@ class GateController extends Controller
             'passes' => $passes,
             'inside' => VisitorPass::status('inside')->count(),
             'todayCount' => VisitorPass::where('created_at', '>=', today())->count(),
-            'hours' => (int) Setting::get('visitor_pass_hours', 8),
+            'hours' => min((int) Setting::get('visitor_pass_hours', 8), VisitorPasses::maxHours()),
+            'maxHours' => VisitorPasses::maxHours(),
         ]);
     }
 
@@ -48,7 +49,8 @@ class GateController extends Controller
             'purpose' => 'required|string|max:160',
             'visiting' => 'nullable|string|max:120',
             'id_presented' => 'nullable|string|max:60',
-            'hours' => 'required|integer|min:1|max:72',
+            'mode' => ['nullable', Rule::in(array_keys(VisitorPass::MODES))],
+            'hours' => 'required|integer|min:1|max:'.VisitorPasses::maxHours(),
         ]);
         [$pass, $code] = VisitorPasses::issue($data, $request->user());
         $this->remember($pass, $code);
@@ -61,7 +63,7 @@ class GateController extends Controller
         $code = session(self::SESSION_KEY.'.'.$pass->id);
 
         return view('gate.pass', [
-            'pass' => $pass->load('issuer'),
+            'pass' => $pass->load(['issuer', 'scans.guardUser']),
             'qr' => $code && $pass->state() === 'expected' ? Qr::svg($code, 220) : null,
         ]);
     }
@@ -104,6 +106,21 @@ class GateController extends Controller
         session()->forget(self::SESSION_KEY.'.'.$pass->id);
 
         return back()->with('ok', 'Pass cancelled. Its QR will be refused at the gate.');
+    }
+
+    /** Gate settings (admin only): default and longest pass validity. */
+    public function settings(Request $request)
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+        $data = $request->validate([
+            'visitor_pass_max_hours' => 'required|integer|min:1|max:72',
+            'visitor_pass_hours' => 'required|integer|min:1|lte:visitor_pass_max_hours',
+        ]);
+        foreach ($data as $k => $v) {
+            Setting::put($k, (string) $v);
+        }
+
+        return back()->with('ok', 'Gate settings saved.');
     }
 
     private function remember(VisitorPass $pass, string $code): void

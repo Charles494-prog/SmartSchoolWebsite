@@ -6,6 +6,7 @@ use App\Models\Announcement;
 use App\Models\Application;
 use App\Models\Assignment;
 use App\Models\Department;
+use App\Models\GeneratedForm;
 use App\Models\GradeSubmission;
 use App\Models\PaymentProof;
 use App\Models\ScholarshipApplication;
@@ -124,6 +125,7 @@ class Nav
             $g['Leadership'] = array_values(array_filter([
                 $item('Sign Mode', 'sign.index', 'check-square', 'Everything waiting for your approval, one at a time', 'emerald') + ['badge' => $signCount],
                 $item('Grade approvals', 'approvals.index', 'check-square', 'Grades by section and status', 'amber', 'approvals.*'),
+                $is(Role::PRINCIPAL, Role::DEAN, Role::HEAD) && School::module('official_forms') ? $item('Forms to review', 'forms.review', 'file', 'Approve or return submitted school forms', 'emerald', 'forms.review') + ['badge' => GeneratedForm::where('status', 'submitted')->count()] : null,
                 School::allows('classwork') ? $item('Class card imports', 'card-imports.index', 'inbox', 'Approve content copied into class cards', 'violet', 'card-imports.*') + ['badge' => ClassCards::pendingImportsFor($u)->count()] : null,
                 $is(Role::PRINCIPAL, Role::DEAN) ? $item('Students', 'students.index', 'users', 'Find a student, profiles and guardians', 'indigo', 'students.*') : null,
                 $is(Role::PRINCIPAL, Role::DEAN) ? $item('Students hub', 'students.hub', 'layers', 'What needs attention, and every student tool', 'indigo') : null,
@@ -179,6 +181,9 @@ class Nav
             }
             if ($r === Role::ADMIN) {
                 $acad[] = $item('Grade approvals', 'approvals.index', 'check-square', 'Approve grades teachers submitted', 'amber', 'approvals.*') + ['badge' => GradeSubmission::where('status', 'submitted')->count()];
+                if (School::module('official_forms')) {
+                    $acad[] = $item('Forms to review', 'forms.review', 'file', 'Approve or return submitted school forms', 'emerald', 'forms.review');
+                }
             }
             $acad[] = $item('Honor roll', 'honors', 'award', 'Ranking and honors per section', 'amber');
             $acad[] = $item('Timetable', 'timetable', 'clock', 'Weekly schedule by room, section or teacher', 'sky');
@@ -253,6 +258,17 @@ class Nav
             $g['Clinic & library'] = $more;
         }
 
+        if ($is(Role::ADMIN, Role::REGISTRAR, Role::DEAN) && School::offers('tertiary')) {
+            $g['College'] = array_values(array_filter([
+                $item('College students', 'college.students', 'users', 'Program, major, minor, enlisted courses and GWA', 'indigo', 'college.students*'),
+                $crud('College programs', 'programs', 'cap', 'Degree programs and CMO references'),
+                $crud('Majors and minors', 'program-majors', 'layers', 'Specializations per program and minors'),
+                $crud('College courses', 'courses', 'book', 'Units, prerequisites and course types'),
+                $crud('Curricula', 'curricula', 'calendar', 'Curriculum versions and the curriculum builder'),
+                $is(Role::ADMIN) ? $item('College settings', 'college.settings', 'settings', 'Terms and tuition per unit', 'slate', 'college.settings*') : null,
+            ]));
+        }
+
         $g['Help'] = [$item('How it works', 'guide', 'sparkles', 'The school flow step by step, and who does what', 'violet')];
 
         if ($is(Role::ADMIN)) {
@@ -260,6 +276,7 @@ class Nav
                 $item('School settings', 'settings.edit', 'settings', 'Name, logo, grading and rules'),
                 ...(School::module('bookstore') ? [$item('Bookstore', 'shop.manage', 'tag', 'Bookstore items and orders', 'amber', 'shop.manage')] : []),
                 ...(School::module('online_payments') ? [$item('Payment methods', 'channels.index', 'banknote', 'GCash / bank accounts and QR codes for online payments', 'emerald', 'channels.*')] : []),
+                $item('Setup choices', 'school-setup.edit', 'sparkles', 'Internet, country and ID numbers, school type, profile, sign-in, alerts, roles and heads', 'indigo', 'school-setup.*'),
                 $item('Modules', 'modules.edit', 'layers', 'Turn optional parts of E-Skwela on or off'),
                 $crud('School years', 'school-years', 'calendar', 'Start a new school year'),
                 $crud('Grade levels', 'grade-levels', 'cap', 'Kinder to Grade 12'),

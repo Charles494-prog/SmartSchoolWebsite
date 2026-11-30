@@ -3,9 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Department;
-use App\Models\Setting;
+use App\Models\GeneratedForm;
 use App\Services\Approvals;
 use App\Services\Grading;
+use App\Services\OfficialForms;
+use App\Support\GradeScale;
+use App\Support\School;
 use Illuminate\Http\Request;
 
 /**
@@ -32,12 +35,27 @@ class SignModeController extends Controller
                     'facts' => [
                         ['Students', $grades->count()],
                         ['Average', $grades->isEmpty() ? '–' : number_format($grades->avg(), 1)],
-                        ['Below passing', $grades->filter(fn ($g) => $g < (float) Setting::get('passing_grade', '75'))->count()],
+                        ['Below passing', $grades->filter(fn ($g) => $g < GradeScale::passing($s->classSubject->section->grade_level_id))->count()],
                     ],
                     'url' => route('approvals.show', $s),
                     'action' => route('gradebook.review', $s),
                 ];
             })->values();
+
+        // Official forms submitted by advisers (Phase 11b).
+        if (School::module('official_forms') && OfficialForms::canReview($request->user())) {
+            $forms = GeneratedForm::with('definition', 'section.gradeLevel', 'generator')->where('status', 'submitted')->orderBy('submitted_at')->limit(100)->get()
+                ->map(fn ($f) => [
+                    'id' => 'form-'.$f->id,
+                    'kind' => 'Form',
+                    'title' => $f->definition->name.' · '.$f->section?->label(),
+                    'meta' => $f->periodLabel().' · '.($f->generator?->name ?? 'Adviser'),
+                    'facts' => [['Format', strtoupper($f->extension())], ['Submitted', $f->submitted_at?->format('M j, Y') ?? '–']],
+                    'url' => route('forms.download', $f->extension() === 'pdf' ? [$f, 'preview' => 1] : $f),
+                    'action' => route('forms.review.decide', $f),
+                ]);
+            $items = $items->concat($forms)->values();
+        }
 
         return view('sign.index', ['items' => $items]);
     }

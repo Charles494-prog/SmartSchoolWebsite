@@ -9,13 +9,13 @@ use App\Models\Student;
 use App\Models\User;
 use App\Notifications\GeneralNotice;
 use App\Services\Billing;
+use App\Support\AdminAlerts;
 use App\Support\ParentAccess;
 use App\Support\PayOptions;
 use App\Support\Role;
 use App\Support\School;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -93,7 +93,7 @@ class OnlinePaymentController extends Controller
             'payment_channel_id' => $d['payment_channel_id'], 'amount' => $d['amount'], 'reference' => $d['reference'], 'paid_on' => today()->toDateString(), 'purpose' => $d['purpose'] ?? null, 'pay_key' => $d['pay_key'] ?? null,
             'screenshot_path' => $request->file('screenshot')->store('payment-proofs', 'local'), 'submitted_by' => $u->id,
         ]);
-        Notification::send(User::whereIn('role', [Role::CASHIER, Role::ADMIN])->where('is_active', true)->get(),
+        AdminAlerts::send('payment_proof', User::whereIn('role', [Role::CASHIER, Role::ADMIN])->where('is_active', true)->get(),
             new GeneralNotice('Online payment to check', $u->name.' sent '.Billing::peso($proof->amount).' for '.$student->full_name.'.', route('finance.proofs', [], false)));
 
         return back()->with('ok', 'Thank you! The cashier will check your payment and send the official receipt.');

@@ -3,6 +3,7 @@
 use App\Http\Middleware\AccountGuard;
 use App\Http\Middleware\EnsureOnboarded;
 use App\Http\Middleware\Idempotency;
+use App\Http\Middleware\LanOnlyAccess;
 use App\Http\Middleware\RequestId;
 use App\Http\Middleware\RequireModule;
 use App\Http\Middleware\RoleMiddleware;
@@ -27,6 +28,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prepend(RequestId::class);
         $middleware->append(SecurityHeaders::class);
         $middleware->appendToGroup('web', AccountGuard::class);
+        $middleware->appendToGroup('web', LanOnlyAccess::class);
         $middleware->appendToGroup('web', EnsureOnboarded::class);
         $middleware->appendToGroup('web', Idempotency::class);
         $middleware->redirectGuestsTo(fn () => route('login'));

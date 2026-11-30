@@ -95,6 +95,7 @@ class GradeScaleTest extends TestCase
     {
         $levels = GradeLevel::orderBy('sort_order')->get();
         $g1 = $levels->firstWhere('name', 'Grade 1');
+        Setting::put('divisions', json_encode(['basic', 'tertiary']));
         $this->post('/setup-wizard/levels', [
             'offered' => $levels->pluck('id')->all(),
             'names' => [$g1->id => 'Grade One'],

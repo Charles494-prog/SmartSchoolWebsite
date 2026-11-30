@@ -16,7 +16,15 @@
         'sections' => 'A section is a class of students, like "Grade 7 – Mabini". Give it an adviser and a room. Teachers per subject are assigned afterwards in Classes & sections.',
         'email' => 'Used for absence alerts, announcements, receipts and sign-in codes. Get these from your email provider – Gmail (with an app password), Brevo, Mailgun or your web host. You can skip this and do it later in School settings.',
         'documents' => 'These show on the online application form. Tick "Required" for documents that must be attached before a family can send the form.',
-        'fees' => 'Public schools usually charge no tuition. Private schools can use one amount for everyone or a different amount per grade level.',
+        'fees' => 'Public schools usually charge no tuition. Private schools can use one amount for everyone or a different amount per grade level. (School type is set in the School type step.)',
+        'connect' => 'This decides which internet features are offered, so you are not asked about things that cannot work. Not sure? Press Test connection.',
+        'country' => 'Loads sensible starting values. Everything stays editable.',
+        'type' => 'I will recommend modules and a role tree based on this.',
+        'modules' => 'The recommended set is already ticked for your school type. You can just press Save and continue.',
+        'access' => 'The recommended settings are already chosen. Change them only if you need to.',
+        'data' => 'The recommended values suit most schools.',
+        'roles' => 'Pick the preset that matches your school, then name the head of each department.',
+        'review' => 'Press Edit next to anything you want to change. Everything stays editable in Settings, School setup.',
     ];
 @endphp
 <x-layouts.app title="Set up your school">
@@ -59,7 +67,16 @@
 
                 @if($errors->any())<div class="mt-6 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">{{ $errors->first() }}</div>@endif
 
-                <form id="wizard-form" enctype="multipart/form-data" method="post" action="{{ in_array($step, ['welcome', 'students', 'done']) ? '#' : route('setup.save', $step) }}" class="mt-6 space-y-5">
+                <form id="wizard-form" enctype="multipart/form-data" method="post" action="{{ in_array($step, ['welcome', 'students', 'review', 'done']) ? '#' : route('setup.save', $step) }}" class="mt-6 space-y-5"
+                      @if(isset(\App\Services\SetupSections::SECTIONS[$step]))
+                      x-data="{ saved: '', t: null,
+                          autosave() { clearTimeout(this.t); this.t = setTimeout(async () => {
+                              const f = new FormData($el); f.delete('logo'); ['sig_head', 'sig_registrar', 'sig_tertiary_head', 'sig_tertiary_registrar'].forEach(k => f.delete(k));
+                              try { const r = await fetch($el.action, { method: 'POST', body: f, headers: { 'Accept': 'application/json' } }); this.saved = r.ok ? 'Saved' : 'Not saved yet – check the highlighted answers'; } catch (e) { this.saved = 'Not saved – no connection'; }
+                          }, 800); } }"
+                      x-on:change="autosave()" x-on:click="if ($event.target.closest('[role=switch]')) $nextTick(() => autosave())"
+                      @endif>
+                    @if(isset(\App\Services\SetupSections::SECTIONS[$step]))<p class="text-xs text-slate-500" aria-live="polite" x-text="saved"></p>@endif
                     @csrf
                     @switch($step)
                         @case('welcome')
@@ -72,13 +89,7 @@
                             @break
 
                         @case('school')
-                            <x-field name="school_name" label="School name" :value="$S('school_name') === 'My School' ? '' : $S('school_name')" required autofocus />
-                            <x-field name="school_address" label="Address" :value="$S('school_address')" />
-                            <div class="grid gap-5 sm:grid-cols-2">
-                                <x-field name="school_head" label="Principal / school head" :value="$S('school_head')" />
-                                <x-field name="school_phone" label="Phone" :value="$S('school_phone')" />
-                            </div>
-                            <x-field name="school_email" label="School email" type="email" :value="$S('school_email')" />
+                            @include('setup.partials.profile')
                             <div x-data="{ preview: @js(\App\Models\Setting::logoUrl()), err: '', max: {{ \App\Models\Setting::logoMaxKb() * 1024 }} }">
                                 <span class="label">School logo <span class="font-normal text-slate-500">(optional)</span></span>
                                 <div class="flex items-center gap-4">
@@ -115,7 +126,7 @@
                             @break
 
                         @case('levels')
-                            @php $depts = \App\Models\GradeLevel::DEPARTMENTS; @endphp
+                            @php $depts = array_intersect_key(\App\Models\GradeLevel::DEPARTMENTS, array_flip(\App\Support\School::departments())); @endphp
                             <div x-data="{ adds: [], programs: [] }" class="space-y-5">
                                 @foreach($levels->groupBy('department') as $dept => $group)
                                     <div>
@@ -132,6 +143,7 @@
                                     </div>
                                 @endforeach
                                 <p class="text-xs text-slate-500">Click a name to rename it. Untick levels you don't offer; levels that already have sections or students are kept.</p>
+                                @if($keptLevels->isNotEmpty())<p class="rounded-xl bg-slate-50 p-3 text-xs text-slate-600 dark:bg-white/5">Not part of the divisions this install runs: {{ $keptLevels->implode(', ') }} – kept because it has students. <a class="link" href="{{ route('setup.wizard', 'type') }}">Change school type</a></p>@endif
 
                                 {{-- Add a single level --}}
                                 <div class="space-y-2 rounded-xl border border-dashed border-slate-300 p-3 dark:border-white/15">
@@ -147,6 +159,7 @@
                                 </div>
 
                                 {{-- College programs --}}
+                                @if(\App\Support\School::offersTertiary())
                                 <div class="space-y-2 rounded-xl border border-dashed border-slate-300 p-3 dark:border-white/15">
                                     <p class="text-sm font-semibold text-slate-900">Offer college courses or programs</p>
                                     <p class="text-xs text-slate-500">Each program gets a level per year, e.g. "BSIT – 1st Year" to "BSIT – 4th Year". Students move up within their program.</p>
@@ -162,6 +175,7 @@
                                     <button type="button" class="btn btn-sm" x-on:click="programs.push({ name: '', code: '', years: '4' })"><x-icon name="plus" class="h-4 w-4" /> Add a program</button>
                                     <p class="text-xs text-slate-500">College grades often use 1.00–5.00. Set that per level in the next step (Subjects &amp; grading → Grading scale).</p>
                                 </div>
+                                @endif
                             </div>
                             @break
 
@@ -205,7 +219,7 @@
                                 </div>
                                 <div class="border-t border-slate-100 pt-4 dark:border-white/10">
                                     <h3 class="text-sm font-semibold text-slate-900">Grading scale</h3>
-                                    <p class="mb-3 text-xs text-slate-500">How grades look: 0–100 like DepEd, 1.00–5.00, a 4.0 GPA, letters, or your own.</p>
+                                    <p class="mb-3 text-xs text-slate-500">How grades look: 0–100 like DepEd, 1.00–5.00, a 4.0 GPA, letters, or your own. Kindergarten, grade school and college can each have their own – pick one below.</p>
                                     @include('partials.grade-scale')
                                 </div>
                                 <p class="text-xs text-slate-500">Want to add or rename subjects? Use <a class="link" href="{{ route('crud.index', 'subjects') }}" target="_blank">Subjects</a> after setup.</p>
@@ -368,12 +382,12 @@
                         @case('fees')
                             @php $tv = array_values(array_filter($tuition)); @endphp
                             <div x-data="{ type: @js($S('school_type')), mode: @js($S('tuition_mode')) }" class="space-y-5">
-                                <div class="grid gap-3 sm:grid-cols-2">
+                                <div class="grid gap-3 sm:grid-cols-2" x-show="false">
                                     @foreach(['public' => ['Public school', 'No tuition – students pay ₱0.'], 'private' => ['Private school', 'Students pay tuition.']] as $v => [$t, $d])
                                         <label class="flex min-h-11 cursor-pointer gap-3 rounded-xl border p-4" :class="type === '{{ $v }}' ? 'border-brand-600 ring-1 ring-brand-600' : 'border-slate-200'"><input type="radio" name="school_type" value="{{ $v }}" x-model="type" class="mt-1"><span><span class="block text-sm font-semibold">{{ $t }}</span><span class="block text-xs text-slate-500">{{ $d }}</span></span></label>
                                     @endforeach
                                 </div>
-                                <div x-show="type === 'private'" x-cloak class="space-y-4">
+                                <div x-show="type !== 'public'" x-cloak class="space-y-4">
                                     <div class="grid gap-3 sm:grid-cols-2">
                                         @foreach(['same' => 'Same for every grade level', 'per_level' => 'Different per grade level'] as $v => $t)
                                             <label class="flex min-h-11 cursor-pointer items-center gap-3 rounded-xl border p-3 text-sm font-medium" :class="mode === '{{ $v }}' ? 'border-brand-600 ring-1 ring-brand-600' : 'border-slate-200'"><input type="radio" name="tuition_mode" value="{{ $v }}" x-model="mode"> {{ $t }}</label>
@@ -424,6 +438,21 @@
                                 @error('two_step')<p class="field-error">{{ $message }}</p>@enderror
                                 <p class="text-xs text-slate-500">Turn this on only after email works – otherwise people can't receive their code.</p>
                             </fieldset>
+                            @break
+
+                        @case('connect')
+                        @case('country')
+                        @case('type')
+                        @case('modules')
+                        @case('access')
+                        @case('data')
+                        @case('roles')
+                            @include('setup.partials.'.$step, $sectionData)
+                            @if($step === 'modules')<button name="recommended" value="1" class="btn btn-sm min-h-11">Use the recommended set</button>@endif
+                            @break
+
+                        @case('review')
+                            @include('setup.partials.review')
                             @break
 
                         @case('students')
@@ -480,7 +509,7 @@
                 <div class="ml-auto flex gap-2">
                     @if($step === 'done')
                         <form method="post" action="{{ route('setup.finish') }}">@csrf<button class="btn btn-primary">Go to my dashboard</button></form>
-                    @elseif(in_array($step, ['welcome', 'students']))
+                    @elseif(in_array($step, ['welcome', 'students', 'review']))
                         @if($step === 'welcome')<form method="post" action="{{ route('setup.finish') }}">@csrf<button class="btn">I'll set up later</button></form>@endif
                         <a href="{{ $skip }}" class="btn btn-primary">{{ $step === 'welcome' ? "Let's go" : 'Continue' }}</a>
                     @elseif($accounts)

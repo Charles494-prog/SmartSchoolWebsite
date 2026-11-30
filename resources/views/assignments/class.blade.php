@@ -35,6 +35,7 @@
             @endforeach
             <a href="{{ route('gradebook.show', $class) }}" class="-mb-px border-b-2 border-transparent px-4 py-2.5 text-sm font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">Grades</a>
             @if(auth()->user()->hasRole('admin', 'registrar') || $class->teacher_id === auth()->id())<a href="{{ route('class-attendance.show', $class) }}" class="-mb-px border-b-2 border-transparent px-4 py-2.5 text-sm font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">Attendance</a>@endif
+            @if(\App\Support\School::module('official_forms') && auth()->user()->hasRole('teacher'))<a href="{{ route('forms.index', [$class->section_id, 'class' => $class->id]) }}" class="-mb-px border-b-2 border-transparent px-4 py-2.5 text-sm font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">Forms</a>@endif
             <button type="button" class="btn btn-primary mb-2 ml-auto" x-on:click="create = true"><x-icon name="plus" class="h-4 w-4" /> Create</button>
         </div>
 

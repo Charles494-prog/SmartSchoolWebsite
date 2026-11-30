@@ -11,6 +11,7 @@ use App\Models\Section;
 use App\Models\Setting;
 use App\Models\Subject;
 use App\Models\User;
+use App\Services\SetupSections;
 use App\Services\Tuition;
 use App\Support\Admission;
 use App\Support\GradeComponents;
@@ -34,7 +35,11 @@ class SetupWizardController extends Controller
     /** key => [title shown in the progress list, question asked by the assistant] */
     public const STEPS = [
         'welcome' => ['Get started', "Let's get started!"],
-        'school' => ['Your school', 'First, tell me about your school.'],
+        'connect' => ['Internet', 'Can this server reach the internet?'],
+        'country' => ['Country and ID numbers', 'Where is your school, and how should student numbers look?'],
+        'type' => ['School type', 'What kind of school is this?'],
+        'modules' => ['Modules', 'Which parts of E-Skwela will you use?'],
+        'school' => ['Your school', 'Tell me about your school.'],
         'year' => ['School year', 'Which school year are we setting up?'],
         'levels' => ['Grade levels', 'Which grade levels does your school offer?'],
         'rooms' => ['Rooms', 'What rooms do you have, and how many students fit in each?'],
@@ -44,7 +49,11 @@ class SetupWizardController extends Controller
         'fees' => ['Fees', 'Is your school public or private?'],
         'documents' => ['Admission documents', 'Which documents should families submit?'],
         'email' => ['Email & sign-in', 'Which email account should E-Skwela send from?'],
-        'students' => ['Students & QR IDs', "Almost done! Here's how students get in."],
+        'access' => ['Sign-in and alerts', 'Where may students sign in, and what should I tell you about?'],
+        'data' => ['Data and backups', 'How long should E-Skwela keep backups and records?'],
+        'roles' => ['Roles and heads', 'Who leads each department?'],
+        'students' => ['Students & QR IDs', "Here's how students get in."],
+        'review' => ['Review', 'Here is everything you set up.'],
         'done' => ['Done', "You're all set!"],
     ];
 
@@ -76,20 +85,27 @@ class SetupWizardController extends Controller
             'next' => $keys[$i + 1] ?? null,
             'prev' => $keys[$i - 1] ?? null,
             'year' => $year,
-            'levels' => GradeLevel::orderBy('sort_order')->get(),
+            'levels' => GradeLevel::orderBy('sort_order')->whereIn('department', School::departments())->get(),
+            'keptLevels' => $step === 'levels' ? GradeLevel::whereNotIn('department', School::departments())->where(fn ($q) => $q->whereHas('sections')->orWhereExists(fn ($e) => $e->from('enrollments')->whereColumn('enrollments.grade_level_id', 'grade_levels.id')))->orderBy('sort_order')->pluck('name') : collect(),
             'rooms' => Room::orderBy('name')->get(),
             'teachers' => User::where('role', Role::TEACHER)->orderBy('name')->pluck('name', 'id'),
             'staff' => User::whereNotIn('role', [Role::STUDENT, Role::PARENT])->where('id', '!=', auth()->id())->orderBy('name')->get(),
             'sections' => $year ? Section::with('gradeLevel', 'adviser')->where('school_year_id', $year->id)->get() : collect(),
             'weights' => Subject::selectRaw('ww_weight, pt_weight, qa_weight, at_weight, count(*) c')->groupBy('ww_weight', 'pt_weight', 'qa_weight', 'at_weight')->orderByDesc('c')->first(),
             'tuition' => Tuition::current(),
+            'sectionData' => isset(SetupSections::SECTIONS[$step]) ? SetupSections::data($step) : [],
         ]);
     }
 
     public function save(Request $request, string $step)
     {
         abort_unless(isset(self::steps()[$step]), 404);
-        $message = $this->{'save'.Str::studly($step)}($request);
+        $message = isset(SetupSections::SECTIONS[$step])
+            ? SetupSections::save($step, $request)
+            : $this->{'save'.Str::studly($step)}($request);
+        if ($request->expectsJson()) {
+            return response()->json(['message' => $message]); // autosave
+        }
         if ($request->boolean('stay')) {
             return redirect()->route('setup.wizard', $step)->with('wizard_ok', $message);
         }
@@ -132,15 +148,13 @@ class SetupWizardController extends Controller
 
     private function saveSchool(Request $r): string
     {
-        $d = $r->validate(['school_name' => 'required|max:150', 'school_address' => 'nullable|max:255', 'school_head' => 'nullable|max:150', 'school_phone' => 'nullable|max:50', 'school_email' => 'nullable|email|max:150'] + Setting::logoRules(), Setting::logoMessages());
-        foreach (collect($d)->except('logo') as $k => $v) {
-            Setting::put($k, (string) $v);
-        }
+        $r->validate(Setting::logoRules(), Setting::logoMessages());
+        $message = SetupSections::save('profile', $r);
         if ($r->hasFile('logo')) {
             Setting::storeLogo($r->file('logo'));
         }
 
-        return 'Saved your school details.';
+        return $message;
     }
 
     private function saveYear(Request $r): string
@@ -172,8 +186,8 @@ class SetupWizardController extends Controller
         $d = $r->validate([
             'offered' => 'array', 'offered.*' => 'integer|exists:grade_levels,id',
             'names' => 'array', 'names.*' => 'nullable|string|max:60',
-            'new_levels' => 'array|max:30', 'new_levels.*.name' => 'nullable|string|max:60', 'new_levels.*.department' => 'nullable|in:'.implode(',', array_keys(GradeLevel::DEPARTMENTS)),
-            'programs' => 'array|max:30', 'programs.*.name' => 'nullable|string|max:45', 'programs.*.code' => 'nullable|string|max:12', 'programs.*.years' => 'nullable|integer|between:1,6',
+            'new_levels' => 'array|max:30', 'new_levels.*.name' => 'nullable|string|max:60', 'new_levels.*.department' => 'nullable|in:'.implode(',', School::departments()),
+            'programs' => [School::offersTertiary() ? 'array' : 'prohibited', 'max:30'], 'programs.*.name' => 'nullable|string|max:45', 'programs.*.code' => 'nullable|string|max:12', 'programs.*.years' => 'nullable|integer|between:1,6',
         ]);
         $keep = collect($d['offered'] ?? [])->map(fn ($v) => (int) $v);
         foreach ($d['names'] ?? [] as $id => $name) {
@@ -184,7 +198,7 @@ class SetupWizardController extends Controller
         }
         // Hide levels the school doesn't offer by removing only those that are not used anywhere yet.
         $removed = 0;
-        foreach (GradeLevel::whereNotIn('id', $keep)->get() as $gl) {
+        foreach (GradeLevel::whereNotIn('id', $keep)->whereIn('department', School::departments())->get() as $gl) {
             $used = Section::where('grade_level_id', $gl->id)->exists() || DB::table('enrollments')->where('grade_level_id', $gl->id)->exists();
             if (! $used) {
                 Subject::where('grade_level_id', $gl->id)->delete();
@@ -328,11 +342,12 @@ class SetupWizardController extends Controller
     private function saveFees(Request $r): string
     {
         $d = $r->validate([
-            'school_type' => 'required|in:public,private',
+            'school_type' => 'nullable|in:public,private,tertiary',
             'tuition_mode' => 'required_if:school_type,private|in:same,per_level',
             'tuition_all' => 'nullable|numeric|min:0|max:10000000',
             'tuition' => 'array', 'tuition.*' => 'nullable|numeric|min:0|max:10000000',
         ]);
+        $d['school_type'] ??= (string) (Setting::get('school_type') ?: 'private');
         Tuition::save($d['school_type'], $d['tuition_mode'] ?? 'per_level', isset($d['tuition_all']) ? (float) $d['tuition_all'] : null, $d['tuition'] ?? []);
 
         return $d['school_type'] === 'public' ? 'Public school: no tuition.' : 'Tuition saved.';

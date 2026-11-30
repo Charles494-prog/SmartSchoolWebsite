@@ -7,9 +7,9 @@ use App\Models\Department;
 use App\Models\GradeSubmission;
 use App\Models\SchoolYear;
 use App\Models\Score;
-use App\Models\Setting;
 use App\Services\Approvals;
 use App\Services\Grading;
+use App\Support\GradeScale;
 use Illuminate\Http\Request;
 
 /** Approval queue: teachers submit a grading period's grades; the registrar/admin approves or returns each class. */
@@ -66,7 +66,7 @@ class GradeApprovalController extends Controller
         $missingBy = $sheet->mapWithKeys(fn ($r, $id) => [$id => $assessmentIds->count() - (int) ($scored[$id] ?? 0)]);
         $missing = $missingBy->sum();
         $stats = ['students' => $sheet->count(), 'average' => $grades->avg(), 'highest' => $grades->max(), 'lowest' => $grades->min(), 'missing' => $missing,
-            'failing' => $grades->filter(fn ($g) => $g < (float) Setting::get('passing_grade', '75'))->count(), 'assessments' => $assessmentIds->count()];
+            'failing' => $grades->filter(fn ($g) => $g < GradeScale::passing($cs->section->grade_level_id))->count(), 'assessments' => $assessmentIds->count()];
 
         return view('gradebook.review', ['s' => $submission, 'cs' => $cs, 'sheet' => $sheet, 'stats' => $stats, 'missingBy' => $missingBy]);
     }

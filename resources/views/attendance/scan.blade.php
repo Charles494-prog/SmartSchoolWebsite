@@ -85,6 +85,21 @@
                     <p x-show="camera" class="absolute inset-x-0 bottom-4 text-center text-sm text-white/80">Hold the ID card's QR code inside the frame</p>
                 </div>
 
+
+                {{-- Overstay warning: stays until the guard acknowledges it --}}
+                <div x-show="overstay" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 p-4" role="alertdialog" aria-modal="true" aria-labelledby="overstay-title" aria-describedby="overstay-msg" x-on:keydown.escape.stop="overstay = null">
+                    <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl dark:bg-slate-900">
+                        <div class="flex items-center gap-3">
+                            <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300"><x-icon name="alert" class="h-7 w-7" /></span>
+                            <h2 id="overstay-title" class="text-2xl font-bold text-slate-900 dark:text-white">Guest overstayed</h2>
+                        </div>
+                        <p class="mt-3 text-lg font-semibold text-slate-900 dark:text-white" x-text="overstay ? (overstay.name || 'Visitor') : ''"></p>
+                        <p id="overstay-msg" class="mt-1 text-base text-slate-700 dark:text-slate-300" x-text="overstay ? overstay.message : ''"></p>
+                        <p class="mt-2 text-sm text-slate-600 dark:text-slate-400">The exit is recorded and the logbook marks this visit as overstayed.</p>
+                        <button type="button" x-ref="overstayOk" x-on:click="overstay = null" class="mt-5 min-h-11 w-full rounded-xl bg-slate-900 px-4 text-base font-semibold text-white hover:bg-slate-800 dark:bg-white dark:text-slate-900">OK, noted</button>
+                    </div>
+                </div>
+
                 {{-- Big flash over the scanner after each scan --}}
                 <div x-show="last && flash" x-cloak x-transition.opacity.duration.200ms class="pointer-events-none absolute inset-x-0 bottom-0 p-4">
                     <div class="mx-auto flex max-w-lg items-center gap-4 rounded-2xl px-5 py-4 text-white shadow-2xl" :class="tone(last).solid">
@@ -175,7 +190,7 @@
                 full: false,
                 async enterFull() { this.full = true; try { await document.documentElement.requestFullscreen?.() } catch (e) {} this.$nextTick(() => this.$refs.box.focus()) },
                 async exitFull() { this.full = false; if (document.fullscreenElement) { try { await document.exitFullscreen() } catch (e) {} } },
-                code: '', classId: '{{ $selected ?: '' }}', last: null, recent: [], camera: false, cam: null, busy: false, lastCode: '', lastAt: 0,
+                overstay: null, code: '', classId: '{{ $selected ?: '' }}', last: null, recent: [], camera: false, cam: null, busy: false, lastCode: '', lastAt: 0,
                 init() { setInterval(() => { const a = document.activeElement; if (a !== this.$refs.box && !(a && /SELECT|INPUT|TEXTAREA/.test(a.tagName))) this.$refs.box.focus() }, 1500) },
                 beep(ok) { try { const a = new AudioContext(), o = a.createOscillator(); o.frequency.value = ok ? 880 : 220; o.connect(a.destination); o.start(); o.stop(a.currentTime + 0.15) } catch (e) {} },
                 async send(code) {
@@ -187,16 +202,17 @@
                         const r = await fetch(visitor ? '{{ Route::has('gate.passes.scan') && \App\Support\School::module('gate') ? route('gate.passes.scan') : '' }}' : '{{ route('attendance.checkin') }}', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' }, body: JSON.stringify(visitor ? { code } : { code, class_id: this.classId || null }) });
                         this.last = await r.json();
                     } catch (e) { this.last = { ok: false, message: 'Connection problem – try again.' } }
-                    this.flash = true; clearTimeout(this.flashTimer); this.flashTimer = setTimeout(() => this.flash = false, 3500); this.beep(this.last.ok); this.recent.unshift({ ...this.last, time: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }), key: Date.now() + Math.random() }); this.recent = this.recent.slice(0, 30); this.tally(this.last);
+                    this.flash = true; clearTimeout(this.flashTimer); this.flashTimer = setTimeout(() => this.flash = false, 3500); this.beep(this.last.ok); this.recent.unshift({ ...this.last, time: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }), key: Date.now() + Math.random() }); this.recent = this.recent.slice(0, 30); this.tally(this.last); if (this.last.status === 'overstayed_out') { this.overstay = this.last; this.$nextTick(() => this.$refs.overstayOk && this.$refs.overstayOk.focus()); }
                     this.code = ''; this.busy = false;
                 },
                 counts: { in: 0, late: 0, out: 0, err: 0 },
-                tally(r) { if (!r.ok) this.counts.err++; else if (r.status === 'present') this.counts.in++; else if (r.status === 'late') this.counts.late++; else if (r.status === 'out') this.counts.out++; },
+                tally(r) { if (!r.ok) this.counts.err++; else if (r.status === 'present') this.counts.in++; else if (r.status === 'late') this.counts.late++; else if (r.status === 'out' || r.status === 'overstayed_out') this.counts.out++; },
                 initials(n) { return (n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() },
                 tone(r) {
                     if (!r) return {};
-                    if (!r.ok) return { label: r.status === 'inactive' ? 'Not active' : 'Not recognized', short: 'Problem', solid: 'bg-rose-600', pill: 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300', card: 'border-rose-300 bg-rose-50 dark:border-rose-500/40 dark:bg-rose-500/10' };
+                    if (!r.ok) return { label: r.status === 'inactive' ? 'Not active' : (r.status === 'expired' ? 'Pass expired' : (r.status === 'used' ? 'Pass used up' : (r.status === 'revoked' ? 'Pass cancelled' : 'Not recognized'))), short: 'Problem', solid: 'bg-rose-600', pill: 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300', card: 'border-rose-300 bg-rose-50 dark:border-rose-500/40 dark:bg-rose-500/10' };
                     if (r.status === 'late') return { label: 'Checked IN – late', short: 'Late', solid: 'bg-amber-500', pill: 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300', card: 'border-amber-300 bg-amber-50 dark:border-amber-500/40 dark:bg-amber-500/10' };
+                    if (r.status === 'overstayed_out') return { label: 'Guest overstayed – checked OUT', short: 'Overstayed', solid: 'bg-amber-600', pill: 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300', card: 'border-amber-300 bg-amber-50 dark:border-amber-500/40 dark:bg-amber-500/10' };
                     if (r.status === 'out') return { label: 'Checked OUT', short: 'Out', solid: 'bg-slate-700', pill: 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200', card: 'border-slate-300 bg-slate-50 dark:border-slate-600 dark:bg-slate-800' };
                     if (r.status === 'already') return { label: 'Already scanned', short: 'Repeat', solid: 'bg-blue-600', pill: 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300', card: 'border-blue-300 bg-blue-50 dark:border-blue-500/40 dark:bg-blue-500/10' };
                     return { label: 'Checked IN', short: 'In', solid: 'bg-emerald-600', pill: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300', card: 'border-emerald-300 bg-emerald-50 dark:border-emerald-500/40 dark:bg-emerald-500/10' };

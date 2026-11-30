@@ -10,6 +10,7 @@ use App\Models\Student;
 use App\Models\User;
 use App\Notifications\GeneralNotice;
 use App\Services\Billing;
+use App\Support\AdminAlerts;
 use App\Support\ParentAccess;
 use App\Support\Role;
 use Illuminate\Http\Request;
@@ -260,7 +261,7 @@ class ShopController extends Controller
         $cart = $request->validate(['cart' => 'required|array|min:1', 'cart.*.id' => 'required|exists:shop_items,id', 'cart.*.qty' => 'required|integer|min:1|max:20', 'cart.*.size' => 'nullable|max:20'])['cart'];
 
         $order = DB::transaction(fn () => $this->placeOrder($cart, $student, $account, $u));
-        Notification::send(User::whereIn('role', [Role::BOOKSTORE, Role::ADMIN])->where('is_active', true)->get(),
+        AdminAlerts::send('shop_order', User::whereIn('role', [Role::BOOKSTORE, Role::ADMIN])->where('is_active', true)->get(),
             new GeneralNotice('New bookstore order', $student->full_name.' · '.Billing::peso($order->total), route('shop.manage', [], false)));
 
         return redirect()->route('portal.shop')->with('ok', 'Order #'.$order->id.' sent. The bookstore will check it first; once approved you can pay it.');

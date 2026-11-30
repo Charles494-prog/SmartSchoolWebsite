@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AllocationController;
 use App\Models\SectionAllocation;
+use App\Support\AdminAlerts;
 use App\Support\Heartbeat;
 use Illuminate\Support\Facades\Schedule;
 
@@ -25,3 +26,6 @@ Schedule::command('eschool:announcements-publish')->everyMinute()->withoutOverla
 
 // Database health: row counts, sizes and missing indexes for Settings → Database health.
 Schedule::command('eschool:db-health')->dailyAt('03:00')->withoutOverlapping();
+
+// Superadmin daily summary of the alerts set to "Once a day" (Section 1.8).
+Schedule::call(fn () => AdminAlerts::sendDigest())->dailyAt('07:00')->name('admin-digest');

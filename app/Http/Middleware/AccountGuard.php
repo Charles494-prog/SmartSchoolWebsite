@@ -12,8 +12,13 @@ class AccountGuard
     public function handle(Request $request, Closure $next)
     {
         $u = $request->user();
-        if ($u && ! $u->is_active) {
+        $revoked = $u?->sessions_revoked_at && (int) $request->session()->get('auth_at', 0) < $u->sessions_revoked_at->getTimestamp();
+        if ($u && (! $u->is_active || $revoked)) {
             Auth::logout();
+            $request->session()->invalidate();
+            if ($revoked && $u->is_active) {
+                return redirect()->route('login')->withErrors(['email' => 'You were signed out. Please sign in again.']);
+            }
 
             return redirect()->route('login')->withErrors(['email' => 'This account is deactivated. Please contact the school.']);
         }

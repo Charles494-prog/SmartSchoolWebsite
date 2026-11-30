@@ -49,6 +49,7 @@
                         <td class="whitespace-nowrap text-right">
                             <div class="inline-flex items-center gap-1">
                                 <a href="{{ route('crud.edit', [$slug, $row->id]) }}" class="flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-brand-600" title="Edit" aria-label="Edit"><x-icon name="pencil" class="h-4 w-4" /></a>
+                                @if($slug === 'users' && auth()->id() !== $row->id)<a href="{{ route('accounts.show', $row) }}" class="flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 hover:text-brand-600" title="Account access" aria-label="Account access"><x-icon name="key" class="h-4 w-4" /></a>@endif
                                 <form method="post" action="{{ route('crud.destroy', [$slug, $row->id]) }}" x-on:submit="if (!confirm('Delete this {{ $r['singular'] }}? This cannot be undone.')) $event.preventDefault()">
                                     @csrf @method('delete')
                                     <button class="flex h-10 w-10 items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600" title="Delete" aria-label="Delete"><x-icon name="trash" class="h-4 w-4" /></button>
