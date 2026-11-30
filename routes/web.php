@@ -7,6 +7,7 @@ use App\Http\Controllers\AssignmentController;
 use App\Http\Controllers\AttendanceController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ChatController;
+use App\Http\Controllers\ClassAttendanceController;
 use App\Http\Controllers\CommunicationController;
 use App\Http\Controllers\CrudController;
 use App\Http\Controllers\DashboardController;
@@ -241,6 +242,10 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::get('/attendance', [AttendanceController::class, 'sheet'])->name('attendance.sheet');
         Route::post('/attendance', [AttendanceController::class, 'saveSheet'])->name('attendance.save');
         Route::get('/attendance/report', [AttendanceController::class, 'report'])->name('attendance.report');
+        Route::get('/classes/{class}/attendance', [ClassAttendanceController::class, 'show'])->name('class-attendance.show');
+        Route::post('/classes/{class}/attendance/start', [ClassAttendanceController::class, 'start'])->name('class-attendance.start');
+        Route::post('/classes/{class}/attendance', [ClassAttendanceController::class, 'save'])->name('class-attendance.save');
+        Route::get('/advisory', [ClassAttendanceController::class, 'advisory'])->name('attendance.advisory');
 
         Route::get('/assignments', [AssignmentController::class, 'index'])->name('assignments.index');
         Route::post('/assignments', [AssignmentController::class, 'store'])->name('assignments.store');

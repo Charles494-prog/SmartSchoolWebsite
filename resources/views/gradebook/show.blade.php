@@ -11,6 +11,7 @@
             <h1 class="h1">{{ $cs->subject->name }}</h1>
             <p class="muted">{{ $cs->section->label() }} · {{ \App\Models\Setting::get('use_transmutation') === '1' ? 'transmuted grades' : 'plain weighted average' }}</p>
         </div>
+        @if(auth()->user()->hasRole('admin', 'registrar') || $cs->teacher_id === auth()->id())<a href="{{ route('class-attendance.show', $cs) }}" class="btn btn-sm min-h-9"><x-icon name="check-square" class="h-4 w-4" /> Take attendance</a>@endif
         <div class="flex gap-1">@foreach(range(1, $terms) as $t)<a href="{{ route('gradebook.show', [$cs, 'term' => $t]) }}" class="btn btn-sm {{ $t === $term ? 'btn-primary' : '' }}">{{ \App\Support\School::term($t, $terms) }}</a>@endforeach</div>
     </div>
     @if($submission)

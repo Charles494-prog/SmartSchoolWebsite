@@ -6,6 +6,7 @@ import { initCombobox } from './combobox';
 import { initAjaxForms } from './ajax-forms';
 import { initConnection } from './connection';
 import { initIdempotency } from './idempotency';
+import { initOutbox } from './outbox';
 
 window.Alpine = Alpine;
 window.Html5Qrcode = Html5Qrcode;
@@ -21,9 +22,11 @@ Alpine.store('theme', {
 });
 Alpine.plugin(morph);
 initConnection(Alpine);
+// Order matters: the one-time key is added before the offline queue copies the form.
+initIdempotency();
+initOutbox(Alpine);
 Alpine.data('bookstore', bookstore);
 Alpine.start();
 // After Alpine renders x-for rows, long dropdowns get type-to-filter.
 queueMicrotask(() => initCombobox());
-initIdempotency();
 initAjaxForms();

@@ -8,9 +8,9 @@ Updated after each phase. Percentages are rough effort estimates.
 | S | Security assessment (report) | Done | 100% |
 | 15 | Installation website (separate repo) | Renamed + classroom-warm redesign live; real screenshots at the end | 75% |
 | 1 | Rename, nav by office, logo fix, skeletons, error/connection foundation | Done | 100% |
-| 2 | Names, identifier registry, country packs, setup wizard + Settings, index audit | **In progress** (structured names done) | 20% |
-| 3 | Principal/Dean/Head roles, approval chain, Sign Mode | | 0% |
-| 4 | Timetable on schedule templates, attendance rework | | 0% |
+| 2 | Names, identifier registry, country packs, setup wizard + Settings, index audit (2a–2e) | Done | 100% |
+| 3 | Principal/Dean/Head roles, approval chain, Sign Mode | Done | 100% |
+| 4 | Timetable on schedule templates, attendance rework | Done (per-subject sessions, QR + grace, advisory monitor, offline queue) | 100% |
 | 5 | Gate visitor passes + logbook | | 0% |
 | 6 | Students hub, promotion, assign sections, ID print fix, scholarships | | 0% |
 | 7 | Finance ledger, immutable payments, discount policy | | 0% |
@@ -22,7 +22,7 @@ Updated after each phase. Percentages are rough effort estimates.
 | 13 | Smart indexing, size tiers | | 0% |
 | 14 | Final security hardening | | 0% |
 
-**Overall: about 7%.**
+**Overall: about 33%.**
 
 ## Phase 1 checklist
 - [x] Rename to E-School (one config file)
@@ -35,4 +35,11 @@ Updated after each phase. Percentages are rough effort estimates.
 - [x] Shared alert component (info/success/warning/error); existing toasts kept
 - [x] English/Filipino translation files (lang/en, lang/fil) for the new messages; older screens move over as they are rebuilt
 - [x] Double-submit protection on every POST form (one-time key + buttons locked while saving)
-- [ ] Offline draft queue for attendance/grades: moved to Phase 4 with the attendance rework
+- [x] Offline draft queue for attendance: done in Phase 4 (grades follow with Phase 8)
+
+## Phase 4 checklist
+- [x] Timetable generator and print sheets read the grade's schedule template (periods and breaks)
+- [x] Per-subject attendance sessions inside each class (checklist or QR), configurable grace period (Settings, default 10 min); late only after grace
+- [x] QR scans attach to the open session; without a session, lateness counts from the scheduled start plus the school grace
+- [x] Advisory monitor: an adviser's students, absences and lates per subject (read-only)
+- [x] Offline draft queue (`resources/js/outbox.js`): attendance forms are kept on the device while the server is unreachable and resent when the connection check reports OK; one-time keys prevent double saves; drafts from another day are refused

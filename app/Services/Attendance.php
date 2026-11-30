@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\AttendanceRecord;
+use App\Models\AttendanceSession;
 use App\Models\ClassSubject;
 use App\Models\Setting;
 use App\Models\Student;
@@ -69,12 +70,24 @@ class Attendance
         if ($existing) {
             return ['ok' => true, 'status' => 'already', 'message' => 'Already checked in to '.$class->subject->name.'.', 'student' => $student];
         }
-        $slot = $class->slots()->where('day_of_week', $at->dayOfWeekIso)->orderBy('starts_at')->first();
-        $late = $slot && $at->format('H:i:s') > Carbon::parse($slot->starts_at)->addMinutes(15)->format('H:i:s');
-        AttendanceRecord::create(['student_id' => $student->id, 'date' => $at->toDateString(), 'class_subject_id' => $class->id, 'section_id' => $class->section_id,
+        // Lateness counts from when the teacher started the session plus its grace period;
+        // without a session, from the scheduled start plus the school's default grace.
+        $session = AttendanceSession::openFor($class, $at);
+        if ($session) {
+            $late = $at->greaterThan($session->lateAfter());
+        } else {
+            $slot = $class->slots()->where('day_of_week', $at->dayOfWeekIso)->orderBy('starts_at')->first();
+            $late = $slot && $at->format('H:i:s') > Carbon::parse($slot->starts_at)->addMinutes(self::graceMinutes())->format('H:i:s');
+        }
+        AttendanceRecord::create(['student_id' => $student->id, 'date' => $at->toDateString(), 'class_subject_id' => $class->id, 'section_id' => $class->section_id, 'attendance_session_id' => $session?->id,
             'status' => $late ? 'late' : 'present', 'time_in' => $at->format('H:i:s'), 'method' => 'qr', 'recorded_by' => auth()->id()]);
 
         return ['ok' => true, 'status' => $late ? 'late' : 'present', 'message' => $class->subject->name.($late ? ' – LATE' : ' – present'), 'student' => $student];
+    }
+
+    public static function graceMinutes(): int
+    {
+        return max(0, min(60, (int) (Setting::get('attendance_grace_minutes') ?: 10)));
     }
 
     public static function isLate(Carbon $at): bool

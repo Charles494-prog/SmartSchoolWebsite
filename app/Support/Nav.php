@@ -183,8 +183,9 @@ class Nav
 
         if ($is(Role::TEACHER, Role::ADMIN)) {   // registrar keeps records, not attendance
             $g['Attendance'] = [
-                $item($r === Role::TEACHER ? 'Advisory attendance' : 'Daily attendance', 'attendance.sheet', 'check-square', 'Daily attendance list of a section (advisers)', 'emerald', 'attendance.sheet'),
-                ...($r === Role::TEACHER ? [$item('Scan QR in my class', 'attendance.scan', 'qr', 'Scan students into the subject you are teaching', 'emerald')] : []),
+                // Teachers take attendance inside each class card; advisers monitor their section here.
+                ...($r === Role::TEACHER ? [] : [$item('Daily attendance', 'attendance.sheet', 'check-square', 'Daily attendance list of a section', 'emerald', 'attendance.sheet')]),
+                $item('Advisory monitor', 'attendance.advisory', 'users', 'Absences and lates of an advisory class across subjects', 'emerald'),
                 $item('Attendance report', 'attendance.report', 'chart', 'Monthly summary per section', 'emerald'),
             ];
         }
@@ -265,7 +266,7 @@ class Nav
         $pick = match ($u->role) {
             Role::ADMIN => ['Home', 'Students', 'Classes & sections', 'Grades', 'Transactions', 'School settings'],
             Role::REGISTRAR => ['Home', 'Applications', 'Students', 'Classes & sections', 'Document requests', 'Grade approvals'],
-            Role::TEACHER => ['Home', 'My classes & grades', 'Scan QR in my class', 'Advisory attendance', 'My classes', 'Class cards', 'Messages'],
+            Role::TEACHER => ['Home', 'My classes & grades', 'My classes', 'Class cards', 'Advisory monitor', 'Messages'],
             Role::GUARD => ['Gate scanner', 'Messages'],
             Role::CASHIER => ['Home', 'Transactions', 'Online payments', 'Students'],
             Role::STUDENT, Role::PARENT => ['Home', 'Grades', 'Attendance', 'Class schedule', 'Payments', 'Messages'],

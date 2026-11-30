@@ -29,7 +29,7 @@ class AdminController extends Controller
     public const SETTINGS = [
         'School' => ['school_name' => 'School name', 'school_address' => 'Address', 'school_head' => 'Principal / school head (signs report cards)', 'school_email' => 'Email', 'school_phone' => 'Phone'],
         'Grading' => ['heads_approve_first' => 'Department heads approve grades before the principal', 'use_transmutation' => 'Curve grades with a transmutation table', 'passing_grade' => 'Passing grade', 'honors_with_highest' => 'With Highest Honors – minimum average', 'honors_with_high' => 'With High Honors – minimum average', 'honors_with' => 'With Honors – minimum average', 'honors_top_n' => 'Top achievers to list (e.g. 10, 15 or 20)'],
-        'Attendance & notifications' => ['late_after' => 'Students are late after', 'notify_absent' => 'Notify parents when a student is absent', 'notify_late' => 'Notify parents when a student is late'],
+        'Attendance & notifications' => ['late_after' => 'Students are late after', 'attendance_grace_minutes' => 'Grace period for class attendance (minutes)', 'notify_absent' => 'Notify parents when a student is absent', 'notify_late' => 'Notify parents when a student is late'],
         'Numbers & money' => ['student_no_pattern' => 'Student number pattern ({YEAR}, {YY}, {LEVEL}, {SEQ:5})', 'student_no_reset' => 'Start numbering again (year / level / never)', 'currency_symbol' => 'Currency symbol', 'currency_code' => 'Currency code (e.g. PHP)'],
         'Library' => ['library_loan_days' => 'Loan period (days)', 'library_fine_per_day' => 'Fine per day late (₱)'],
     ];
@@ -37,7 +37,7 @@ class AdminController extends Controller
     /** How each setting is edited: toggle switch, time picker or number. */
     public const TYPES = [
         'use_transmutation' => 'toggle', 'heads_approve_first' => 'toggle', 'notify_absent' => 'toggle', 'notify_late' => 'toggle',
-        'late_after' => 'time', 'passing_grade' => 'number', 'honors_with_highest' => 'number', 'honors_with_high' => 'number',
+        'late_after' => 'time', 'attendance_grace_minutes' => 'number', 'passing_grade' => 'number', 'honors_with_highest' => 'number', 'honors_with_high' => 'number',
         'honors_with' => 'number', 'honors_top_n' => 'number', 'library_loan_days' => 'number', 'library_fine_per_day' => 'number', 'school_email' => 'email',
     ];
 
@@ -53,7 +53,7 @@ class AdminController extends Controller
 
     public function saveSettings(Request $request)
     {
-        $rules = ['school_name' => 'required|max:150', 'passing_grade' => 'required|numeric|between:50,100', 'late_after' => 'required|date_format:H:i', 'use_transmutation' => 'boolean', 'heads_approve_first' => 'boolean', 'notify_absent' => 'boolean', 'notify_late' => 'boolean',
+        $rules = ['school_name' => 'required|max:150', 'passing_grade' => 'required|numeric|between:50,100', 'late_after' => 'required|date_format:H:i', 'attendance_grace_minutes' => 'nullable|integer|min:0|max:60', 'use_transmutation' => 'boolean', 'heads_approve_first' => 'boolean', 'notify_absent' => 'boolean', 'notify_late' => 'boolean',
             'honors_with_highest' => 'required|numeric', 'honors_with_high' => 'required|numeric', 'honors_with' => 'required|numeric', 'honors_top_n' => 'nullable|integer|between:3,100', 'library_loan_days' => 'required|integer|min:1', 'library_fine_per_day' => 'required|numeric|min:0',
             'privacy_notice' => 'required|max:5000',
             'deployment_mode' => 'nullable|in:lan,lan_outbound,hosted', 'grading_periods' => 'nullable|in:2,3,4', 'honors_titles_when' => 'nullable|in:each_period,year_end', 'honors_titles_levels' => 'nullable|array', 'honors_titles_levels.*' => 'integer', 'school_type' => 'nullable|in:public,private,tertiary', 'tuition_mode' => 'required_if:school_type,private|in:same,per_level',

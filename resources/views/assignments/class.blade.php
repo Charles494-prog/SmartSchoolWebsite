@@ -34,6 +34,7 @@
                 <button type="button" role="tab" :aria-selected="tab === '{{ $k }}'" class="-mb-px border-b-2 px-4 py-2.5 text-sm font-semibold" :class="tab === '{{ $k }}' ? 'border-brand-600 text-brand-700 dark:text-brand-300' : 'border-transparent text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'" x-on:click="tab = '{{ $k }}'; filter = '{{ $k === 'work' ? 'work' : 'all' }}'">{{ $label }}</button>
             @endforeach
             <a href="{{ route('gradebook.show', $class) }}" class="-mb-px border-b-2 border-transparent px-4 py-2.5 text-sm font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">Grades</a>
+            @if(auth()->user()->hasRole('admin', 'registrar') || $class->teacher_id === auth()->id())<a href="{{ route('class-attendance.show', $class) }}" class="-mb-px border-b-2 border-transparent px-4 py-2.5 text-sm font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-slate-200">Attendance</a>@endif
             <button type="button" class="btn btn-primary mb-2 ml-auto" x-on:click="create = true"><x-icon name="plus" class="h-4 w-4" /> Create</button>
         </div>
 

@@ -29,7 +29,8 @@
     @elseif($students->isEmpty())
         <div class="card"><x-empty icon="users" title="No students in {{ $section->label() }} yet" text="The registrar adds students to this section in Classes & sections." /></div>
     @else
-    <form method="post" action="{{ route('attendance.save') }}" x-data="sheet(@js($rows))">
+    <x-outbox />
+    <form method="post" action="{{ route('attendance.save') }}" data-offline-queue="Daily attendance" x-data="sheet(@js($rows))">
         @csrf
         <input type="hidden" name="section_id" value="{{ $section->id }}"><input type="hidden" name="date" value="{{ $date->toDateString() }}">
 
