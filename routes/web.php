@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountAccessController;
+use App\Http\Controllers\ThemePreviewController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AllocationController;
 use App\Http\Controllers\ApplicationController;
@@ -574,3 +575,6 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
     Route::delete('/manage/{resource}/{id}', [CrudController::class, 'destroy'])->name('crud.destroy');
     Route::post('/manage/{resource}/bulk-delete', [CrudController::class, 'bulkDestroy'])->name('crud.bulk-destroy');
 });
+
+// Dev only: compare three type directions (404 outside APP_ENV=local).
+Route::get('/dev/theme-preview', [ThemePreviewController::class, 'show'])->name('dev.theme-preview');
