@@ -7,7 +7,7 @@
         $honor = \App\Services\Grading::honor($avg);
         $period = $term ? \App\Support\School::periodName($terms).' '.$term : 'Whole year';
         $compDot = ['ww' => 'bg-indigo-500', 'pt' => 'bg-emerald-500', 'qa' => 'bg-amber-500'];
-        $compName = ['ww' => 'Quiz', 'pt' => 'Project', 'qa' => 'Exam'];
+        $compName = ['ww' => __('journey.quiz'), 'pt' => __('journey.project'), 'qa' => __('journey.exam')];
         $isLocked = fn ($t) => $lockedTerms->contains($t);
     @endphp
     <a href="{{ url()->previous() }}" class="link text-sm"><x-icon name="arrow-left" class="mr-1 inline h-4 w-4" />Back to top achievers</a>
@@ -80,5 +80,5 @@
             </div>
         @endforeach
     </div>
-    <p class="mt-3 flex flex-wrap gap-4 text-xs text-slate-500"><span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-indigo-500"></span>Quizzes / written work</span><span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>Projects / performance</span><span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-amber-500"></span>Exams</span><span>Year so far counts only finished (submitted) periods.</span></p>
+    <p class="mt-3 flex flex-wrap gap-4 text-xs text-slate-500"><span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-indigo-500"></span>{{ __('journey.legend_ww') }}</span><span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-emerald-500"></span>{{ __('journey.legend_pt') }}</span><span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-amber-500"></span>{{ __('journey.legend_qa') }}</span><span>{{ __('journey.legend_note') }}</span></p>
 </x-layouts.app>
