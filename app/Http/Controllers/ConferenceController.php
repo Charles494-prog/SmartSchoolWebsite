@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\ConferenceSlot;
+use App\Models\ScheduleSlot;
+use App\Models\SchoolYear;
 use App\Models\Student;
 use App\Models\User;
 use App\Notifications\GeneralNotice;
@@ -20,26 +22,49 @@ class ConferenceController extends Controller
         $slots = ConferenceSlot::with('parent', 'student')->where('teacher_id', $request->user()->id)
             ->where('ends_at', '>=', now())->orderBy('starts_at')->paginate(30);
 
-        return view('conferences.index', compact('slots'));
+        // The teacher's weekly classes, so the form can flag a clash before saving (the server re-checks).
+        $classes = $this->weeklyClasses($request->user()->id)->map(fn ($c) => ['day' => (int) $c->day_of_week, 'from' => substr($c->starts_at, 0, 5), 'to' => substr($c->ends_at, 0, 5), 'subject' => $c->subject])->values();
+
+        return view('conferences.index', compact('slots', 'classes'));
+    }
+
+    /** Every timetable slot the teacher has this school year (day, start, end, subject). */
+    private function weeklyClasses(int $teacherId)
+    {
+        return ScheduleSlot::query()->join('class_subjects', 'class_subjects.id', '=', 'schedule_slots.class_subject_id')
+            ->join('subjects', 'subjects.id', '=', 'class_subjects.subject_id')
+            ->join('sections', 'sections.id', '=', 'class_subjects.section_id')
+            ->where('class_subjects.teacher_id', $teacherId)
+            ->when(SchoolYear::current(), fn ($q, $sy) => $q->where('sections.school_year_id', $sy->id))
+            ->get(['schedule_slots.day_of_week', 'schedule_slots.starts_at', 'schedule_slots.ends_at', 'subjects.name as subject']);
     }
 
     /** Open several back-to-back times at once, e.g. 2:00 PM, 6 times of 20 minutes. */
     public function store(Request $request)
     {
         $d = $request->validate([
-            'date' => 'required|date|after_or_equal:today',
+            'date' => 'required|date_format:Y-m-d|after_or_equal:today',
             'start' => 'required|date_format:H:i',
             'minutes' => 'required|integer|in:10,15,20,30,45,60',
             'count' => 'required|integer|min:1|max:20',
             'location' => 'nullable|string|max:120',
-        ]);
+        ], ['date.after_or_equal' => __('conferences.past_date')]);
         $u = $request->user();
         $first = Carbon::parse($d['date'].' '.$d['start']);
-        abort_if($first->isPast(), 422, 'That time has already passed.');
+        if ($first->isPast()) {
+            return back()->withInput()->withErrors(['start' => __('conferences.past')]);
+        }
         $last = $first->copy()->addMinutes((int) $d['minutes'] * $d['count']);
         $clash = ConferenceSlot::where('teacher_id', $u->id)->where('starts_at', '<', $last)->where('ends_at', '>', $first)->exists();
         if ($clash) {
-            return back()->withInput()->withErrors(['start' => 'You already have conference times in that range.']);
+            return back()->withInput()->withErrors(['start' => __('conferences.overlap_own')]);
+        }
+        // Never during one of the teacher's own classes (timetable). Times stay on one day (max 20 h is guarded by count*minutes).
+        $from = $first->format('H:i');
+        $to = $last->isSameDay($first) ? $last->format('H:i') : '24:00';
+        $class = $this->weeklyClasses($u->id)->first(fn ($c) => (int) $c->day_of_week === $first->dayOfWeekIso && substr($c->starts_at, 0, 5) < $to && substr($c->ends_at, 0, 5) > $from);
+        if ($class) {
+            return back()->withInput()->withErrors(['start' => __('conferences.overlap_class', ['subject' => $class->subject, 'from' => ampm(substr($class->starts_at, 0, 5)), 'to' => ampm(substr($class->ends_at, 0, 5))])]);
         }
         DB::transaction(function () use ($d, $u, $first) {
             for ($i = 0; $i < $d['count']; $i++) {
@@ -48,7 +73,7 @@ class ConferenceController extends Controller
             }
         });
 
-        return back()->with('ok', $d['count'].' conference '.str('time')->plural($d['count']).' opened from '.ampm($first->format('H:i')).'.');
+        return back()->with('ok', trans_choice('conferences.opened', $d['count'], ['time' => ampm($first->format('H:i'))]));
     }
 
     /** Remove an open time, or cancel a booked one (the parent is told). */

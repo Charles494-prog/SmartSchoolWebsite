@@ -2,13 +2,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\MessageSent;
 use App\Models\Conversation;
 use App\Models\Message;
 use App\Models\User;
 use App\Notifications\GeneralNotice;
 use App\Services\Chat;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Throwable;
 
 /** JSON endpoints behind the floating chat window. */
 class ChatController extends Controller
@@ -44,8 +47,33 @@ class ChatController extends Controller
                     'unread' => $last && $last->user_id !== $u->id && (! $c->pivot->last_read_at || $last->created_at > $c->pivot->last_read_at),
                 ];
             })->values(),
+            'unread_messages' => $this->unreadMessages($u),
             'unread' => $convs->filter(fn ($c) => ($l = $c->messages->first()) && $l->user_id !== $u->id && (! $c->pivot->last_read_at || $l->created_at > $c->pivot->last_read_at))->count(),
         ]);
+    }
+
+    /** Messages from others the user has not read yet (badge on the chat circle). */
+    public static function unreadMessages(User $u): int
+    {
+        return Message::query()->join('conversation_user as cu', function ($j) use ($u) {
+            $j->on('cu.conversation_id', '=', 'messages.conversation_id')->where('cu.user_id', $u->id);
+        })->where('messages.user_id', '!=', $u->id)
+            ->where(fn ($q) => $q->whereNull('cu.last_read_at')->orWhereColumn('messages.created_at', '>', 'cu.last_read_at'))
+            ->count();
+    }
+
+    /** Live delivery is a bonus: if Reverb or the school's service is down, the message is saved and polling still delivers it. */
+    public static function broadcast(object $event): bool
+    {
+        try {
+            event($event);
+
+            return true;
+        } catch (Throwable $e) {
+            Log::warning('chat.broadcast_failed', ['error' => $e->getMessage()]);
+
+            return false;
+        }
     }
 
     public function contacts(Request $request)
@@ -97,6 +125,7 @@ class ChatController extends Controller
         $m = $conversation->messages()->create(['user_id' => $u->id, 'body' => trim($body)]);
         $conversation->touch();
         $conversation->users()->updateExistingPivot($u->id, ['last_read_at' => now()]);
+        self::broadcast(new MessageSent($m, $u->name, $others->pluck('id')->all()));
         foreach ($others as $o) {
             $o->notify(new GeneralNotice('Message from '.$u->name, Str::limit($m->body, 120), '/messages'));
         }

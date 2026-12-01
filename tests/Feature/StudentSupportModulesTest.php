@@ -219,4 +219,34 @@ class StudentSupportModulesTest extends TestCase
         $this->actingAs($this->user('teacher'))->get(route('conferences.index'))->assertOk();
         $this->actingAs($this->parentOf($this->student))->get(route('portal.conferences'))->assertOk();
     }
+
+    public function test_conference_times_reject_past_dates_and_times(): void
+    {
+        $teacher = $this->user('teacher');
+        $this->actingAs($teacher)->post(route('conferences.store'), ['date' => '2026-12-06', 'start' => '15:00', 'minutes' => 20, 'count' => 1])->assertSessionHasErrors('date');
+        $this->actingAs($teacher)->post(route('conferences.store'), ['date' => '2026-12-07', 'start' => '06:00', 'minutes' => 20, 'count' => 1])->assertSessionHasErrors('start');
+        $this->assertSame(0, ConferenceSlot::count());
+    }
+
+    public function test_conference_times_cannot_overlap_the_teachers_classes(): void
+    {
+        $teacher = $this->user('teacher');
+        $this->klass($teacher, 'English', '14:00', '15:00'); // Mondays
+        // 2026-12-07 is a Monday: 13:20 + 3×20 min runs into the 2:00 PM class.
+        $this->actingAs($teacher)->post(route('conferences.store'), ['date' => '2026-12-07', 'start' => '13:20', 'minutes' => 20, 'count' => 3])
+            ->assertSessionHasErrors(['start' => 'That overlaps your English class (2:00 PM–3:00 PM). Pick a time outside your classes.']);
+        // Ends exactly when the class starts: fine. Tuesday at the same time: fine.
+        $this->actingAs($teacher)->post(route('conferences.store'), ['date' => '2026-12-07', 'start' => '13:00', 'minutes' => 20, 'count' => 3])->assertSessionHasNoErrors()->assertSessionHas('ok', '3 conference times opened from 1:00 PM.');
+        $this->actingAs($teacher)->post(route('conferences.store'), ['date' => '2026-12-08', 'start' => '14:00', 'minutes' => 30, 'count' => 2])->assertSessionHasNoErrors();
+        $this->assertSame(5, ConferenceSlot::count());
+    }
+
+    public function test_conference_page_has_live_preview_and_helpful_empty_state(): void
+    {
+        $teacher = $this->user('teacher');
+        $this->klass($teacher, 'Science', '10:00', '11:00');
+        $this->actingAs($teacher)->get(route('conferences.index'))->assertOk()
+            ->assertSee('No conference times yet')->assertSee('Parents of students you teach can then book one')
+            ->assertSee('Preview')->assertSee('x-model="start"', false)->assertSee('Science');
+    }
 }

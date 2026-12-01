@@ -1,14 +1,30 @@
 @props(['mode' => 'floating'])
 @php $full = $mode === 'page'; @endphp
-<div x-data="chatBox({{ $full ? 'true' : 'false' }})" x-init="init()" @open-chat.window="openWith($event.detail)"
-     class="{{ $full ? 'h-[calc(100vh-12rem)] min-h-[28rem]' : 'fixed right-4 bottom-4 z-40 lg:right-6 lg:bottom-6' }}">
+@php
+    $chatCfg = ['live' => \App\Support\ChatDelivery::client(), 'uid' => auth()->id(), 'me' => auth()->user()->name,
+        't' => ['open' => __('chat.open_chat'), 'openUnread' => __('chat.open_chat_unread'), 'typing' => __('chat.typing'), 'newFrom' => __('chat.new_from'), 'notifyDone' => __('chat.notify_done')]];
+@endphp
+<div x-data="chatBox({{ $full ? 'true' : 'false' }}, @js($chatCfg))" x-init="init()" @open-chat.window="openWith($event.detail)"
+     class="{{ $full ? 'h-[calc(100vh-12rem)] min-h-[28rem]' : 'fixed right-4 bottom-4 z-40 lg:right-6 lg:bottom-6' }}"
+     @unless($full) x-bind:style="!open && pos ? { left: pos.x + 'px', top: pos.y + 'px', right: 'auto', bottom: 'auto' } : {}" @endunless>
 
     @unless($full)
-        {{-- Floating bubble --}}
-        <button x-show="!open" @click="toggle()" class="relative flex h-14 w-14 items-center justify-center rounded-full bg-brand-600 text-white shadow-lg shadow-brand-600/30 transition hover:scale-105 hover:bg-brand-700 {{ auth()->user()->hasRole('student', 'parent') ? 'mb-16 lg:mb-0' : '' }}" aria-label="Open chat">
-            <x-icon name="message" class="h-6 w-6" />
-            <span x-show="unread" x-cloak class="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[11px] font-bold ring-2 ring-white" x-text="unread"></span>
-        </button>
+        {{-- Floating bubble: tap to open, drag to move (snaps to the nearest side, remembered per user) --}}
+        <div x-show="!open" class="relative {{ auth()->user()->hasRole('student', 'parent') ? 'mb-16 lg:mb-0' : '' }}">
+            <button x-ref="bubble" x-on:click="bubbleClick($event)" x-on:pointerdown="dragStart($event)" x-on:pointermove="dragMove($event)" x-on:pointerup="dragEnd($event)" x-on:pointercancel="dragEnd($event)"
+                    class="relative flex h-14 w-14 touch-none items-center justify-center rounded-full bg-brand-600 text-white shadow-lg shadow-brand-600/30 hover:bg-brand-700 motion-safe:transition"
+                    :aria-label="badge ? t.openUnread.replace(':n', badge) : t.open" title="{{ __('chat.drag_hint') }}">
+                <x-icon name="message" class="h-6 w-6" />
+                <span data-chat-badge x-show="unreadMessages > 0" x-cloak aria-hidden="true" class="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1 text-[11px] font-bold text-white ring-2 ring-white dark:ring-slate-900" x-text="badge"></span>
+            </button>
+            {{-- New-message preview next to the circle --}}
+            <button type="button" x-show="preview" x-cloak x-on:click="openPreview()" role="status"
+                    class="absolute bottom-16 w-64 max-w-[calc(100vw-2rem)] rounded-2xl bg-white p-3 text-left shadow-xl ring-1 ring-slate-900/10 motion-safe:transition dark:bg-slate-800 dark:ring-white/10"
+                    :class="pos && pos.x < 100 ? 'left-0' : 'right-0'">
+                <span class="block text-xs font-semibold text-brand-700 dark:text-brand-100" x-text="preview && t.newFrom.replace(':name', preview.from)"></span>
+                <span class="mt-0.5 block truncate text-sm text-slate-800 dark:text-slate-100" x-text="preview && preview.text"></span>
+            </button>
+        </div>
     @endunless
 
     <div x-show="open" x-cloak x-transition.origin.bottom.right
@@ -18,6 +34,7 @@
         <div x-show="{{ $full ? 'true' : '!current' }}" class="{{ $full ? 'w-80 shrink-0 border-r border-slate-100 dark:border-white/10' : 'flex-1' }} flex min-h-0 flex-col">
             <div class="flex items-center gap-2 border-b border-slate-100 px-4 py-3 dark:border-white/10">
                 <div class="flex-1 text-base font-bold">Chats</div>
+                <button type="button" x-show="canNotify" x-cloak x-on:click="askNotify()" class="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-white/10" title="{{ __('chat.notify_on') }}" aria-label="{{ __('chat.notify_on') }}"><x-icon name="bell" class="h-5 w-5" /></button>
                 <button @click="picking = !picking; if (picking) loadContacts()" class="rounded-lg p-1.5 text-brand-600 hover:bg-brand-50" title="New chat"><x-icon name="plus" class="h-5 w-5" /></button>
                 @unless($full)<button @click="open=false" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100" title="Close"><x-icon name="x" class="h-5 w-5" /></button>@endunless
             </div>
@@ -69,8 +86,9 @@
                 </template>
                 <p x-show="current && !msgs.length" class="py-8 text-center text-sm text-slate-500">Say hello to start the conversation.</p>
             </div>
+            <p x-show="typingName" x-cloak aria-live="polite" class="px-3 pt-1 text-xs text-slate-500" x-text="typingName && t.typing.replace(':name', typingName)"></p>
             <form @submit.prevent="send()" class="flex items-end gap-2 border-t border-slate-100 p-2.5 dark:border-white/10">
-                <textarea x-model="draft" @keydown.enter.prevent="if (!$event.shiftKey) send(); else draft += '\n'" rows="1" class="input max-h-28 resize-none" placeholder="Type a message…"></textarea>
+                <textarea x-model="draft" x-on:input="whisperTyping()" @keydown.enter.prevent="if (!$event.shiftKey) send(); else draft += '\n'" rows="1" class="input max-h-28 resize-none" placeholder="Type a message…"></textarea>
                 <button class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white hover:bg-brand-700 disabled:opacity-40" :disabled="!draft.trim() || sending" aria-label="Send">
                     <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
                 </button>
@@ -86,27 +104,122 @@
 
 @once
 <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
-    function chatBox(full) {
+    function chatBox(full, cfg) {
         const csrf = '{{ csrf_token() }}';
         const json = (url, opt = {}) => fetch(url, { headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf }, ...opt }).then(r => r.ok ? r.json() : Promise.reject(r));
+        const posKey = 'chat-pos-' + cfg.uid;
+        const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} } };
         return {
-            open: full, list: [], unread: 0, current: null, msgs: [], draft: '', sending: false, picking: false, contacts: [], q: '', timer: null,
-            init() { this.refreshList(); this.n = 0; this.timer = setInterval(() => this.tick(), 2000); document.addEventListener('visibilitychange', () => { if (!document.hidden) this.tick(true) }) },
-            toggle() { this.open = !this.open; if (this.open) this.refreshList() },
+            open: full, list: [], unread: 0, unreadMessages: 0, current: null, msgs: [], draft: '', sending: false, picking: false, contacts: [], q: '', timer: null,
+            t: cfg.t, pos: null, drag: null, moved: false, preview: null, previewTimer: null, echo: null, typingName: '', typingTimer: null, lastWhisper: 0, convChannel: null,
+            canNotify: 'Notification' in window && Notification.permission === 'default',
+            get badge() { return this.unreadMessages > 9 ? '9+' : (this.unreadMessages ? String(this.unreadMessages) : '') },
+            get liveUp() { return !!(this.echo && this.echo.connector?.pusher?.connection?.state === 'connected') },
+            init() {
+                if (!full) { this.pos = this.clamp(store.get(posKey)); window.addEventListener('resize', () => { if (this.pos) this.pos = this.clamp(this.pos) }) }
+                this.refreshList(true); this.n = 0;
+                this.timer = setInterval(() => this.tick(), 2000); // polling is always on; slower while the live server is connected
+                document.addEventListener('visibilitychange', () => { if (!document.hidden) this.tick(true) });
+                if (cfg.live && window.liveEcho) window.liveEcho(cfg.live).then(echo => {
+                    if (!echo) return;
+                    this.echo = echo;
+                    echo.private('chat.user.' + cfg.uid).listen('.message.sent', e => this.incoming(e));
+                    if (this.current) this.joinConversation(this.current.id);
+                });
+            },
+            toggle() { this.open = !this.open; this.preview = null; if (this.open) this.refreshList() },
             async tick(force) {
                 if (document.hidden && !force) return;
                 this.n++;
-                if (this.open && this.current) this.loadMsgs(false);
-                if (force || this.n % (this.open ? 2 : 4) === 0) this.refreshList();
+                const every = this.liveUp ? 5 : 1;
+                if (this.open && this.current && (force || this.n % every === 0)) this.loadMsgs(false);
+                if (force || this.n % ((this.open ? 2 : 4) * every) === 0) this.refreshList();
             },
-            async refreshList() { try { const d = await json('{{ route('chat.index') }}'); this.list = d.conversations; this.unread = d.unread } catch (e) {} },
+            async refreshList(first) {
+                try {
+                    const d = await json('{{ route('chat.index') }}');
+                    const before = this.unreadMessages;
+                    this.list = d.conversations; this.unread = d.unread; this.unreadMessages = d.unread_messages ?? d.unread;
+                    if (!first && !this.echo && this.unreadMessages > before) {
+                        const c = this.list.find(x => x.unread);
+                        if (c) this.notify({ conversation_id: c.id, from: c.with.name, preview: c.last });
+                    }
+                } catch (e) {}
+            },
+            incoming(e) {
+                if (this.open && this.current && this.current.id === e.conversation_id) { this.loadMsgs(false); return }
+                this.unreadMessages++;
+                this.refreshList(true);
+                this.notify(e);
+            },
+            notify(e) {
+                const text = String(e.preview || '').split('\n')[0];
+                if (!full && !this.open) {
+                    this.preview = { id: e.conversation_id, from: e.from, text };
+                    clearTimeout(this.previewTimer); this.previewTimer = setTimeout(() => this.preview = null, 5000);
+                }
+                if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
+                    try { const n = new Notification(this.t.newFrom.replace(':name', e.from), { body: text, tag: 'chat-' + e.conversation_id }); n.addEventListener('click', () => { window.focus(); this.openPreview({ id: e.conversation_id }) }) } catch (err) {}
+                }
+            },
+            openPreview(p) {
+                p = p || this.preview; this.preview = null; this.open = true;
+                const c = this.list.find(x => x.id === p.id); if (c) this.select(c);
+            },
+            async askNotify() {
+                try { const r = await Notification.requestPermission(); this.canNotify = r === 'default'; if (r === 'granted') window.feedback?.success(this.t.notifyDone) } catch (e) {}
+            },
+            // Dragging the circle (mouse and touch). A tap without movement still opens chat.
+            clamp(p) {
+                if (!p || typeof p.x !== 'number') return null;
+                const s = 56, m = 16;
+                return { x: Math.min(Math.max(m, p.x), window.innerWidth - s - m), y: Math.min(Math.max(m, p.y), window.innerHeight - s - m) };
+            },
+            dragStart(e) {
+                if (e.button !== undefined && e.button !== 0) return;
+                const r = this.$root.getBoundingClientRect();
+                this.drag = { sx: e.clientX, sy: e.clientY, ox: r.left, oy: r.top }; this.moved = false;
+                e.currentTarget.setPointerCapture?.(e.pointerId);
+            },
+            dragMove(e) {
+                if (!this.drag) return;
+                const dx = e.clientX - this.drag.sx, dy = e.clientY - this.drag.sy;
+                if (!this.moved && Math.hypot(dx, dy) < 6) return;
+                this.moved = true; this.preview = null;
+                this.pos = this.clamp({ x: this.drag.ox + dx, y: this.drag.oy + dy });
+            },
+            dragEnd() {
+                if (!this.drag) return;
+                this.drag = null;
+                if (this.moved && this.pos) {
+                    const right = this.pos.x + 28 > window.innerWidth / 2;
+                    this.pos = this.clamp({ x: right ? window.innerWidth : 0, y: this.pos.y });
+                    store.set(posKey, this.pos);
+                }
+            },
+            bubbleClick(e) { if (this.moved) { this.moved = false; e.preventDefault(); return } this.toggle() },
+            // Typing indicator (live delivery only): whisper on the conversation channel, at most every 1.5 s.
+            joinConversation(id) {
+                if (!this.echo) return;
+                if (this.convChannel) this.echo.leave(this.convChannel);
+                this.convChannel = 'conversation.' + id; this.typingName = '';
+                this.echo.private(this.convChannel).listenForWhisper('typing', e => {
+                    if (!this.current || this.current.id !== id) return;
+                    this.typingName = e.name; clearTimeout(this.typingTimer); this.typingTimer = setTimeout(() => this.typingName = '', 3000);
+                });
+            },
+            whisperTyping() {
+                if (!this.echo || !this.current || Date.now() - this.lastWhisper < 1500) return;
+                this.lastWhisper = Date.now();
+                try { this.echo.private('conversation.' + this.current.id).whisper('typing', { name: cfg.me }) } catch (e) {}
+            },
             async loadContacts() { this.contacts = await json('{{ route('chat.contacts') }}?q=' + encodeURIComponent(this.q)) },
             async startWith(c) {
                 const d = await json('{{ route('chat.start') }}', { method: 'POST', body: JSON.stringify({ to: c.id }) });
                 this.picking = false; this.q = ''; this.select({ id: d.id, with: d.with }); this.refreshList();
             },
             openWith(detail) { this.open = true; if (detail && detail.to) this.startWith({ id: detail.to }) },
-            select(c) { this.current = c; this.msgs = []; this.loadMsgs(true) },
+            select(c) { this.current = c; this.msgs = []; this.loadMsgs(true); this.joinConversation(c.id) },
             async loadMsgs(scroll) {
                 const after = this.msgs.length ? this.msgs[this.msgs.length - 1].id : 0;
                 const id = this.current.id;
@@ -114,7 +227,8 @@
                 if (!this.current || this.current.id !== id) return;
                 if (fresh.length) { this.msgs.push(...fresh); scroll = true }
                 if (scroll) this.$nextTick(() => this.$refs.scroll.scrollTop = this.$refs.scroll.scrollHeight);
-                const c = this.list.find(x => x.id === id); if (c && c.unread) { c.unread = false; this.unread = Math.max(0, this.unread - 1) }
+                const c = this.list.find(x => x.id === id); if (c && c.unread) { c.unread = false; this.unread = Math.max(0, this.unread - 1); this.refreshList(true) }
+                if (fresh.length && fresh.some(m => !m.mine)) this.typingName = '';
             },
             async send() {
                 const body = this.draft.trim(); if (!body || this.sending) return;

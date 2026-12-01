@@ -42,7 +42,7 @@ class FoundationTest extends TestCase
     public function test_custom_error_pages_without_internals(): void
     {
         config(['app.debug' => false]);
-        $this->get('/no-such-page')->assertNotFound()->assertSee('Page not found')->assertSee('Reference:');
+        $this->get('/no-such-page')->assertNotFound()->assertSee('Page not found')->assertSee('Reference ID');
         $this->getJson('/no-such-page')->assertNotFound()->assertJsonStructure(['message', 'request_id'])->assertJsonMissingPath('trace');
     }
 

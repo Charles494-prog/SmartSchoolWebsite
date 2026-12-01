@@ -2,7 +2,10 @@
 
 namespace App\Providers;
 
+use App\Contracts\ProcessStarter;
 use App\Models\Setting;
+use App\Services\SystemProcessStarter;
+use App\Support\ChatDelivery;
 use App\Support\EnvCheck;
 use App\Support\SchoolMail;
 use Illuminate\Auth\Events\Login;
@@ -16,10 +19,14 @@ use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    public function register(): void {}
+    public function register(): void
+    {
+        $this->app->bind(ProcessStarter::class, SystemProcessStarter::class);
+    }
 
     public function boot(): void
     {
+        ChatDelivery::configure();
         // Stamp each web sign-in so "Sign out all devices" can end sessions on any session driver.
         Event::listen(Login::class, function (Login $e) {
             if (request()->hasSession()) {

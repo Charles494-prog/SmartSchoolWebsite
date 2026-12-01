@@ -9,6 +9,14 @@
                            class="flex min-h-11 items-center rounded-lg px-3 text-sm whitespace-nowrap {{ $k === $section ? 'bg-slate-100 font-semibold text-slate-900 dark:bg-white/10' : 'text-slate-600 hover:bg-slate-50 dark:hover:bg-white/5' }}">{{ $t }}</a></li>
                 @endforeach
             </ul>
+            @if(auth()->user()->isAdmin())
+                <form method="post" action="{{ route('setup.rerun') }}" class="mt-4 hidden rounded-xl border border-slate-200 p-3 lg:block dark:border-white/10" data-testid="rerun-wizard">
+                    @csrf
+                    <p class="text-sm font-semibold text-slate-900">{{ __('settings.rerun_title') }}</p>
+                    <p class="mt-1 text-xs text-slate-600">{{ __('settings.rerun_help') }}</p>
+                    <button class="btn mt-2 min-h-11 w-full">{{ __('settings.rerun') }}</button>
+                </form>
+            @endif
         </nav>
 
         <form method="post" action="{{ route('school-setup.update', $section) }}" enctype="multipart/form-data" class="card min-w-0 space-y-5" x-data="{ busy: false }" x-on:submit="busy = true">
@@ -24,5 +32,13 @@
                 @if($section === 'modules')<button name="recommended" value="1" class="btn min-h-11" :disabled="busy">Use the recommended set</button>@endif
             </div>
         </form>
+        @if(auth()->user()->isAdmin())
+            <form method="post" action="{{ route('setup.rerun') }}" class="card lg:hidden">
+                @csrf
+                <p class="text-sm font-semibold text-slate-900">{{ __('settings.rerun_title') }}</p>
+                <p class="mt-1 text-sm text-slate-600">{{ __('settings.rerun_help') }}</p>
+                <button class="btn mt-2 min-h-11">{{ __('settings.rerun') }}</button>
+            </form>
+        @endif
     </div>
 </x-layouts.app>

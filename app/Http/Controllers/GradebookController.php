@@ -346,7 +346,7 @@ class GradebookController extends Controller
         abort_unless($e?->section, 404);
         $terms = $e->section->gradeLevel->terms ?: 4;
         $term = $request->query('term') === 'final' ? null : min(max((int) $request->query('term', 1), 1), $terms);
-        $classes = $e->section->classSubjects()->with('subject', 'section.gradeLevel', 'assessments', 'teacher')->get()->sortBy('subject.name');
+        $classes = $e->section->classSubjects()->with('subject', 'section.gradeLevel', 'assessments', 'teacher', 'submissions')->get()->sortBy('subject.name');
         $rc = Grading::reportCard($e, $classes);
         abort_if(collect($rc['subjects'])->contains(fn ($s) => collect($term ? [$s['terms'][$term] ?? null] : [Grading::runningFinal($s['terms'])])->filter(fn ($g) => $g !== null && $g < $rc['passing'])->isNotEmpty())
             && ! $request->user()->canViewStudent($student), 403, 'This student\'s grades are private.');
@@ -356,14 +356,9 @@ class GradebookController extends Controller
             'terms' => Grading::studentTerms($cs, $student),
             'items' => $cs->assessments->when($term, fn ($c) => $c->where('term', $term))->sortBy('given_on')->map(fn ($a) => ['a' => $a, 'score' => $scores[$a->id]->score ?? null])->values(),
         ]);
-        $lockedTerms = collect(range(1, $terms))->filter(fn ($t) => $classes->every(fn ($cs) => $cs->isLocked($t)))->values();
-        $avgByTerm = collect(range(1, $terms))->mapWithKeys(function ($t) use ($subjects) {
-            $g = $subjects->map(fn ($s) => $s['terms'][$t] ?? null);
+        $progress = Honors::progress($classes, $subjects->mapWithKeys(fn ($s) => [$s['cs']->subject->name => $s['terms']])->all(), $terms);
 
-            return [$t => $g->contains(null) ? null : round($g->avg(), 2)];
-        });
-
-        return view('gradebook.journey', compact('student', 'e', 'terms', 'term', 'subjects', 'avgByTerm', 'rc', 'lockedTerms'));
+        return view('gradebook.journey', compact('student', 'e', 'terms', 'term', 'subjects', 'rc', 'progress'));
     }
 
     /** Advisers set their own section's list length (Top 10, 15, 20…) – no approval needed. */

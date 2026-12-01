@@ -9,6 +9,7 @@ use App\Models\Department;
 use App\Models\Setting;
 use App\Models\User;
 use App\Support\AdminAlerts;
+use App\Support\ChatDelivery;
 use App\Support\CountryPack;
 use App\Support\Hierarchy;
 use App\Support\IdPattern;
@@ -36,6 +37,7 @@ class SetupSections
         'modules' => ['Modules', 'The parts of E-Skwela your school uses.'],
         'profile' => ['School profile', 'Details printed on forms, ID cards and certificates.'],
         'access' => ['Sign-in and alerts', 'Where students may sign in and what you are told about.'],
+        'chat' => ['Chat delivery', 'How chat messages reach people.'],
         'data' => ['Data and backups', 'Activity log, backups and how long things are kept.'],
         'roles' => ['Roles and heads', 'Who reports to whom, and department heads.'],
     ];
@@ -56,7 +58,7 @@ class SetupSections
     /** Settings rows (secrets excluded) for the audit trail. */
     private static function snapshot(): array
     {
-        return Setting::whereNotIn('key', ['google_client_secret', 'mail_password', 'admin_digest_queue'])->pluck('value', 'key')->map(fn ($v) => (string) $v)->all();
+        return Setting::whereNotIn('key', ['google_client_secret', 'mail_password', 'admin_digest_queue', 'chat.ws_secret', 'chat.reverb_secret'])->pluck('value', 'key')->map(fn ($v) => (string) $v)->all();
     }
 
     /** Variables each partial needs. */
@@ -66,8 +68,8 @@ class SetupSections
             'data' => self::dataStats(),
             'modules' => ['modules' => School::MODULES, 'on' => School::modules(), 'recommended' => School::recommendedModules()],
             'roles' => [
-                'departments' => Department::with('head')->orderBy('name')->get(),
-                'people' => User::whereIn('role', [Role::TEACHER, Role::HEAD, Role::PRINCIPAL, Role::DEAN])->where('is_active', true)->orderBy('name')->get(['id', 'name', 'role']),
+                'departments' => Departments::list(),
+                'people' => Departments::people(),
             ],
             'country' => ['packs' => CountryPack::all(), 'current' => CountryPack::current()],
             default => [],
@@ -215,6 +217,44 @@ class SetupSections
         AdminAlerts::save($d['alerts'] ?? []);
 
         return 'Sign-in and alert settings saved.'.($outside ? ' Note: this computer is outside the school networks you listed, so students here could not sign in.' : '');
+    }
+
+    /** Validation for "Your own WebSocket service" (also used by Test connection). */
+    public static function chatRules(bool $requireSecret): array
+    {
+        return [
+            'ws_host' => ['required', 'string', 'max:190', 'regex:/^[A-Za-z0-9.-]+$/'],
+            'ws_port' => 'nullable|integer|between:1,65535',
+            'ws_app_id' => 'required|string|max:100',
+            'ws_key' => 'required|string|max:190',
+            'ws_secret' => [$requireSecret ? 'required' : 'nullable', 'string', 'max:190'],
+            'ws_tls' => 'nullable|boolean',
+        ];
+    }
+
+    private static function saveChat(Request $r): string
+    {
+        $mode = $r->validate(['chat_delivery' => ['required', Rule::in(ChatDelivery::OPTIONS)]])['chat_delivery'];
+        if ($mode === 'custom') {
+            $d = $r->validate(self::chatRules(ChatDelivery::secret() === ''));
+            Setting::put('chat.ws_host', strtolower($d['ws_host']));
+            Setting::put('chat.ws_port', (string) ($d['ws_port'] ?? ''));
+            Setting::put('chat.ws_app_id', $d['ws_app_id']);
+            Setting::put('chat.ws_key', $d['ws_key']);
+            Setting::put('chat.ws_tls', $r->boolean('ws_tls') ? '1' : '0');
+            if (! empty($d['ws_secret'])) {
+                ChatDelivery::putSecret($d['ws_secret']); // never shown back
+            }
+        }
+        if ($mode === 'reverb') {
+            ChatDelivery::ensureReverbKeys();
+        }
+        Setting::put('chat.delivery', $mode);
+        if ($mode === 'reverb' && School::isLan()) {
+            app(BackgroundWorkers::class)->start('reverb');
+        }
+
+        return __('chat.saved_'.$mode);
     }
 
     private static function saveData(Request $r): string

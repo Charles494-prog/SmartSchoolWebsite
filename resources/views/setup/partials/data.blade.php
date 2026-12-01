@@ -26,23 +26,31 @@
         </select>
     </section>
 
-    <section class="rounded-xl border border-slate-200 p-4 dark:border-white/10">
-        <h3 class="text-sm font-semibold text-slate-900">Activity log</h3>
-        <p class="muted mt-1">The log shows who changed what, which helps in audits. Each entry is one more row in the database: about {{ number_format($logsPerDay) }} a day at your school right now. Up to roughly 10,000 a day is fine on an ordinary office computer with an SSD; well above that, use a separate database server.</p>
+    <section class="rounded-xl border border-slate-200 p-4 dark:border-white/10"
+        x-data="{ level: @js((string) $s('audit_level', 'all')), days: {{ (int) $s('audit_retention_days', 730) }}, perDay: {{ (int) $logsPerDay }},
+            get rows() { return this.perDay * this.days }, fmt(n) { return Number(n).toLocaleString() } }" data-testid="log-retention">
+        <h3 class="text-sm font-semibold text-slate-900">{{ __('settings.log_title') }}</h3>
+        <p class="muted mt-1">{{ __('settings.log_intro', ['n' => number_format($logsPerDay)]) }}</p>
+        <p x-show="perDay > 10000" x-cloak role="alert" class="mt-3 rounded-md bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200" data-testid="log-heavy">{{ __('settings.log_heavy') }}</p>
         <fieldset class="mt-4 space-y-2">
-            <legend class="sr-only">What to record</legend>
-            @foreach(['all' => ['Everything', 'Every change to every record. Best for audits.'], 'critical' => ['Important changes only', 'Payments, grades, student records, accounts and settings.'], 'off' => ['Off', 'Only security events: sign-ins, exports, backups and permission changes. These are always recorded.']] as $v => [$t, $d])
+            <legend class="sr-only">{{ __('settings.log_what') }}</legend>
+            @foreach(['all', 'critical', 'off'] as $v)
                 <label class="flex min-h-11 cursor-pointer gap-3 rounded-md border border-slate-200 p-3 dark:border-white/10">
-                    <input type="radio" name="audit_level" value="{{ $v }}" @checked($s('audit_level', 'all') === $v) class="mt-1">
-                    <span><span class="block text-sm font-semibold">{{ $t }}</span><span class="block text-sm text-slate-600">{{ $d }}</span></span>
+                    <input type="radio" name="audit_level" value="{{ $v }}" x-model="level" @checked($s('audit_level', 'all') === $v) class="mt-1">
+                    <span><span class="block text-sm font-semibold">{{ __('settings.log_'.$v) }}</span><span class="block text-sm text-slate-600">{{ __('settings.log_'.$v.'_help') }}</span></span>
                 </label>
             @endforeach
         </fieldset>
-        <label class="label mt-4" for="logdays">Keep routine log entries for</label>
-        <select id="logdays" name="audit_retention_days" class="input max-w-xs min-h-11">
-            @foreach([180 => '6 months', 365 => '1 year', 730 => '2 years (recommended)', 1825 => '5 years', 3650 => '10 years'] as $v => $l)
-                <option value="{{ $v }}" @selected((int) $s('audit_retention_days', 730) === $v)>{{ $l }}</option>
+        <label class="label mt-4" for="logdays">{{ __('settings.log_keep') }}</label>
+        <input type="hidden" name="audit_retention_days" :value="days" value="{{ (int) $s('audit_retention_days', 730) }}">
+        <select id="logdays" name="audit_retention_days" class="input max-w-xs min-h-11" x-model.number="days" :disabled="level === 'off'" aria-describedby="logdays-help">
+            @foreach([180 => 'm6', 365 => 'y1', 730 => 'y2', 1825 => 'y5', 3650 => 'y10'] as $v => $l)
+                <option value="{{ $v }}" @selected((int) $s('audit_retention_days', 730) === $v)>{{ __('settings.keep_'.$l) }}</option>
             @endforeach
         </select>
+        <p id="logdays-help" class="muted mt-2">
+            <span x-show="level !== 'off'">{{ __('settings.log_keep_help') }} <b class="tabular-nums" x-text="fmt(rows)"></b> {{ __('settings.log_rows') }}</span>
+            <span x-show="level === 'off'" x-cloak>{{ __('settings.log_off_note') }}</span>
+        </p>
     </section>
 </div>

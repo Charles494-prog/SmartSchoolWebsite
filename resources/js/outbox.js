@@ -60,7 +60,7 @@ export function initOutbox(Alpine) {
     function queue(form) {
         if (!me) return;
         const items = load();
-        items.push({ url: form.action, user: me, label: form.dataset.offlineQueue || 'Form', fields: [...new FormData(form).entries()].filter(([, v]) => typeof v === 'string'), at: Date.now() });
+        items.push({ url: new URL(form.getAttribute('action') || location.href, location.href).href, user: me, label: form.dataset.offlineQueue || 'Form', fields: [...new FormData(form).entries()].filter(([, v]) => typeof v === 'string'), at: Date.now() });
         save(items);
         refresh();
         store.message = 'No connection. Saved on this device and will be sent when the connection returns.';

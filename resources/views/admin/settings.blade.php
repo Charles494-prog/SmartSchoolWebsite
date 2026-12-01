@@ -339,6 +339,42 @@
             </form>
             @error('preset')<p class="w-full text-sm text-rose-700 dark:text-rose-300" role="alert">{{ $message }}</p>@enderror
         </div>
+        @php $saved = \App\Models\SavedPreset::with('creator:id,name')->latest()->get(); @endphp
+        <div class="border-t border-slate-100 px-6 py-5 dark:border-white/10" data-testid="saved-presets">
+            <h3 class="text-sm font-semibold text-slate-900">{{ __('settings.presets_title') }}</h3>
+            <p class="muted mt-1">{{ __('settings.presets_help', ['n' => \App\Models\SavedPreset::MAX]) }}</p>
+            <form method="post" action="{{ route('presets.store') }}" class="mt-3 flex flex-wrap items-end gap-2">
+                @csrf
+                <label class="min-w-0 flex-1 basis-56"><span class="label">{{ __('settings.preset_name') }}</span><input name="name" maxlength="80" required class="input min-h-11"></label>
+                <button class="btn btn-primary min-h-11">{{ __('settings.preset_save') }}</button>
+            </form>
+            @error('name')<p class="field-error mt-1">{{ $message }}</p>@enderror
+            @if($saved->isEmpty())
+                <p class="muted mt-3">{{ __('settings.presets_empty') }}</p>
+            @else
+                <ul class="mt-3 divide-y divide-slate-100 dark:divide-white/10">
+                    @foreach($saved as $p)
+                        <li class="flex flex-wrap items-center gap-2 py-3" x-data="{ edit: false }">
+                            <div class="min-w-0 flex-1 basis-56" x-show="!edit">
+                                <p class="text-sm font-medium text-slate-900">{{ $p->name }}</p>
+                                <p class="text-xs text-slate-500">{{ $p->created_at->format('M j, Y') }} {{ ampm($p->created_at->format('H:i')) }} · {{ \Illuminate\Support\Number::fileSize($p->size_bytes) }}{{ $p->creator ? ' · '.$p->creator->name : '' }} · <span class="font-mono">{{ substr($p->checksum, 0, 12) }}</span></p>
+                            </div>
+                            <form method="post" action="{{ route('presets.rename', $p) }}" class="flex min-w-0 flex-1 basis-56 gap-2" x-show="edit" x-cloak>
+                                @csrf @method('PUT')
+                                <label class="min-w-0 flex-1"><span class="sr-only">{{ __('settings.preset_name') }}</span><input name="name" value="{{ $p->name }}" maxlength="80" required class="input min-h-11"></label>
+                                <button class="btn btn-primary min-h-11">{{ __('departments.save') }}</button>
+                            </form>
+                            <div class="flex flex-wrap gap-1">
+                                <button type="button" class="btn btn-sm min-h-11" x-on:click="edit = !edit">{{ __('departments.rename') }}</button>
+                                <a href="{{ route('presets.download', $p) }}" class="btn btn-sm min-h-11">{{ __('settings.preset_download') }}</a>
+                                <form method="post" action="{{ route('presets.load', $p) }}">@csrf<button class="btn btn-sm min-h-11">{{ __('settings.preset_load') }}</button></form>
+                                <form method="post" action="{{ route('presets.destroy', $p) }}" data-confirm="{{ __('settings.preset_delete_confirm', ['name' => $p->name]) }}" data-confirm-verb="{{ __('settings.preset_delete') }}">@csrf @method('DELETE')<button class="btn btn-sm btn-danger min-h-11">{{ __('settings.preset_delete') }}</button></form>
+                            </div>
+                        </li>
+                    @endforeach
+                </ul>
+            @endif
+        </div>
     </section>
     <form id="test-email" method="post" action="{{ route('settings.test-email') }}" class="hidden">@csrf</form>
 </x-layouts.app>

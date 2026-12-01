@@ -1,6 +1,6 @@
 <x-layouts.app title="System health">
     <h1 class="h1 mb-2">System health</h1>
-    <p class="mb-4 text-sm text-slate-600 dark:text-slate-400">Whether the background jobs, backups and storage are working. Monitors can use <code>/health</code> for the same checks.</p>
+    <p class="mb-4 text-sm text-slate-600 dark:text-slate-400">{{ __('setup.health_intro') }}</p>
 
     <ul class="mb-6 grid gap-3 sm:grid-cols-2">
         @foreach($checks as $c)
@@ -8,9 +8,34 @@
                 <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full {{ $c['ok'] ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300' : 'bg-rose-50 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300' }}">
                     <x-icon :name="$c['ok'] ? 'check' : 'alert'" class="h-4 w-4" />
                 </span>
-                <div>
-                    <div class="font-semibold">{{ $c['label'] }}: {{ $c['ok'] ? 'OK' : 'Needs attention' }}</div>
+                <div class="min-w-0 flex-1">
+                    <div class="font-semibold">{{ $c['label'] }}: {{ $c['ok'] ? __('setup.health_ok') : __('setup.health_attention') }}</div>
                     <p class="text-sm text-slate-600 dark:text-slate-400">{{ $c['detail'] }}</p>
+                    @php
+                        $isBackup = ($c['action'] ?? null) === 'backup';
+                        $url = isset($c['worker']) ? route('system-health.start', $c['worker']) : ($isBackup ? route('system-health.backup') : null);
+                    @endphp
+                    @if($url)
+                        <div class="mt-2" x-data="{ state: @js(! $isBackup && ($c['running'] ?? false) ? 'running' : 'idle'), error: '',
+                                async go() {
+                                    this.state = 'busy'; this.error = '';
+                                    try {
+                                        const r = await fetch(@js($url), { method: 'POST', headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content, 'Accept': 'application/json' } });
+                                        const d = await r.json().catch(() => ({}));
+                                        if (!r.ok) throw new Error(d.message || @js(__('setup.try_again_msg')));
+                                        this.state = @js($isBackup ? 'idle' : 'running');
+                                        window.feedback?.success(d.message);
+                                    } catch (e) { this.state = 'error'; this.error = e.message; }
+                                } }">
+                            <button type="button" class="btn btn-sm min-h-11" x-on:click="go()" :disabled="state === 'busy' || state === 'running'" :aria-busy="state === 'busy' ? 'true' : 'false'">
+                                <span x-show="state === 'idle'">{{ $isBackup ? __('setup.backup_now') : __('setup.start_it') }}</span>
+                                <span x-show="state === 'busy'" x-cloak>{{ $isBackup ? __('setup.backing_up') : __('setup.starting') }}</span>
+                                <span x-show="state === 'running'" x-cloak>{{ __('setup.running') }}</span>
+                                <span x-show="state === 'error'" x-cloak>{{ __('setup.try_again') }}</span>
+                            </button>
+                            <p class="field-error mt-1" role="alert" x-show="error" x-text="error" x-cloak></p>
+                        </div>
+                    @endif
                 </div>
             </li>
         @endforeach
