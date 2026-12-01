@@ -270,17 +270,18 @@ class GradebookController extends Controller
         $sy = SchoolYear::current();
         $all = Section::where('school_year_id', $sy?->id)->with('gradeLevel', 'schoolYear')->get()->sortBy(fn ($s) => [$s->gradeLevel->sort_order, $s->name])->values();
         $isAdmin = $u->hasRole(Role::ADMIN, Role::REGISTRAR);
+        $seesAll = $isAdmin || $u->hasRole(Role::PRINCIPAL, Role::DEAN); // principals and deans read every section
         // Teachers see their advisory class; the admin and registrar supervise every section.
-        $mine = $isAdmin ? $all : $all->where('adviser_id', $u->id)->values();
+        $mine = $seesAll ? $all : $all->where('adviser_id', $u->id)->values();
         // Sections that actually have grades – so the page never opens on an empty class.
         $graded = $mine->filter(fn ($s) => Assessment::whereIn('class_subject_id', $s->classSubjects()->select('id'))->exists())->values();
-        $scope = in_array($request->query('scope'), ['section', 'level', 'school'], true) ? $request->query('scope') : ($isAdmin ? 'level' : 'section');
-        if (! $isAdmin && $scope === 'school') {
+        $scope = in_array($request->query('scope'), ['section', 'level', 'school'], true) ? $request->query('scope') : ($seesAll ? 'level' : 'section');
+        if (! $seesAll && $scope === 'school') {
             $scope = 'level';
         }
         $section = $mine->firstWhere('id', (int) $request->query('section_id'));
         $levelId = (int) $request->query('level_id') ?: ($section?->grade_level_id ?? ($graded->first() ?? $mine->first())?->grade_level_id);
-        if (! $isAdmin) {
+        if (! $seesAll) {
             $section = $mine->first();                        // a teacher's advisory
             $levelId = $section?->grade_level_id;
         } elseif ($scope === 'section' && ! $section) {
@@ -311,7 +312,7 @@ class GradebookController extends Controller
         // One level up, for the "also Top 2 in the whole grade level / school" surprises in the show.
         $upRows = match ($scope) {
             'section' => $section ? Honors::rows($all->where('grade_level_id', $section->grade_level_id)->values(), $term) : collect(),
-            'level' => $isAdmin ? Honors::rows($graded, $term) : collect(),
+            'level' => $seesAll ? Honors::rows($graded, $term) : collect(),
             default => collect(),
         };
         $levelRank = Honors::top($upRows, Honors::topN())->mapWithKeys(fn ($r) => [$r['enrollment']->student_id => $r['rank']]);
@@ -324,7 +325,7 @@ class GradebookController extends Controller
             'sections' => $mine->where('grade_level_id', $levelId)->mapWithKeys(fn ($s) => [$s->id => $s->label()]),
             'section' => $section, 'scope' => $scope, 'terms' => $terms, 'term' => $term, 'n' => $n, 'levels' => $levels, 'levelId' => $levelId, 'isAdmin' => $isAdmin,
             'levelRank' => $levelRank, 'levelSubject' => $levelSubject, 'levelN' => Honors::topN(), 'byLevel' => $byLevel,
-            'canPlay' => $scope === 'section' || $isAdmin,
+            'canPlay' => $scope === 'section' || $seesAll,
             'canSetN' => $section && ($u->hasRole(Role::ADMIN, Role::REGISTRAR) || $section->adviser_id === $u->id),
             'top' => Honors::top($rows, $n),
             'ranked' => $rows->whereNotNull('average')->where('failed', false)->count(),
@@ -341,7 +342,7 @@ class GradebookController extends Controller
     /** A student's "journey to the top": every graded item and grade, per subject, for a period. Staff only. */
     public function journey(Request $request, Student $student)
     {
-        abort_unless($request->user()->hasRole(Role::ADMIN, Role::REGISTRAR, Role::TEACHER), 403);
+        abort_unless($request->user()->hasRole(Role::ADMIN, Role::REGISTRAR, Role::TEACHER, Role::PRINCIPAL, Role::DEAN), 403);
         $e = $student->currentEnrollment();
         abort_unless($e?->section, 404);
         $terms = $e->section->gradeLevel->terms ?: 4;

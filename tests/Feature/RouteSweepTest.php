@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Department;
 use App\Models\User;
 use App\Support\Nav;
 use App\Support\Role;
@@ -91,6 +92,32 @@ class RouteSweepTest extends TestCase
         }
 
         $this->assertSame([], $fails, "$role/$locale");
+    }
+
+    public function test_principal_and_dean_can_read_honors_and_timetable_but_not_edit_awards(): void
+    {
+        $this->seed(DemoSeeder::class);
+        foreach ([Role::PRINCIPAL, Role::DEAN] as $role) {
+            $this->actingAs(User::factory()->create(['role' => $role, 'onboarded_at' => now(), 'is_active' => true, 'must_change_password' => false]));
+            $this->get('/honors')->assertOk();
+            $this->get('/timetable')->assertOk();
+            $this->get('/honors/student/'.DB::table('students')->value('id'))->assertStatus(200);
+            $this->post('/honors/awards', [])->assertForbidden();
+        }
+    }
+
+    public function test_head_without_a_department_is_not_shown_approval_links_that_would_403(): void
+    {
+        $this->seed(DemoSeeder::class);
+        $head = User::factory()->create(['role' => Role::HEAD, 'onboarded_at' => now(), 'is_active' => true, 'must_change_password' => false]);
+        $urls = collect(Nav::for($head))->flatten(1)->pluck('url')->all();
+        $this->assertNotContains(route('sign.index'), $urls);
+        $this->assertNotContains(route('approvals.index'), $urls);
+
+        Department::create(['name' => 'Science', 'head_id' => $head->id]);
+        $urls = collect(Nav::for($head->fresh()))->flatten(1)->pluck('url')->all();
+        $this->assertContains(route('sign.index'), $urls);
+        $this->actingAs($head)->get('/sign')->assertOk();
     }
 
     private function fill(string $uri): ?string

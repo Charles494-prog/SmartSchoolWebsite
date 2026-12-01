@@ -125,10 +125,12 @@ class Nav
 
         // Principal / dean / heads: everything waiting for their signature in one place.
         $signCount = $is(Role::PRINCIPAL, Role::DEAN, Role::HEAD, Role::TEACHER, Role::ADMIN, Role::REGISTRAR) ? Approvals::pendingFor($u)->count() : 0;
-        if ($is(Role::PRINCIPAL, Role::DEAN, Role::HEAD) || ($r === Role::TEACHER && Department::where('head_id', $u->id)->exists())) {
+        // Sign Mode and Grade approvals only for people who can open them (a head with no department yet cannot).
+        $approver = $is(Role::PRINCIPAL, Role::DEAN) || ($is(Role::HEAD, Role::TEACHER) && Department::where('head_id', $u->id)->exists());
+        if ($is(Role::PRINCIPAL, Role::DEAN, Role::HEAD) || $approver) {
             $g['Leadership'] = array_values(array_filter([
-                $item('Sign Mode', 'sign.index', 'check-square', 'Everything waiting for your approval, one at a time', 'emerald') + ['badge' => $signCount],
-                $item('Grade approvals', 'approvals.index', 'check-square', 'Grades by section and status', 'amber', 'approvals.*'),
+                $approver ? $item('Sign Mode', 'sign.index', 'check-square', 'Everything waiting for your approval, one at a time', 'emerald') + ['badge' => $signCount] : null,
+                $approver ? $item('Grade approvals', 'approvals.index', 'check-square', 'Grades by section and status', 'amber', 'approvals.*') : null,
                 $is(Role::PRINCIPAL, Role::DEAN, Role::HEAD) && School::module('official_forms') ? $item('Forms to review', 'forms.review', 'file', 'Approve or return submitted school forms', 'emerald', 'forms.review') + ['badge' => GeneratedForm::where('status', 'submitted')->count()] : null,
                 School::allows('classwork') ? $item('Class card imports', 'card-imports.index', 'inbox', 'Approve content copied into class cards', 'violet', 'card-imports.*') + ['badge' => ClassCards::pendingImportsFor($u)->count()] : null,
                 $is(Role::PRINCIPAL, Role::DEAN) ? $item('Students', 'students.index', 'users', 'Find a student, profiles and guardians', 'indigo', 'students.*') : null,
