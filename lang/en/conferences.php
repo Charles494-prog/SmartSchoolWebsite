@@ -14,4 +14,13 @@ return [
     'preview_ends' => 'Last one ends at :time',
     'empty_title' => 'No conference times yet',
     'empty_text' => 'Open a few times with the form. Parents of students you teach can then book one, and both of you get a reminder a day before.',
+    'open_times' => 'Open times',
+    'date' => 'Date',
+    'starts_at' => 'First time starts at',
+    'each_lasts' => 'Each lasts',
+    'minutes' => ':n minutes',
+    'one_hour' => '1 hour',
+    'how_many' => 'How many',
+    'where' => 'Where (optional)',
+    'where_hint' => 'Room 701 or online link',
 ];

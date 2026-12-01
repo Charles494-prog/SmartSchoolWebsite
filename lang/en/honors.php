@@ -27,4 +27,7 @@ return [
     'legend_exam' => 'Exams',
     'legend_note' => 'Year so far averages the complete periods (or the periods with grades, if none are complete yet).',
     'show_items' => 'Show graded items for :subject',
+    'comp_quiz' => 'Quiz',
+    'comp_project' => 'Project',
+    'comp_exam' => 'Exam',
 ];

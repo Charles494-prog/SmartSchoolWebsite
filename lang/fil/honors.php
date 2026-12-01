@@ -27,4 +27,7 @@ return [
     'legend_exam' => 'Exam',
     'legend_note' => 'Ang "Sa ngayon" ay average ng mga kumpletong period (o ng mga period na may grade, kung wala pang kumpleto).',
     'show_items' => 'Ipakita ang graded items sa :subject',
+    'comp_quiz' => 'Quiz',
+    'comp_project' => 'Project',
+    'comp_exam' => 'Exam',
 ];
