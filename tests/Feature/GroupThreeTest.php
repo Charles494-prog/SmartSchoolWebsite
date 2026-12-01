@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\AuditLog;
 use App\Models\Department;
 use App\Models\GradeLevel;
 use App\Models\SessionTemplate;
@@ -176,5 +177,32 @@ class GroupThreeTest extends TestCase
         $t = User::factory()->create(['role' => 'teacher', 'is_active' => true, 'onboarded_at' => now()]);
         $this->actingAs($t)->get(route('departments.manage'))->assertForbidden();
         $this->actingAs($t)->postJson(route('departments.store'), ['name' => 'X', 'kind' => 'area'])->assertForbidden();
+    }
+
+    public function test_admin_can_run_the_wizard_again_without_losing_settings(): void
+    {
+        $a = $this->admin();
+        Setting::put('school_name', 'Rizal High');
+        $this->actingAs($a)->get(route('school-setup.edit'))->assertOk()->assertSee('data-testid="rerun-wizard"', false);
+        $this->actingAs($a)->post(route('setup.rerun'))->assertRedirect();
+        $this->assertSame('Rizal High', Setting::get('school_name'));
+        $this->assertNotNull(Setting::get('setup_completed_at'));
+        $this->assertTrue(AuditLog::where('action', 'setup_wizard_rerun')->exists());
+        $this->actingAs($a)->get(route('setup.wizard', 'school'))->assertOk()->assertSee('Rizal High');
+    }
+
+    public function test_only_admins_can_run_the_wizard_again(): void
+    {
+        Setting::put('setup_completed_at', now()->toDateTimeString());
+        $r = User::factory()->create(['role' => 'registrar', 'is_active' => true, 'onboarded_at' => now()]);
+        $this->actingAs($r)->post(route('setup.rerun'))->assertForbidden();
+    }
+
+    public function test_each_wizard_part_save_is_logged(): void
+    {
+        $a = $this->admin();
+        $g = GradeLevel::create(['name' => 'G4', 'department' => 'elementary', 'sort_order' => 4]);
+        $this->actingAs($a)->post(route('setup.save', 'schedule'), ['template' => [$g->id => null]])->assertSessionHasNoErrors();
+        $this->assertTrue(AuditLog::where('action', 'setup_part_saved')->exists());
     }
 }

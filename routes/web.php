@@ -531,6 +531,7 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::post('/setup-preset/apply', [SetupPresetController::class, 'apply'])->middleware('throttle:10,1')->name('setup.preset.apply');
         Route::post('/setup-preset/cancel', [SetupPresetController::class, 'cancel'])->middleware('throttle:30,1')->name('setup.preset.cancel');
         Route::get('/setup-wizard/{step?}', [SetupWizardController::class, 'show'])->name('setup.wizard');
+        Route::post('/setup-wizard/run-again', [SetupWizardController::class, 'rerun'])->middleware('throttle:10,1')->name('setup.rerun');
         Route::post('/setup-wizard/finish', [SetupWizardController::class, 'finish'])->middleware('throttle:10,1')->name('setup.finish');
         Route::post('/setup-wizard/{step}/draft', [SetupWizardController::class, 'draft'])->middleware('throttle:60,1')->name('setup.draft');
         Route::delete('/setup-wizard/{step}/draft', [SetupWizardController::class, 'discardDraft'])->middleware('throttle:60,1')->name('setup.draft.discard');

@@ -21,4 +21,7 @@ return [
     'keep_y2' => '2 taon (recommended)',
     'keep_y5' => '5 taon',
     'keep_y10' => '10 taon',
+    'rerun_title' => 'Patakbuhin ulit ang setup wizard',
+    'rerun_help' => 'Dadaanan ulit ang bawat part. Walang mabubura: bubukas ang bawat part na may kasalukuyang settings mo, at ang isine-save mo lang ang magbabago.',
+    'rerun' => 'Patakbuhin ulit ang setup wizard',
 ];

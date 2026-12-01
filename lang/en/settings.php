@@ -21,4 +21,7 @@ return [
     'keep_y2' => '2 years (recommended)',
     'keep_y5' => '5 years',
     'keep_y10' => '10 years',
+    'rerun_title' => 'Run setup wizard again',
+    'rerun_help' => 'Walk through every part again. Nothing is deleted: each part opens with your current settings, and only what you save changes.',
+    'rerun' => 'Run setup wizard again',
 ];

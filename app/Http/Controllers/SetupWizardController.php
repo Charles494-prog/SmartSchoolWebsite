@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Assessment;
+use App\Models\AuditLog;
 use App\Models\Award;
 use App\Models\GradeLevel;
 use App\Models\Room;
@@ -159,12 +160,26 @@ class SetupWizardController extends Controller
         ]);
     }
 
+    /** Phase 3: Settings → School setup → "Run setup wizard again". Admin only; nothing is reset, every part opens with today's settings. */
+    public function rerun(Request $request)
+    {
+        abort_unless($request->user()?->isAdmin(), 403);
+        session(['wizard_rerun' => true, 'wizard_visited' => []]);
+        AuditLog::record('setup_wizard_rerun', null, [], [], 'Opened the setup wizard again from Settings');
+
+        return redirect()->route('setup.wizard', self::parts()[0] ?? 'welcome');
+    }
+
     public function save(Request $request, string $step)
     {
         abort_unless(isset(self::steps()[$step]), 404);
         $message = isset(SetupSections::SECTIONS[$step])
             ? SetupSections::save($step, $request)
             : $this->{'save'.Str::studly($step)}($request);
+        if (! isset(SetupSections::SECTIONS[$step]) && ! $request->expectsJson()) {
+            // Sections log their own diff; the other parts log that they were saved (one row per part, not per autosave).
+            AuditLog::record('setup_part_saved', null, [], ['part' => $step, 'rerun' => (bool) session('wizard_rerun')], 'Setup wizard: '.(self::steps()[$step][0] ?? $step).' saved');
+        }
         SetupPreset::markDone([$step]);
         SetupDraft::where('user_id', $request->user()->id)->where('step', $step)->delete();
         if ($request->expectsJson()) {
