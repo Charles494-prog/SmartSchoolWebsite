@@ -12,6 +12,7 @@ use App\Models\SchoolYear;
 use App\Models\Section;
 use App\Models\ServiceRequest;
 use App\Models\User;
+use App\Services\Approvals;
 use Illuminate\Support\Facades\Route;
 
 /**
@@ -124,7 +125,12 @@ final class Guides
         }
 
         $out = [];
+        // Sign Mode and Grade approvals only open for final approvers and heads who actually head a department.
+        $canSign = $u->hasRole(...Approvals::FINAL_ROLES) || ($u->id && Department::where('head_id', $u->id)->exists());
         foreach (self::forGuideRoles(self::rolesFor($u)) as $g) {
+            if (in_array($g['key'], ['leader.sign', 'leader.grades'], true) && ! $canSign) {
+                continue;
+            }
             foreach ($g['choices'] as [$label, $route, $params]) {
                 if (array_key_exists($label, $paths) && Route::has($route)) {
                     $out[] = self::present($g, $label, $route, $params, $paths[$label]);

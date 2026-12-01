@@ -23,7 +23,7 @@ class GuidesTest extends TestCase
 
     private function userFor(string $role): User
     {
-        return User::where('role', $role)->first() ?? User::factory()->create(['role' => $role]);
+        return User::where('role', $role)->where('is_active', true)->first() ?? User::factory()->create(['role' => $role, 'is_active' => true, 'must_change_password' => false]);
     }
 
     public function test_every_guide_has_text_and_a_known_route(): void
@@ -51,7 +51,7 @@ class GuidesTest extends TestCase
                 $labels = collect(Nav::for($u))->flatten(1)->pluck('label')->all();
                 foreach (Guides::for($u) as $g) {
                     $this->assertContains($g['nav'], $labels, "$role {$g['key']}");
-                    $this->actingAs($u)->get($g['url'])->assertSuccessful();
+                    $this->assertSame(200, $this->actingAs($u)->get($g["url"])->status(), "$role {$g['key']}");
                 }
             }
         }
