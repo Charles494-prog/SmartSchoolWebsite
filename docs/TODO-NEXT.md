@@ -34,3 +34,9 @@
 - WIP branches pushed to origin: payments (worktree-agent-aa52d89f533fab1e1), college enrollment (aa56a85c251551938), data migration (aea851842831af7fe), mobile QR (aafcfd10131e22124). Finish, test, merge.
 - English-only leftovers: System health "seconds ago", conferences form labels, journey Quiz/Project/Exam labels, session-template labels, roles tree, school-setup heading.
 - 404 for unknown routes may render in English for Filipino users (locale middleware not run).
+
+## Decided 2026-12-02 (user)
+- Access-log retention (student_view / sensitive_*): Superadmin setting (keep forever or delete after N years), not hard-coded.
+- Graduates: Superadmin chooses per school — keep full record / keep minimal (name + date graduated only, rest purged) / delete after N years. Nightly prune job applies it; audit each purge (RA 10173).
+- PayMongo test payment: move to the END of the to-do list (no test keys yet).
+- Fix: SchoolTest::test_setup_wizard_steps_save_and_can_be_skipped failed after merging college wizard part (check new 'college' wizard step).
