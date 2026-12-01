@@ -147,16 +147,16 @@
                                 </template>
                             </ol>
                             {{-- every step change asks first (data-confirm), then tells the family --}}
-                            <form method="post" :action="statusUrl(o.id)" class="flex flex-wrap gap-2" x-on:submit="const c = $event.submitter?.dataset.confirm; if (c && !confirm(c.replace('@@', o.id))) $event.preventDefault()">@csrf
-                                <template x-if="o.status === 'placed'"><button name="status" value="approved" class="btn btn-primary min-h-11" x-show="!no" data-confirm="{{ $act('approve_confirm') }}">{{ $act('approve') }}</button></template>
-                                <template x-if="o.status === 'paid' && !o.walk_in"><button name="status" value="preparing" class="btn btn-primary min-h-11" x-show="!no" data-confirm="{{ $act('preparing_confirm') }}">{{ $act('preparing') }}</button></template>
-                                <template x-if="o.status === 'preparing'"><button name="status" value="ready" class="btn btn-primary min-h-11" x-show="!no" data-confirm="{{ $act('ready_confirm') }}">{{ $act('ready') }}</button></template>
-                                <template x-if="o.status === 'ready' || (o.walk_in && o.status === 'paid')"><button name="status" value="released" class="btn btn-primary min-h-11" x-show="!no" data-confirm="{{ $act('complete_confirm') }}">{{ $act('complete') }}</button></template>
+                            <form method="post" :action="statusUrl(o.id)" class="flex flex-wrap gap-2">@csrf
+                                <template x-if="o.status === 'placed'"><button name="status" value="approved" class="btn btn-primary min-h-11" x-show="!no" :data-confirm="@js($act('approve_confirm')).replace('@@', o.id)" data-confirm-tone="neutral\">{{ $act('approve') }}</button></template>
+                                <template x-if="o.status === 'paid' && !o.walk_in"><button name="status" value="preparing" class="btn btn-primary min-h-11" x-show="!no" :data-confirm="@js($act('preparing_confirm')).replace('@@', o.id)" data-confirm-tone="neutral\">{{ $act('preparing') }}</button></template>
+                                <template x-if="o.status === 'preparing'"><button name="status" value="ready" class="btn btn-primary min-h-11" x-show="!no" :data-confirm="@js($act('ready_confirm')).replace('@@', o.id)" data-confirm-tone="neutral\">{{ $act('ready') }}</button></template>
+                                <template x-if="o.status === 'ready' || (o.walk_in && o.status === 'paid')"><button name="status" value="released" class="btn btn-primary min-h-11" x-show="!no" :data-confirm="@js($act('complete_confirm')).replace('@@', o.id)" data-confirm-tone="neutral\">{{ $act('complete') }}</button></template>
                                 <template x-if="['approved', 'awaiting', 'ready'].includes(o.status)"><button type="submit" :formaction="notifyUrl(o.id)" class="btn min-h-11" x-show="!no">{{ $act('notify') }}</button></template>
                                 <template x-if="o.walk_in && ['awaiting', 'paid'].includes(o.status)"><a :href="slipUrl(o.id)" target="_blank" class="btn min-h-11" x-show="!no">Print slip</a></template>
                                 <template x-if="o.canDecline"><button type="button" class="btn min-h-11 text-rose-700" x-show="!no" x-on:click="no = true">{{ $act('decline') }}</button></template>
                                 <span x-show="no" class="flex w-full flex-wrap gap-2"><label class="sr-only" :for="'r' + o.id">{{ $act('reason') }}</label><input :id="'r' + o.id" name="reason" maxlength="255" class="input min-h-11 flex-1" placeholder="{{ $act('reason') }}" :required="no">
-                                    <button name="status" value="cancelled" class="btn min-h-11 text-rose-700" data-confirm="{{ $act('decline_confirm') }}">{{ $act('decline_send') }}</button><button type="button" class="btn min-h-11" x-on:click="no = false">{{ $act('back') }}</button></span>
+                                    <button name="status" value="cancelled" class="btn min-h-11 text-rose-700" :data-confirm="@js($act('decline_confirm')).replace('@@', o.id)" data-confirm-tone="neutral\">{{ $act('decline_send') }}</button><button type="button" class="btn min-h-11" x-on:click="no = false">{{ $act('back') }}</button></span>
                             </form>
                         </li>
                     </template>

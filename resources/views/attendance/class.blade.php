@@ -115,7 +115,7 @@
                             } else list.forEach((s) => { s.state = 'error' })
                         }
                     },
-                    async confirmEnd() { return window.confirmDialog ? window.confirmDialog({ title: @js(__('attendance.end')), body: @js(__('attendance.end_help')), confirm: @js(__('attendance.end')) }) : window.confirm(@js(__('attendance.end_help'))) },
+                    confirmEnd() { return window.confirmDialog({ title: @js(__('attendance.end')) + '?', body: @js(__('attendance.end_help')), verb: @js(__('attendance.end')), tone: 'primary' }) },
                     visible(s) { const q = this.q.trim().toLowerCase(); return (!q || s.name.toLowerCase().includes(q)) && (!this.filter || (s.status || 'none') === this.filter) },
                 }
             }
