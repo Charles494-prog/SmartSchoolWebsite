@@ -55,4 +55,13 @@ return [
     'connection_failed' => 'Couldn\'t connect. Check the details, then try again.',
     'upload_logo' => 'Upload logo',
     'export_preset' => 'Download preset file',
+    'welcome_hi' => 'Hi, :name',
+    'welcome_time' => ':n short parts, about :m minutes. Saved as you go.',
+    'lets_start' => 'Let\'s start',
+    'continue_from' => 'Continue from part :n',
+    'later' => 'I\'ll do this later',
+    'preset_link' => 'Have a preset file? Load it',
+    'preset_preview' => 'Preview changes',
+    'checking' => 'Checking…',
+    'close' => 'Close',
 ];

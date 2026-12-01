@@ -55,4 +55,13 @@ return [
     'connection_failed' => 'Hindi maka-connect. I-check ang details, tapos subukan ulit.',
     'upload_logo' => 'I-upload ang logo',
     'export_preset' => 'I-download ang preset file',
+    'welcome_hi' => 'Hi, :name',
+    'welcome_time' => ':n maiikling part, mga :m minuto. Naka-save habang ginagawa mo.',
+    'lets_start' => 'Simulan na',
+    'continue_from' => 'Ituloy sa part :n',
+    'later' => 'Mamaya na lang',
+    'preset_link' => 'May preset file ka? I-load dito',
+    'preset_preview' => 'Tingnan ang babaguhin',
+    'checking' => 'Chine-check…',
+    'close' => 'Isara',
 ];

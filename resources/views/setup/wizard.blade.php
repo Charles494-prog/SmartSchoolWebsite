@@ -38,24 +38,25 @@
     ];
 @endphp
 @php
-    $railChapters = ['Welcome' => ['welcome']] + $chapters;
+    $railChapters = $chapters;
     $lines = $step === 'welcome' ? __('wizard.greeting') : array_filter([__('wizard.intro.'.$step) !== 'wizard.intro.'.$step ? __('wizard.intro.'.$step) : null]);
     $draftUrl = in_array($step, $parts, true) && ! isset(\App\Services\SetupSections::SECTIONS[$step]) && ! in_array($step, ['students', 'mobile', 'review'], true) ? route('setup.draft', $step) : null;
 @endphp
 <x-layouts.app title="Set up your school">
-    <div class="{{ $step === 'welcome' ? 'anim-fade-in' : '' }} fixed inset-0 z-50 flex items-stretch justify-center bg-slate-900/50 lg:items-center" role="dialog" aria-modal="true" aria-labelledby="wizard-q"
+    <div class="{{ $step === 'welcome' ? 'anim-fade-in' : '' }} wizard-backdrop fixed inset-0 z-50 flex items-stretch justify-center lg:items-center" role="dialog" aria-modal="true" aria-labelledby="wizard-q"
          x-data="setupWizard({ draftUrl: @js($draftUrl), draft: @js($draftUrl ? $draft : null) })"
          x-on:click="clicked($event)" x-on:submit="submitted()" x-on:input="changed($event)" x-on:change="changed($event)">
         <div class="{{ $step === 'welcome' ? 'anim-window' : '' }} flex h-[100dvh] w-full flex-col overflow-hidden bg-white shadow-2xl ring-1 ring-slate-900/10 transition duration-300 lg:h-[92vh] lg:w-[min(1280px,94vw)] lg:rounded-2xl dark:bg-slate-900 dark:ring-white/10"
              :class="leaving && 'opacity-60 scale-[.99]'" data-testid="wizard-sheet">
+            @if($step === 'welcome')
+                @include('setup.partials.welcome')
+            @else
             {{-- Pinned header --}}
             <div class="flex shrink-0 items-center gap-3 border-b border-slate-100 px-5 py-3 dark:border-white/10">
                 <div class="min-w-0">
                     <p class="text-sm font-semibold text-slate-900 dark:text-white">School setup</p>
                     @if($pos !== false)
                         <p class="truncate text-xs text-slate-600 dark:text-slate-400" data-testid="wizard-part">Part {{ $pos + 1 }} of {{ $N }} <span aria-hidden="true">·</span> {{ $chapterOf[$step] ?? '' }}</p>
-                    @elseif($step === 'welcome')
-                        <p class="text-xs text-slate-600 dark:text-slate-400">{{ $N }} parts · about {{ $minutes }} minutes</p>
                     @else
                         <p class="text-xs text-slate-600 dark:text-slate-400">All {{ $N }} parts reviewed</p>
                     @endif
@@ -168,30 +169,6 @@
                     @if(isset(\App\Services\SetupSections::SECTIONS[$step]))<p class="text-xs text-slate-500" aria-live="polite" x-text="saved"></p>@endif
                     @csrf
                     @switch($step)
-                        @case('welcome')
-                            <p class="max-w-prose text-[15px] leading-relaxed text-slate-700 dark:text-slate-300">Hi {{ explode(' ', auth()->user()->name)[0] }}. This is a one-time setup with <b data-testid="wizard-part-count">{{ $N }} parts</b>. When you finish, the whole school is ready to use: classes, grading, staff sign-ins, fees and admission.</p>
-                            <ul class="grid gap-3 text-sm text-slate-700 sm:grid-cols-3 dark:text-slate-300">
-                                <li class="flex gap-2.5"><x-icon name="clock" class="mt-0.5 h-5 w-5 shrink-0 text-brand-700 dark:text-brand-500" /><span><b class="block text-slate-900 dark:text-white">About {{ $minutes }} minutes</b>Most parts take a minute or two.</span></li>
-                                <li class="flex gap-2.5"><x-icon name="check-circle" class="mt-0.5 h-5 w-5 shrink-0 text-brand-700 dark:text-brand-500" /><span><b class="block text-slate-900 dark:text-white">Saved as you go</b>Each part saves when you continue. Leave any time and pick up here.</span></li>
-                                <li class="flex gap-2.5"><x-icon name="settings" class="mt-0.5 h-5 w-5 shrink-0 text-brand-700 dark:text-brand-500" /><span><b class="block text-slate-900 dark:text-white">Nothing is final</b>You can change all of it later in Settings. Skip what you don't know yet.</span></li>
-                            </ul>
-                            <div class="grid gap-4 border-t border-slate-100 pt-5 sm:grid-cols-2 dark:border-white/10">
-                                @foreach($chapters as $chapter => $keys)
-                                    <div>
-                                        <h2 class="text-sm font-semibold text-slate-900 dark:text-white">{{ $chapter }}</h2>
-                                        <ol class="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-600 dark:text-slate-400">
-                                            @foreach($keys as $k)
-                                                <li class="flex items-center gap-1.5">
-                                                    @if(in_array($k, $doneSteps, true))<x-icon name="check" class="h-4 w-4 text-brand-700 dark:text-brand-500" /><span class="sr-only">Done:</span>@else<span class="w-4 text-center text-xs tabular-nums text-slate-400">{{ array_search($k, $parts, true) + 1 }}</span>@endif
-                                                    {{ $steps[$k][0] }}
-                                                </li>
-                                            @endforeach
-                                        </ol>
-                                    </div>
-                                @endforeach
-                            </div>
-                            @break
-
                         @case('school')
                             @include('setup.partials.profile')
                             <div x-data="{ preview: @js(\App\Models\Setting::logoUrl()), err: '', max: {{ \App\Models\Setting::logoMaxKb() * 1024 }} }">
@@ -662,30 +639,14 @@
                     @endswitch
                 </form>
 
-                @if(in_array($step, ['welcome', 'done']))
-                    {{-- Presets: save this setup to a file, or load one --}}
-                    <div class="mt-6 rounded-lg border border-slate-200 p-4 dark:border-white/10" x-data="{ file: '', busy: false, over: false }"
-                         x-on:dragover.prevent="over = true" x-on:dragleave="over = false"
-                         x-on:drop.prevent="over = false; if ($refs.preset && $event.dataTransfer.files.length) { $refs.preset.files = $event.dataTransfer.files; file = $event.dataTransfer.files[0].name }"
-                         :class="over && 'border-brand-500 bg-brand-50 dark:bg-brand-500/10'" data-testid="preset-drop">
-                        <h2 class="text-sm font-semibold text-slate-900 dark:text-white">{{ $step === 'welcome' ? 'Have a preset file?' : 'Keep a copy of this setup' }}</h2>
-                        <p class="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
-                            {{ $step === 'welcome' ? 'Load a setup saved from another E-Skwela, like a sister campus. You will see every change before anything is saved.' : 'Save your setup as a file to reuse at another campus or to keep as a backup of your choices. It never includes passwords or anyone\'s personal records.' }}
-                        </p>
-                        @error('preset')<p class="mt-2 rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-800 dark:bg-rose-500/10 dark:text-rose-200" role="alert">{{ $message }}</p>@enderror
-                        <div class="mt-3 flex flex-wrap items-center gap-2">
-                            @if($step === 'welcome')
-                                <form method="post" action="{{ route('setup.preset.preview') }}" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2" x-on:submit="busy = true">
-                                    @csrf
-                                    <label class="btn cursor-pointer"><x-icon name="file" class="h-4 w-4" /> <span x-text="file || 'Choose preset file'">Choose preset file</span>
-                                        <input type="file" name="preset" x-ref="preset" accept="application/json,.json" class="sr-only" required x-on:change="file = $event.target.files[0]?.name ?? ''">
-                                    </label>
-                                    <button class="btn" x-show="file" x-cloak x-bind:disabled="busy"><span x-text="busy ? 'Checking…' : 'Preview changes'">Preview changes</span></button>
-                                </form>
-                            @endif
-                            @if($doneCount > 0 || $step === 'done')
-                                <a href="{{ route('setup.preset.export') }}" class="btn"><x-icon name="download" class="h-4 w-4" /> Save my setup as a preset file</a>
-                            @endif
+                @if($step === 'done')
+                    {{-- Presets: save this setup to a file --}}
+                    <div class="mt-6 rounded-lg border border-slate-200 p-4 dark:border-white/10" data-testid="preset-export">
+                        <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Keep a copy of this setup</h2>
+                        <p class="mt-0.5 text-sm text-slate-600 dark:text-slate-400">Reuse it at another campus or keep it as a backup. It never includes passwords or personal records.</p>
+                        <a href="{{ route('setup.preset.export') }}" class="btn mt-3"><x-icon name="download" class="h-4 w-4" /> Save my setup as a preset file</a>
+                    </div>
+                @endif
                         </div>
                     </div>
                 @endif
@@ -715,14 +676,8 @@
                 <div class="ml-auto flex gap-2">
                     @if($step === 'done')
                         <form method="post" action="{{ route('setup.finish') }}">@csrf<button class="btn btn-primary">Finish and go to Home</button></form>
-                    @elseif(in_array($step, ['welcome', 'students', 'mobile', 'review']))
-                        @if($step === 'welcome')
-                            <a href="{{ route('dashboard') }}" class="btn">I'll do this later</a>
-                            @if($resume && $doneCount > 0 && $doneCount < $N)
-                                <a href="{{ route('setup.wizard', $resume) }}" class="btn btn-primary">Continue from part {{ array_search($resume, $parts, true) + 1 }}</a>
-                            @else
-                                <a href="{{ $skip }}" class="btn btn-primary">Start part 1</a>
-                            @endif
+                    @elseif(in_array($step, ['students', 'mobile', 'review']))
+                        <a href="{{ $skip }}" class="btn btn-primary">Continue</a>
                         @else
                             <a href="{{ $skip }}" class="btn btn-primary">Continue</a>
                         @endif
@@ -734,6 +689,7 @@
                     @endif
                 </div>
             </div>
+            @endif
         </div>
     </div>
 </x-layouts.app>

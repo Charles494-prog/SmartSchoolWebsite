@@ -7,6 +7,8 @@
 
 @font-face { font-family: 'Atkinson Hyperlegible'; font-weight: 400; font-display: swap; src: url('/fonts/atkinson-hyperlegible-400-latin.woff2') format('woff2'); }
 @font-face { font-family: 'Atkinson Hyperlegible'; font-weight: 500 800; font-display: swap; src: url('/fonts/atkinson-hyperlegible-700-latin.woff2') format('woff2'); }
+/* Kalam (handwritten) for the wizard greeting; same face as the install site */
+@font-face { font-family: 'Kalam'; font-weight: 400; font-display: swap; src: url('/fonts/kalam-400-latin.woff2') format('woff2'); }
 
 /*
  * Calm neutral palette. Tailwind's slate scale is re-pointed to quiet neutral grays and brand to
@@ -17,7 +19,7 @@
 @theme {
     --font-sans: 'Atkinson Hyperlegible', ui-sans-serif, system-ui, sans-serif;
     --font-display: var(--font-sans);
-    --font-hand: var(--font-sans);
+    --font-hand: 'Kalam', 'Comic Sans MS', cursive;
     --color-white: #ffffff;
     --color-brand-50: #eef5f3;
     --color-brand-100: #dcebe7;
@@ -284,3 +286,12 @@ button[data-loading]::after { content: ''; width: 1em; height: 1em; border-radiu
 .feedback-anim { animation: feedback-in var(--dur-base) var(--ease-spring); }
 @keyframes feedback-in { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { button[data-loading]::after { animation: none; } .feedback-anim { animation: none; } }
+
+/* Setup wizard: blur and softly dim the app behind the sheet; solid dim where blur is missing or unwanted */
+.wizard-backdrop { background-color: rgb(15 23 42 / 0.72); }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .wizard-backdrop { background-color: rgb(15 23 42 / 0.35); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+}
+@media (prefers-reduced-transparency: reduce) {
+    .wizard-backdrop { background-color: rgb(15 23 42 / 0.72); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
