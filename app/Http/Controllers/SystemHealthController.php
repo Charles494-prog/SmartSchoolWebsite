@@ -72,9 +72,19 @@ class SystemHealthController extends Controller
         $result = $workers->start($worker);
         AuditLog::record('worker_start', null, [], ['worker' => $worker, 'result' => $result], 'Started '.$worker.' from System health');
 
+        // Give it a moment to come up so the page can show it as running without a reload.
+        if ($result === 'started') {
+            for ($i = 0; $i < 15 && ! $workers->isRunning($worker, false); $i++) {
+                usleep(200_000);
+            }
+        }
+        $name = __('health.name_'.$worker);
+
         return response()->json([
             'status' => $result,
+            'title' => $result === 'failed' ? null : __('health.started', ['name' => $name]),
             'message' => __('setup.worker_'.$result),
+            'detail' => __('setup.health_running'),
         ], $result === 'failed' ? 500 : 200);
     }
 

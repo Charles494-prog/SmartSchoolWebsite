@@ -27,7 +27,7 @@ class SystemProcessStarter implements ProcessStarter
                 return $pid > 0 ? $pid : null;
             }
             // nohup + & detaches it from this PHP process; echo $! gives back the background PID.
-            $line = 'nohup '.implode(' ', array_map('escapeshellarg', $cmd)).' >> '.escapeshellarg($logFile).' 2>&1 & echo $!';
+            $line = 'nohup '.implode(' ', array_map('escapeshellarg', $cmd)).' < /dev/null >> '.escapeshellarg($logFile).' 2>&1 & echo $!';
             $p = Process::fromShellCommandline($line, base_path(), null, null, 10);
             $p->run();
             $pid = (int) trim($p->getOutput());

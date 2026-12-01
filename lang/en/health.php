@@ -32,4 +32,8 @@ return [
     'what_queue' => 'Does slow work in the background so pages stay fast: sending emails and texts, making PDFs and exports, importing files.',
     'what_reverb' => 'Delivers chat messages and notifications instantly. Without it, chat still works but refreshes every few seconds.',
     'what_backup' => 'Saves a copy of the whole school database so you can restore it if something goes wrong.',
+    'started' => ':name started.',
+    'name_scheduler' => 'Scheduler',
+    'name_queue' => 'Queue worker',
+    'name_reverb' => 'Reverb',
 ];

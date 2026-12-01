@@ -4,33 +4,36 @@
 
     <ul class="mb-6 grid gap-3 sm:grid-cols-2">
         @foreach($checks as $c)
-            <li class="card flex items-start gap-3" data-check="{{ $c['ok'] ? 'ok' : 'problem' }}">
-                <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full {{ $c['ok'] ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300' : 'bg-rose-50 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300' }}">
-                    <x-icon :name="$c['ok'] ? 'check' : 'alert'" class="h-4 w-4" />
+            @php
+                $isBackup = ($c['action'] ?? null) === 'backup';
+                $url = isset($c['worker']) ? route('system-health.start', $c['worker']) : ($isBackup ? route('system-health.backup') : null);
+                $what = isset($c['worker']) ? 'health.what_'.$c['worker'] : ($isBackup ? 'health.what_backup' : null);
+            @endphp
+            <li class="card flex items-start gap-3" data-check="{{ $c['ok'] ? 'ok' : 'problem' }}"
+                x-data="{ ok: @js((bool) $c['ok']), detail: @js($c['detail']), state: @js(! $isBackup && ($c['running'] ?? false) ? 'running' : 'idle'), error: '',
+                    async go() {
+                        this.state = 'busy'; this.error = '';
+                        try {
+                            const r = await fetch(@js($url), { method: 'POST', headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content, 'Accept': 'application/json' } });
+                            const d = await r.json().catch(() => ({}));
+                            if (!r.ok) throw new Error(d.message || @js(__('setup.try_again_msg')));
+                            this.state = @js($isBackup ? 'idle' : 'running');
+                            this.ok = true; this.detail = d.detail || d.message;
+                            window.feedback?.success(d.title || d.message);
+                        } catch (e) { this.state = 'error'; this.error = e.message; }
+                    } }" :data-check="ok ? 'ok' : 'problem'">
+                <span class="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full" :class="ok ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300' : 'bg-rose-50 text-rose-700 dark:bg-rose-900/30 dark:text-rose-300'">
+                    <x-icon name="check" class="h-4 w-4" x-show="ok" />
+                    <x-icon name="alert" class="h-4 w-4" x-show="!ok" />
                 </span>
                 <div class="min-w-0 flex-1">
-                    <div class="font-semibold">{{ $c['label'] }}: {{ $c['ok'] ? __('setup.health_ok') : __('setup.health_attention') }}</div>
-                    <p class="text-sm text-slate-600 dark:text-slate-400">{{ $c['detail'] }}</p>
-                    @php $what = isset($c['worker']) ? 'health.what_'.$c['worker'] : (($c['action'] ?? null) === 'backup' ? 'health.what_backup' : null); @endphp
+                    <div class="font-semibold">{{ $c['label'] }}: <span x-text="ok ? @js(__('setup.health_ok')) : @js(__('setup.health_attention'))">{{ $c['ok'] ? __('setup.health_ok') : __('setup.health_attention') }}</span></div>
+                    <p class="text-sm text-slate-600 dark:text-slate-400" x-text="detail">{{ $c['detail'] }}</p>
                     @if($what && \Illuminate\Support\Facades\Lang::has($what))
                         <p class="mt-1 text-sm text-slate-500 dark:text-slate-400" data-testid="health-what"><span class="font-medium">{{ __('health.what_label') }}</span> {{ __($what) }}</p>
                     @endif
-                    @php
-                        $isBackup = ($c['action'] ?? null) === 'backup';
-                        $url = isset($c['worker']) ? route('system-health.start', $c['worker']) : ($isBackup ? route('system-health.backup') : null);
-                    @endphp
                     @if($url)
-                        <div class="mt-2" x-data="{ state: @js(! $isBackup && ($c['running'] ?? false) ? 'running' : 'idle'), error: '',
-                                async go() {
-                                    this.state = 'busy'; this.error = '';
-                                    try {
-                                        const r = await fetch(@js($url), { method: 'POST', headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content, 'Accept': 'application/json' } });
-                                        const d = await r.json().catch(() => ({}));
-                                        if (!r.ok) throw new Error(d.message || @js(__('setup.try_again_msg')));
-                                        this.state = @js($isBackup ? 'idle' : 'running');
-                                        window.feedback?.success(d.message);
-                                    } catch (e) { this.state = 'error'; this.error = e.message; }
-                                } }">
+                        <div class="mt-2">
                             <button type="button" class="btn btn-sm min-h-11" x-on:click="go()" :disabled="state === 'busy' || state === 'running'" :aria-busy="state === 'busy' ? 'true' : 'false'">
                                 <span x-show="state === 'idle'">{{ $isBackup ? __('setup.backup_now') : __('setup.start_it') }}</span>
                                 <span x-show="state === 'busy'" x-cloak>{{ $isBackup ? __('setup.backing_up') : __('setup.starting') }}</span>
