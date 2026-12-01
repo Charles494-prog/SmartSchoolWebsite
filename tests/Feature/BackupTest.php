@@ -71,7 +71,7 @@ class BackupTest extends TestCase
         $this->actingAs($admin)->get(route('backups.index'))->assertOk()->assertSee('No backups yet');
         $this->actingAs($admin)->post(route('backups.run'))->assertRedirect()->assertSessionHas('ok');
         $b = Backup::firstOrFail();
-        $this->actingAs($admin)->get(route('backups.index'))->assertOk()->assertSee('Intact')->assertSee('confirm(', false);
+        $this->actingAs($admin)->get(route('backups.index'))->assertOk()->assertSee('Intact')->assertSee('data-confirm=', false);
         $this->actingAs($admin)->get(route('backups.download', $b))->assertOk();
         $this->assertTrue(AuditLog::where('action', 'download')->where('auditable_type', 'Backup')->exists());
         $this->actingAs($admin)->delete(route('backups.destroy', $b))->assertRedirect();

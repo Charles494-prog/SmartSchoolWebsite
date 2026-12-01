@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\AccountAccessController;
-use App\Http\Controllers\ThemePreviewController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AllocationController;
 use App\Http\Controllers\ApplicationController;
@@ -57,6 +56,7 @@ use App\Http\Controllers\StudentController;
 use App\Http\Controllers\SubstitutionController;
 use App\Http\Controllers\SystemHealthController;
 use App\Http\Controllers\TeacherAssignmentController;
+use App\Http\Controllers\ThemePreviewController;
 use App\Http\Controllers\TrashController;
 use App\Http\Controllers\WelcomeController;
 use App\Http\Middleware\ThrottleWrites;
