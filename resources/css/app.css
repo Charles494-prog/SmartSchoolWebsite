@@ -7,6 +7,10 @@
 
 @font-face { font-family: 'Atkinson Hyperlegible'; font-weight: 400; font-display: swap; src: url('/fonts/atkinson-hyperlegible-400-latin.woff2') format('woff2'); }
 @font-face { font-family: 'Atkinson Hyperlegible'; font-weight: 500 800; font-display: swap; src: url('/fonts/atkinson-hyperlegible-700-latin.woff2') format('woff2'); }
+/* same faces as the install site: Bitter for headings, Kalam (handwritten) for the wizard's greeting and part intros */
+@font-face { font-family: 'Bitter'; font-weight: 100 900; font-display: swap; src: url('/fonts/bitter-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Kalam'; font-weight: 400; font-display: swap; src: url('/fonts/kalam-400-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Kalam'; font-weight: 700; font-display: swap; src: url('/fonts/kalam-700-latin.woff2') format('woff2'); }
 
 /*
  * Calm neutral palette. Tailwind's slate scale is re-pointed to quiet neutral grays and brand to
@@ -16,8 +20,8 @@
  */
 @theme {
     --font-sans: 'Atkinson Hyperlegible', ui-sans-serif, system-ui, sans-serif;
-    --font-display: var(--font-sans);
-    --font-hand: var(--font-sans);
+    --font-display: 'Bitter', Georgia, serif;
+    --font-hand: 'Kalam', 'Comic Sans MS', cursive;
     --color-white: #ffffff;
     --color-brand-50: #eef5f3;
     --color-brand-100: #dcebe7;
