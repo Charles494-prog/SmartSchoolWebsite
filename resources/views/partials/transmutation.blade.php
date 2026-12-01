@@ -32,7 +32,13 @@
         },
         add() { this.rows.push({ min: '', grade: '' }) },
         remove(i) { if (this.rows.length > 2) this.rows.splice(i, 1) },
-        useDeped() { if (confirm('Replace the table with DepEd\'s values? Your own values will be lost when you save.')) { this.rows = this.clone(this.deped); this.reset = true } },
+        async useDeped() {
+            const ok = await confirmDialog({ body: 'Replace the table with DepEd\'s values? Your own values will be lost when you save.', verb: 'Use DepEd table' });
+            if (!ok) return;
+            const before = { rows: this.clone(this.rows), reset: this.reset };
+            this.rows = this.clone(this.deped); this.reset = true;
+            feedback.success(@js(__('ui.deped_reset_done')), { action: { label: @js(__('ui.undo')), run: () => { this.rows = before.rows; this.reset = before.reset; feedback.success(@js(__('ui.undone'))) } } });
+        },
      }">
     <input type="hidden" name="transmutation_present" value="1">
     <input type="hidden" name="transmutation_reset" :value="reset ? 1 : 0">

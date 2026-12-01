@@ -107,7 +107,8 @@ function optsFrom(el) {
         title: d.confirmTitle,
         body: d.confirm,
         verb: d.confirmVerb,
-        tone: d.confirmTone,
+        // Red button only for actions that remove or undo something; everything else is the calm accent.
+        tone: d.confirmTone || (/delete|remove|revoke|discard|reset|cancel|void|revers|withdraw|clear|end now|sign out|archive|undo|reshuffle|turn down/i.test(d.confirmVerb || d.confirm || '') ? 'danger' : 'neutral'),
         input: d.confirmInput ? { label: d.confirmInput, name: d.confirmInputName } : null,
     };
 }
@@ -190,7 +191,8 @@ export function initDialog() {
             if (e.key === 'Escape' && $('app-error') && !$('app-error').hidden) $('app-error').hidden = true;
             return;
         }
-        if (e.key === 'Escape') { e.preventDefault(); close(open?.input ? null : false); return; }
+        e.stopPropagation(); // no page shortcuts while the dialog is open
+        if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(open?.input ? null : false); return; }
         if (e.key === 'Enter' && e.target.tagName === 'TEXTAREA' && !e.shiftKey) { e.preventDefault(); accept(); return; }
         if (e.key === 'Tab') {
             const f = focusables(wrap.querySelector('[role=alertdialog]'));
@@ -199,7 +201,7 @@ export function initDialog() {
             if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
             else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
         }
-    });
+    }, true); // capture: page shortcuts (e.g. Esc in Sign mode) must not fire behind the dialog
 
     showFlash(document);
 }

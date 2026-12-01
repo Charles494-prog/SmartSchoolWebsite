@@ -63,7 +63,7 @@
             @endforeach
         </div>
 
-        <button class="btn btn-primary mt-6 w-full min-h-12 text-base" x-on:click="if (answered < total && !confirm('Some questions have no answer. Turn in anyway?')) $event.preventDefault()">Turn in</button>
+        <button class="btn btn-primary mt-6 w-full min-h-12 text-base" x-on:click="answered < total && confirmEvent($event, { body: 'Some questions have no answer. Turn in anyway?', verb: 'Turn in anyway', tone: 'neutral' })">Turn in</button>
     </form>
 
     <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">

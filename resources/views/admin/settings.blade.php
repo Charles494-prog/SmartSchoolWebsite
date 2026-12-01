@@ -59,7 +59,7 @@
                                             <template x-if="preview"><img :src="preview" class="h-full w-full object-contain" alt=""></template>
                                             <template x-if="!preview"><x-icon name="cap" class="h-6 w-6 text-slate-300" /></template>
                                         </div>
-                                        <label class="btn btn-sm cursor-pointer">Upload new logo<input type="file" name="logo" accept="image/png,image/jpeg,image/webp" class="sr-only" @change="const f = $event.target.files[0]; if (f && f.size > {{ \App\Models\Setting::logoMaxKb() * 1024 }}) { alert('This logo is too large. Choose one up to {{ round(\App\Models\Setting::logoMaxKb() / 1024, 1) }} MB.'); $event.target.value = ''; } else if (f) { preview = URL.createObjectURL(f); }"></label>
+                                        <label class="btn btn-sm cursor-pointer">Upload new logo<input type="file" name="logo" accept="image/png,image/jpeg,image/webp" class="sr-only" @change="const f = $event.target.files[0]; if (f && f.size > {{ \App\Models\Setting::logoMaxKb() * 1024 }}) { feedback.error(@js(__('ui.file_too_large', ['size' => round(\App\Models\Setting::logoMaxKb() / 1024, 1)]))); $event.target.value = ''; } else if (f) { preview = URL.createObjectURL(f); }"></label>
                                         @error('logo')<p class="field-error">{{ $message }}</p>@enderror
                                     </div>
                                 </div>

@@ -35,7 +35,7 @@
                             <input class="input min-h-11" type="number" step="0.01" min="0" :name="'brackets[' + i + '][over]'" x-model="r.over" aria-label="Taxable pay over">
                             <input class="input min-h-11" type="number" step="0.01" min="0" :name="'brackets[' + i + '][base]'" x-model="r.base" aria-label="Fixed tax">
                             <input class="input min-h-11" type="number" step="0.001" min="0" max="100" :name="'brackets[' + i + '][rate]'" x-model="r.rate" aria-label="Rate on the excess">
-                            <button type="button" class="flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600" x-on:click="if (confirm('Remove this tax bracket?')) rows.splice(i, 1)" aria-label="Remove bracket"><x-icon name="trash" class="h-4 w-4" /></button>
+                            <button type="button" class="flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600" x-on:click="confirmDialog({ body: 'Remove this tax bracket?', verb: 'Remove bracket' }).then(ok => ok && rows.splice(i, 1))" aria-label="Remove bracket"><x-icon name="trash" class="h-4 w-4" /></button>
                         </div>
                     </template>
                     <button type="button" class="btn btn-sm min-h-11" x-on:click="rows.push({ over: '', base: '', rate: '' })"><x-icon name="plus" class="h-4 w-4" /> Add bracket</button>

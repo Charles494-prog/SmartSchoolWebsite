@@ -225,7 +225,7 @@
                     <p class="rounded-xl bg-rose-50 p-3 text-sm font-medium text-rose-800">A section is over capacity. You can still confirm, but consider moving students first.</p>
                 @endif
                 <p class="text-sm text-slate-600 dark:text-slate-400">This is logged. You can undo it later from the first step (Recent allocations).</p>
-                <form method="post" action="{{ route('allocation.commit', $a) }}" x-data="{ busy: false }" x-on:submit="if (!confirm('Put {{ count($plan) }} students into these sections now?')) { $event.preventDefault(); return } busy = true">@csrf
+                <form method="post" action="{{ route('allocation.commit', $a) }}" x-data="{ busy: false }" data-confirm="Put {{ count($plan) }} students into these sections now?" data-confirm-verb="Place students" x-on:submit="busy = true">@csrf
                     <button class="btn btn-primary min-h-11 w-full" :disabled="busy" x-text="busy ? 'Saving…' : 'Confirm allocation'">Confirm allocation</button>
                 </form>
                 <a href="{{ route('allocation.step', [$a, 4]) }}" class="btn min-h-11 w-full">Back to preview</a>

@@ -22,7 +22,7 @@
             <div class="ml-auto flex items-center gap-2" x-show="selected.length" x-cloak>
                 <span class="text-sm text-slate-600 dark:text-slate-300" x-text="selected.length + ' selected'"></span>
                 <button type="button" class="btn min-h-11" x-on:click="act('read', selected)">Mark read</button>
-                <button type="button" class="btn min-h-11 text-rose-700" x-on:click="if (confirm('Delete ' + selected.length + ' notifications?')) removeMany(selected)"><x-icon name="trash" class="h-4 w-4" /> Delete selected</button>
+                <button type="button" class="btn min-h-11 text-rose-700" x-on:click="confirmDialog({ body: 'Delete ' + selected.length + ' notifications?', verb: 'Delete notifications' }).then(ok => ok && removeMany(selected))"><x-icon name="trash" class="h-4 w-4" /> Delete selected</button>
                 <button type="button" class="btn min-h-11" x-on:click="selected = []">Cancel</button>
             </div>
         </div>

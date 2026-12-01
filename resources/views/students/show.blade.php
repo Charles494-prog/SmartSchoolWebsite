@@ -189,7 +189,7 @@
                         <x-field name="school_name" label="Receiving school" required />
                         <x-field name="transfer_date" label="Date" type="date" :value="now()->toDateString()" required />
                         <x-field name="reason" label="Reason" type="textarea" />
-                        <button x-data class="btn btn-danger w-full" x-on:click="return confirm('Mark this student as transferred out?')">Transfer out</button>
+                        <button x-data class="btn btn-danger w-full" data-confirm="Mark this student as transferred out?" data-confirm-verb="Transfer out" data-confirm-tone="danger">Transfer out</button>
                     </form>
                 </details>
                 @endif

@@ -43,7 +43,7 @@
     <details>
         <summary class="cursor-pointer text-sm font-semibold {{ $account->is_active ? 'text-red-700' : '' }}">{{ $account->is_active ? 'Revoke access' : 'Restore access' }}</summary>
         <form method="post" action="{{ route($account->is_active ? 'accounts.deactivate' : 'accounts.restore', $account) }}" class="mt-2 space-y-2"
-              x-on:submit="if (!confirm('{{ $account->is_active ? 'Revoke access? They will be signed out everywhere and cannot sign in.' : 'Restore access for this account?' }}')) $event.preventDefault()">
+              data-confirm="{{ $account->is_active ? 'Revoke access? They will be signed out everywhere and cannot sign in.' : 'Restore access for this account?' }}" data-confirm-verb="{{ $account->is_active ? 'Revoke access' : 'Restore access' }}">
             @csrf
             <x-field name="reason" label="Reason (kept in the activity log)" required />
             <button class="btn {{ $account->is_active ? 'btn-danger' : 'btn-primary' }} w-full min-h-11">{{ $account->is_active ? 'Revoke access' : 'Restore access' }}</button>

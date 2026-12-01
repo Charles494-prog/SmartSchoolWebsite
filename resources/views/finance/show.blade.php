@@ -113,7 +113,7 @@
                                 <td>{{ \App\Models\Payment::METHODS[$p->method] }} <span class="text-slate-400">{{ $p->reference }}</span></td>
                                 <td class="text-right font-semibold {{ $p->is_void ? 'line-through' : '' }}">{{ $peso($p->amount) }}</td>
                                 <td class="text-right">@if(! $p->is_void && $isAdmin)
-                                    <form x-data method="post" action="{{ route('finance.void', $p) }}" x-on:submit="const r=prompt('Void OR {{ $p->or_number }}? The receipt stays on record and a reversal is added to the history. This cannot be undone. Why is it being voided?'); if(!r){ $event.preventDefault(); return } $el.void_reason.value=r;">@csrf<input type="hidden" name="void_reason"><button class="min-h-11 px-2 text-xs text-slate-500 hover:text-rose-700">Void</button></form>@endif</td>
+                                    <form x-data method="post" action="{{ route('finance.void', $p) }}" data-confirm="Void OR {{ $p->or_number }}? The receipt stays on record and a reversal is added to the history. This cannot be undone." data-confirm-verb="Void receipt" data-confirm-input="Why is it being voided?" data-confirm-input-name="void_reason">@csrf<input type="hidden" name="void_reason"><button class="min-h-11 px-2 text-xs text-slate-500 hover:text-rose-700">Void</button></form>@endif</td>
                             </tr>
                         @empty
                             <tr><td colspan="5" class="py-8 text-center text-slate-500">No payments yet.</td></tr>
@@ -147,7 +147,7 @@
                                         get ok() { return this.amount > 0 && this.amount <= this.bal + 0.001 && !this.otherError && (!this.refNeeded || this.ref.trim() !== '') },
                                         peso(v) { return '₱' + Number(v).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) },
                                         submit() { if (!this.ok || this.busy) return; const m = { cash: 'Cash', gcash: 'GCash', bank: 'Bank transfer', check: 'Check' }[this.method] || this.method;
-                                            if (!confirm('Record ' + this.peso(this.amount) + ' by ' + m + ' for {{ addslashes($e->student->full_name) }}?')) return; this.busy = true; $refs.pay.submit() } }"
+                                            confirmDialog({ body: 'Record ' + this.peso(this.amount) + ' by ' + m + ' for ' + @js($e->student->full_name) + '?', verb: 'Record payment', tone: 'neutral' }).then(ok => { if (!ok) return; this.busy = true; $refs.pay.submit() }) } }"
                               x-on:submit.prevent="submit()">
                             @csrf
                             <input type="hidden" name="amount" :value="amount.toFixed(2)"><input type="hidden" name="purpose" :value="purpose"><input type="hidden" name="pay_key" :value="pick">

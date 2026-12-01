@@ -90,7 +90,7 @@
                     <x-field name="confirm" label="I checked the results and want to run promotion" type="checkbox" :value="false" class="mt-3" />
                     <div class="mt-4 flex flex-wrap gap-2">
                         <button type="button" class="btn btn-ghost min-h-11" x-on:click="step = 3">Back</button>
-                        <button class="btn btn-primary min-h-11" x-on:click="if (!confirm('Run promotion for {{ $preview['total'] }} student(s)? This cannot be undone.')) $event.preventDefault()">Run promotion</button>
+                        <button class="btn btn-primary min-h-11" data-confirm="Run promotion for {{ $preview['total'] }} student(s)? This cannot be undone." data-confirm-verb="Run promotion" data-confirm-tone="danger">Run promotion</button>
                     </div>
                 </section>
             </form>
