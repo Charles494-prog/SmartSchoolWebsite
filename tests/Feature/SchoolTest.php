@@ -440,6 +440,14 @@ class SchoolTest extends TestCase
     {
         User::query()->delete();
         $this->get('/login')->assertRedirect('/setup');
+        $this->get('/setup')->assertOk()->assertSee("Hi! Let's make your account first.")
+            ->assertSee('name="password"', false)->assertSee('name="password_confirmation"', false)
+            ->assertSee('data-testid="toggle-password"', false)->assertSee('font-hand', false);
+        app()->setLocale('fil');
+        $this->assertSame('Hi! Gawa muna tayo ng account mo.', __('firstrun.greeting'));
+        app()->setLocale('en');
+        $this->from('/setup')->post('/setup', ['school_name' => 'X'])->assertSessionHasErrors(['email', 'password']);
+        $this->from('/setup')->followingRedirects()->post('/setup', ['school_name' => 'X'])->assertSee('data-testid="first-run-errors"', false);
         $data = ['school_name' => 'Rizal High', 'first_name' => 'Ana', 'last_name' => 'Cruz', 'email' => 'ana@school.test', 'password' => 'Secret12345', 'password_confirmation' => 'Secret12345'];
         $this->post('/setup', $data)->assertSessionHasErrors('written_down');
         $this->post('/setup', $data + ['written_down' => 1])->assertRedirect(route('setup.wizard'));

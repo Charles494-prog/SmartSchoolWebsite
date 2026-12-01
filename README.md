@@ -15,6 +15,14 @@ The mode chosen here (`SMARTSCHOOL_MODE` in `.env`) is the single source of trut
 - Double-click **SmartSchool** on the Desktop, or run `./start-school.sh` (opens http://127.0.0.1:8000).
 - `./stop-school.sh` to stop.
 
+## Desktop icon
+- **Linux (Offline/LAN install):** `install.sh` adds `~/.local/share/applications/smartschool.desktop` (app menu) and a copy on the Desktop
+  (made executable and marked trusted with `gio` when available). It runs `smartschool-open.sh`, which calls `smartschool-start.sh`
+  and opens http://127.0.0.1:8000. Icon: `public/images/smartschool-icon.png`, copied to `~/.local/share/icons/smartschool.png`.
+  To remove: delete those two `.desktop` files and the icon.
+- **Windows:** the installer (`installer/windows/SmartSchool.nsi`) creates Desktop and Start menu shortcuts to `SmartSchool.ps1`
+  with `public/favicon.ico`; the uninstaller removes them. `SmartSchool.ps1` re-creates missing shortcuts on launch (WScript.Shell).
+
 ## Demo accounts (password `Demo12345`)
 admin@school.test (password `Admin12345`), registrar@, cashier@, teacher@, parent@, student@, librarian@, nurse@, guidance@, hr@, guard@ — all `@school.test`.
 
