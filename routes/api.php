@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\ConnectController;
 use App\Http\Controllers\Api\V1\StudentController;
 use App\Http\Middleware\RequireMobileApi;
 use Illuminate\Support\Facades\Route;
@@ -8,8 +9,14 @@ use Illuminate\Support\Facades\Route;
 /* Mobile API (docs/MOBILE_API.md). Read-only except sign-in/out; bearer tokens from Laravel Sanctum. */
 Route::prefix('v1')->name('api.v1.')->middleware(RequireMobileApi::class)->group(function () {
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1')->name('login');
+    Route::get('/public/school-info', [ConnectController::class, 'schoolInfo'])->middleware('throttle:30,1')->name('school-info');
+    Route::post('/link', [ConnectController::class, 'link'])->middleware('throttle:10,1')->name('link');
+    Route::post('/token/refresh', [ConnectController::class, 'refresh'])->middleware('throttle:20,1')->name('refresh');
 
     Route::middleware(['auth:sanctum', 'throttle:60,1'])->group(function () {
+        Route::get('/devices', [ConnectController::class, 'devices'])->name('devices');
+        Route::delete('/devices/{device}', [ConnectController::class, 'revokeDevice'])->name('devices.revoke');
+        Route::put('/devices/current/push-token', [ConnectController::class, 'pushToken'])->name('devices.push');
         Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
         Route::get('/me', [AuthController::class, 'me'])->name('me');
         Route::get('/announcements', [StudentController::class, 'announcements'])->name('announcements');

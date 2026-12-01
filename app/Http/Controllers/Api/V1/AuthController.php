@@ -8,6 +8,7 @@ use App\Http\Resources\UserResource;
 use App\Models\AuditLog;
 use App\Models\Student;
 use App\Models\User;
+use App\Services\MobileConnect;
 use App\Support\TwoStep;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -38,16 +39,18 @@ class AuthController extends Controller
         if ($user->must_change_password || TwoStep::requiredFor($user)) {
             abort(403, 'Please sign in on the website first to finish setting up your account.');
         }
-        $token = $user->createToken(mb_substr(strip_tags($data['device_name']), 0, 100));
+        $tokens = MobileConnect::issue($user, $data['device_name']);
         $user->updateQuietly(['last_login_at' => now()]);
-        AuditLog::record('login', $user, [], ['device' => $token->accessToken->name], 'Signed in on the mobile app');
+        AuditLog::record('login', $user, [], ['device' => mb_substr(strip_tags($data['device_name']), 0, 100)], 'Signed in on the mobile app');
 
-        return response()->json(['token' => $token->plainTextToken, 'user' => new UserResource($user)], 201);
+        return response()->json($tokens + ['user' => new UserResource($user)], 201);
     }
 
     public function logout(Request $request)
     {
-        $request->user()->currentAccessToken()?->delete();
+        $token = $request->user()->currentAccessToken();
+        $device = MobileConnect::deviceForToken($token);
+        $device ? MobileConnect::revoke($device, 'logout') : $token?->delete();
         Log::info('api.logout', ['user_id' => $request->user()->id]);
 
         return response()->noContent();
