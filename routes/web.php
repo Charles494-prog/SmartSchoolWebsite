@@ -165,7 +165,7 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::get('/my-requests', [ServiceController::class, 'mine'])->middleware('module:document_requests')->name('portal.requests');
         Route::get('/shop', [ShopController::class, 'store'])->middleware('module:bookstore')->name('portal.shop');
         Route::post('/shop/{student}', [ShopController::class, 'checkout'])->middleware('module:bookstore')->name('portal.shop.checkout');
-        Route::post('/pay/{student}', [OnlinePaymentController::class, 'submit'])->middleware('module:online_payments')->name('portal.pay');
+        Route::post('/pay/{student}', [OnlinePaymentController::class, 'submit'])->middleware(['module:online_payments', 'throttle:10,1'])->name('portal.pay');
         Route::post('/pay-online/{student}', [PayMongoController::class, 'checkout'])->middleware(['module:online_payments', 'throttle:10,1'])->name('portal.paymongo');
         Route::get('/quiz/{assignment}', [QuizController::class, 'take'])->name('quiz.take');
         Route::post('/quiz/{assignment}/start', [QuizController::class, 'start'])->name('quiz.start');
@@ -461,7 +461,7 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::post('/accounts/{enrollment}/adjust', [FinanceController::class, 'adjust'])->middleware('throttle:30,1')->name('finance.adjust');
         Route::post('/ledger/{entry}/reverse', [FinanceController::class, 'reverse'])->middleware('throttle:30,1')->name('finance.reverse');
         Route::get('/online', [OnlinePaymentController::class, 'proofs'])->name('finance.proofs');
-        Route::post('/online/{proof}', [OnlinePaymentController::class, 'review'])->name('finance.proofs.review');
+        Route::post('/online/{proof}', [OnlinePaymentController::class, 'review'])->middleware('throttle:60,1')->name('finance.proofs.review');
     });
 
     // Library
@@ -597,10 +597,10 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::post('/', [ImportController::class, 'store'])->middleware('throttle:20,1')->name('store');
         Route::get('/{batch}', [ImportController::class, 'show'])->name('show');
         Route::post('/{batch}/map', [ImportController::class, 'map'])->middleware('throttle:30,1')->name('map');
-        Route::post('/{batch}/remap', [ImportController::class, 'remap'])->name('remap');
+        Route::post('/{batch}/remap', [ImportController::class, 'remap'])->middleware('throttle:30,1')->name('remap');
         Route::post('/{batch}/commit', [ImportController::class, 'commit'])->middleware('throttle:10,1')->name('commit');
         Route::post('/{batch}/rollback', [ImportController::class, 'rollback'])->middleware('throttle:10,1')->name('rollback');
-        Route::delete('/{batch}', [ImportController::class, 'destroy'])->name('destroy');
+        Route::delete('/{batch}', [ImportController::class, 'destroy'])->middleware('throttle:30,1')->name('destroy');
     });
 
     // Simple record screens (each resource checks its own roles)

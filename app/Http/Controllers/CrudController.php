@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Crud\Resources;
+use App\Models\AuditLog;
 use App\Support\School;
 use App\Support\Trash;
 use Illuminate\Database\QueryException;
@@ -43,6 +44,10 @@ class CrudController extends Controller
         }
         [$col, $dir] = $r['order'] ?? ['id', 'desc'];
         $rows = $q->orderBy($col, $dir)->paginate(School::perPage())->withQueryString();
+        if (! empty($r['sensitive'])) {
+            // RA 10173: health and guidance records are sensitive personal information; log every look.
+            AuditLog::record('sensitive_list', null, [], ['resource' => $resource, 'page' => $rows->currentPage()], 'Viewed the '.strtolower($r['title']).' list');
+        }
 
         return view('crud.index', ['r' => $r, 'slug' => $resource, 'rows' => $rows]);
     }
@@ -55,8 +60,12 @@ class CrudController extends Controller
     public function edit(string $resource, int $id)
     {
         $r = $this->resource($resource);
+        $model = $r['model']::findOrFail($id);
+        if (! empty($r['sensitive'])) {
+            AuditLog::record('sensitive_view', $model, [], [], 'Opened a '.$r['singular'].' record');
+        }
 
-        return view('crud.form', ['r' => $r, 'slug' => $resource, 'model' => $r['model']::findOrFail($id)]);
+        return view('crud.form', ['r' => $r, 'slug' => $resource, 'model' => $model]);
     }
 
     public function store(Request $request, string $resource)

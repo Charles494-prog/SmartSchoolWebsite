@@ -209,6 +209,10 @@ class StudentController extends Controller
         $u = auth()->user();
         $student->load(['guardians.user', 'enrollments.schoolYear', 'enrollments.gradeLevel', 'enrollments.section', 'enrollments.account', 'transfers', 'user']);
         $current = $student->currentEnrollment();
+        $seesClinic = $u->hasRole(Role::ADMIN, Role::NURSE);
+        $seesGuidance = $u->hasRole(Role::GUIDANCE);
+        // RA 10173: every look at a learner profile (guardians, health, guidance) is access-logged.
+        AuditLog::record('student_view', $student, [], array_filter(['guardians' => true, 'clinic' => $seesClinic, 'guidance' => $seesGuidance]), 'Viewed learner profile');
 
         return view('students.show', [
             's' => $student,
@@ -216,8 +220,8 @@ class StudentController extends Controller
             'report' => $current ? Grading::reportCard($current) : null,
             'attendance' => AttendanceRecord::where('student_id', $student->id)->whereNull('class_subject_id')->selectRaw('status, count(*) c')->groupBy('status')->pluck('c', 'status'),
             'recentAttendance' => AttendanceRecord::where('student_id', $student->id)->whereNull('class_subject_id')->latest('date')->limit(10)->get(),
-            'clinic' => $u->hasRole(Role::ADMIN, Role::NURSE) ? ClinicVisit::where('student_id', $student->id)->latest('visited_at')->get() : null,
-            'guidance' => $u->hasRole(Role::GUIDANCE) ? $student->hasMany(GuidanceRecord::class)->latest('recorded_on')->get() : null,
+            'clinic' => $seesClinic ? ClinicVisit::where('student_id', $student->id)->latest('visited_at')->get() : null,
+            'guidance' => $seesGuidance ? $student->hasMany(GuidanceRecord::class)->latest('recorded_on')->get() : null,
             'canEdit' => $u->hasRole(...self::EDITORS),
             'levels' => GradeLevel::orderBy('sort_order')->pluck('name', 'id'),
             'years' => SchoolYear::orderByDesc('starts_on')->pluck('name', 'id'),
@@ -368,6 +372,7 @@ class StudentController extends Controller
     public function permanentRecord(Student $student)
     {
         abort_unless(auth()->user()->hasRole(Role::ADMIN, Role::REGISTRAR), 403);
+        AuditLog::record('student_view', $student, [], ['record' => 'sf10'], 'Viewed permanent record (SF10)');
         $records = $student->enrollments()->with('schoolYear', 'gradeLevel', 'section.adviser')->get()->sortBy('schoolYear.starts_on')
             ->map(fn ($e) => ['e' => $e, 'rc' => Grading::reportCard($e)]);
 
