@@ -56,7 +56,8 @@
                 $next = $a->installments->sortBy('due_on')->first(fn ($i) => $i->due_on->isPast() || true);
                 $suggest = $a->overdueAmount() > 0 ? $a->overdueAmount() : min($a->balance(), (float) ($a->installments->first()?->amount ?? $a->balance()));
             @endphp
-            @if($a->overdueAmount() > 0)<p class="mt-3 rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-800">Overdue: {{ \App\Services\Billing::peso($a->overdueAmount()) }}. {{ $channels->isNotEmpty() ? 'Pay online below or at the cashier.' : 'Please settle at the cashier.' }}</p>@endif
+            @if($a->overdueAmount() > 0)<p class="mt-3 rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-800">Overdue: {{ \App\Services\Billing::peso($a->overdueAmount()) }}. {{ $channels->isNotEmpty() ? (\App\Support\PaymentMethods::cashOn() ? __('payments.overdue_online_or_cash') : __('payments.overdue_online')) : __('payments.overdue_cash') }}</p>@endif
+            @if($a->balance() > 0 && \App\Support\PaymentMethods::cashOn())<p class="mt-3 text-sm text-slate-600 dark:text-slate-400">{{ __('payments.cash_family_note') }}</p>@endif
 
             @if(request()->boolean('paid'))<p class="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-200" role="status">{{ __('payments.returned') }}</p>@endif
             @if($a->balance() > 0 && $online && \App\Support\School::module('online_payments') && \App\Models\PaymentGateway::paymongo()->usable())
@@ -180,7 +181,7 @@
                                         <img x-show="preview" :src="preview" alt="" class="max-h-48 rounded-lg">
                                         <x-icon name="download" class="h-6 w-6 text-slate-400" x-show="!preview" />
                                         <span class="text-sm font-medium" x-text="preview ? 'Change screenshot' : 'Upload a screenshot of your receipt'"></span>
-                                        <input type="file" name="screenshot" accept="image/*" class="sr-only" x-on:change="preview = $event.target.files[0] ? URL.createObjectURL($event.target.files[0]) : null">
+                                        <input type="file" name="screenshot" accept="image/jpeg,image/png,image/webp" class="sr-only" x-on:change="preview = $event.target.files[0] ? URL.createObjectURL($event.target.files[0]) : null">
                                     </label>
                                     @if($errors->any())<p class="field-error">{{ $errors->first() }}</p>@endif
                                 </div>
