@@ -36,4 +36,5 @@ return [
     'name_scheduler' => 'Scheduler',
     'name_queue' => 'Queue worker',
     'name_reverb' => 'Reverb',
+    'running_now' => 'Tumatakbo na – wala nang kailangang gawin',
 ];

@@ -34,4 +34,7 @@ return [
     'notify_on' => 'I-on ang desktop alerts',
     'notify_done' => 'Naka-on na ang desktop alerts.',
     'drag_hint' => 'I-drag para ilipat',
+    'seen' => 'Nakita na',
+    'delivered' => 'Naipadala',
+    'sent' => 'Ipinadala',
 ];

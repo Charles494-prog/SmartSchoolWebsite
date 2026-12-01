@@ -2,7 +2,7 @@
 @php $full = $mode === 'page'; @endphp
 @php
     $chatCfg = ['live' => \App\Support\ChatDelivery::client(), 'uid' => auth()->id(), 'me' => auth()->user()->name,
-        't' => ['open' => __('chat.open_chat'), 'openUnread' => __('chat.open_chat_unread'), 'typing' => __('chat.typing'), 'newFrom' => __('chat.new_from'), 'notifyDone' => __('chat.notify_done')]];
+        't' => ['open' => __('chat.open_chat'), 'openUnread' => __('chat.open_chat_unread'), 'typing' => __('chat.typing'), 'seen' => __('chat.seen'), 'delivered' => __('chat.delivered'), 'sent' => __('chat.sent'), 'newFrom' => __('chat.new_from'), 'notifyDone' => __('chat.notify_done')]];
 @endphp
 <div x-data="chatBox({{ $full ? 'true' : 'false' }}, @js($chatCfg))" x-init="init()" @open-chat.window="openWith($event.detail)"
      class="{{ $full ? 'h-[calc(100vh-12rem)] min-h-[28rem]' : 'fixed right-4 bottom-4 z-40 lg:right-6 lg:bottom-6' }}"
@@ -78,15 +78,28 @@
                 </div>
             </template>
             <div x-ref="scroll" class="flex-1 space-y-1.5 overflow-y-auto bg-slate-50/60 p-3 dark:bg-white/[.02]">
-                <template x-for="m in msgs" :key="m.id">
-                    <div class="flex" :class="m.mine ? 'justify-end' : 'justify-start'">
-                        <div class="max-w-[78%] rounded-2xl px-3.5 py-2 text-sm whitespace-pre-line" :title="m.time"
-                             :class="m.mine ? 'rounded-br-md bg-brand-600 text-white' : 'rounded-bl-md bg-white text-slate-800 ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:ring-white/10'" x-text="m.body"></div>
+                <template x-for="(m, i) in msgs" :key="m.id">
+                    <div>
+                        <div class="flex" :class="m.mine ? 'justify-end' : 'justify-start'">
+                            <div class="max-w-[78%] rounded-2xl px-3.5 py-2 text-sm whitespace-pre-line" :title="m.time"
+                                 :class="m.mine ? 'rounded-br-md bg-brand-600 text-white' : 'rounded-bl-md bg-white text-slate-800 ring-1 ring-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:ring-white/10'" x-text="m.body"></div>
+                        </div>
+                        <div x-show="i === msgs.length - 1 || msgs[i + 1].mine !== m.mine" class="mt-0.5 px-1 text-[11px] text-slate-500" :class="m.mine ? 'text-right' : 'text-left'" x-text="m.time"></div>
+                        <div x-show="m.mine && m.id === seenUpto" class="mt-0.5 flex items-center justify-end gap-1" :title="t.seen + (seenAt ? ' ' + seenAt : '')">
+                            <span class="sr-only" x-text="t.seen"></span>
+                            <span class="flex h-4 w-4 items-center justify-center rounded-full bg-slate-300 text-[8px] font-bold text-slate-800 dark:bg-slate-600 dark:text-slate-100" aria-hidden="true" x-text="current && current.with.initials"></span>
+                        </div>
+                        <div x-show="m.mine && i === msgs.length - 1 && m.id !== seenUpto" class="mt-0.5 text-right text-[11px] text-slate-500" x-text="m.id > 0 ? t.delivered : t.sent"></div>
                     </div>
                 </template>
                 <p x-show="current && !msgs.length" class="py-8 text-center text-sm text-slate-500">Say hello to start the conversation.</p>
             </div>
-            <p x-show="typingName" x-cloak aria-live="polite" class="px-3 pt-1 text-xs text-slate-500" x-text="typingName && t.typing.replace(':name', typingName)"></p>
+            <div x-show="typingName" x-cloak class="flex justify-start px-3 pb-1" aria-live="polite">
+                <span class="sr-only" x-text="typingName && t.typing.replace(':name', typingName)"></span>
+                <div class="chat-typing flex items-center gap-1 rounded-2xl rounded-bl-md bg-white px-3.5 py-3 ring-1 ring-slate-200 dark:bg-slate-800 dark:ring-white/10" :title="typingName && t.typing.replace(':name', typingName)" aria-hidden="true">
+                    <span></span><span></span><span></span>
+                </div>
+            </div>
             <form @submit.prevent="send()" class="flex items-end gap-2 border-t border-slate-100 p-2.5 dark:border-white/10">
                 <textarea x-model="draft" x-on:input="whisperTyping()" @keydown.enter.prevent="if (!$event.shiftKey) send(); else draft += '\n'" rows="1" class="input max-h-28 resize-none" placeholder="Type a message…"></textarea>
                 <button class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white hover:bg-brand-700 disabled:opacity-40" :disabled="!draft.trim() || sending" aria-label="Send">
@@ -111,7 +124,7 @@
         const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} } };
         return {
             open: full, list: [], unread: 0, unreadMessages: 0, current: null, msgs: [], draft: '', sending: false, picking: false, contacts: [], q: '', timer: null,
-            t: cfg.t, pos: null, drag: null, moved: false, preview: null, previewTimer: null, echo: null, typingName: '', typingTimer: null, lastWhisper: 0, convChannel: null,
+            t: cfg.t, pos: null, drag: null, moved: false, preview: null, previewTimer: null, echo: null, typingName: '', typingTimer: null, seenUpto: 0, seenAt: null, lastWhisper: 0, convChannel: null,
             canNotify: 'Notification' in window && Notification.permission === 'default',
             get badge() { return this.unreadMessages > 9 ? '9+' : (this.unreadMessages ? String(this.unreadMessages) : '') },
             get liveUp() { return !!(this.echo && this.echo.connector?.pusher?.connection?.state === 'connected') },
@@ -206,6 +219,11 @@
                 this.echo.private(this.convChannel).listenForWhisper('typing', e => {
                     if (!this.current || this.current.id !== id) return;
                     this.typingName = e.name; clearTimeout(this.typingTimer); this.typingTimer = setTimeout(() => this.typingName = '', 3000);
+                }).listenForWhisper('seen', () => {
+                    if (this.current && this.current.id === id) this.loadMsgs(false);
+                }).listenForWhisper('sent', () => {
+                    if (!this.current || this.current.id !== id) return;
+                    this.typingName = ''; this.loadMsgs(false);
                 });
             },
             whisperTyping() {
@@ -223,12 +241,13 @@
             async loadMsgs(scroll) {
                 const after = this.msgs.length ? this.msgs[this.msgs.length - 1].id : 0;
                 const id = this.current.id;
-                const fresh = await json('{{ url('/chat') }}/' + id + '?after=' + after);
+                const d = await json('{{ url('/chat') }}/' + id + '?with_seen=1&after=' + after);
+                const fresh = d.messages; this.seenUpto = d.seen_upto; this.seenAt = d.seen_at;
                 if (!this.current || this.current.id !== id) return;
                 if (fresh.length) { this.msgs.push(...fresh); scroll = true }
                 if (scroll) this.$nextTick(() => this.$refs.scroll.scrollTop = this.$refs.scroll.scrollHeight);
                 const c = this.list.find(x => x.id === id); if (c && c.unread) { c.unread = false; this.unread = Math.max(0, this.unread - 1); this.refreshList(true) }
-                if (fresh.length && fresh.some(m => !m.mine)) this.typingName = '';
+                if (fresh.length && fresh.some(m => !m.mine)) { this.typingName = ''; try { this.echo?.private('conversation.' + id).whisper('seen', {}) } catch (e) {} }
             },
             async send() {
                 const body = this.draft.trim(); if (!body || this.sending) return;
@@ -236,6 +255,7 @@
                 try {
                     const m = await json('{{ url('/chat') }}/' + this.current.id, { method: 'POST', body: JSON.stringify({ body }) });
                     this.msgs.push(m); this.draft = '';
+                    try { this.echo?.private('conversation.' + this.current.id).whisper('sent', { id: m.id }) } catch (e) {}
                     this.$nextTick(() => this.$refs.scroll.scrollTop = this.$refs.scroll.scrollHeight);
                     this.refreshList();
                 } catch (e) { window.feedback.error(@js(__('ui.message_not_sent')), { retry: () => this.send() }) }

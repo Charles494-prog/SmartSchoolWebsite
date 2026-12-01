@@ -34,10 +34,13 @@
                     @endif
                     @if($url)
                         <div class="mt-2">
-                            <button type="button" class="btn btn-sm min-h-11" x-on:click="go()" :disabled="state === 'busy' || state === 'running'" :aria-busy="state === 'busy' ? 'true' : 'false'">
+                            <span x-show="state === 'running'" x-cloak class="inline-flex items-center gap-2 text-sm font-medium text-emerald-700 dark:text-emerald-300" data-testid="worker-running">
+                                <span class="relative flex h-2.5 w-2.5" aria-hidden="true"><span class="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-60 motion-reduce:hidden"></span><span class="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500"></span></span>
+                                {{ __('health.running_now') }}
+                            </span>
+                            <button type="button" x-show="state !== 'running'" class="btn btn-sm min-h-11" x-on:click="go()" :disabled="state === 'busy'" :aria-busy="state === 'busy' ? 'true' : 'false'">
                                 <span x-show="state === 'idle'">{{ $isBackup ? __('setup.backup_now') : __('setup.start_it') }}</span>
                                 <span x-show="state === 'busy'" x-cloak>{{ $isBackup ? __('setup.backing_up') : __('setup.starting') }}</span>
-                                <span x-show="state === 'running'" x-cloak>{{ __('setup.running') }}</span>
                                 <span x-show="state === 'error'" x-cloak>{{ __('setup.try_again') }}</span>
                             </button>
                             <p class="field-error mt-1" role="alert" x-show="error" x-text="error" x-cloak></p>

@@ -34,4 +34,7 @@ return [
     'notify_on' => 'Turn on desktop alerts',
     'notify_done' => 'Desktop alerts are on.',
     'drag_hint' => 'Drag to move',
+    'seen' => 'Seen',
+    'delivered' => 'Delivered',
+    'sent' => 'Sent',
 ];

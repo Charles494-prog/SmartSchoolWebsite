@@ -379,3 +379,10 @@ html.dark, .dark body { background-color: var(--dark-bg); color: var(--dark-text
 .dark :is(.text-indigo-900, .text-sky-900, .text-sky-800, .text-violet-900, .text-lime-900, .text-orange-900, .text-rose-900) { color: #e5e5e5; }
 .dark .text-emerald-900 { color: #8fc29d; }
 .dark :is(.ring-indigo-200, .ring-sky-200, .ring-violet-200, .ring-lime-200, .ring-orange-200) { --tw-ring-color: var(--dark-line-strong); }
+
+/* Chat typing bubble: three bouncing dots */
+.chat-typing span { width: 6px; height: 6px; border-radius: 9999px; background: currentColor; color: var(--color-slate-400); animation: chat-dot 1.2s infinite ease-in-out; }
+.chat-typing span:nth-child(2) { animation-delay: .15s; }
+.chat-typing span:nth-child(3) { animation-delay: .3s; }
+@keyframes chat-dot { 0%, 60%, 100% { transform: translateY(0); opacity: .45; } 30% { transform: translateY(-4px); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .chat-typing span { animation: none; opacity: .7; } }

@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Notifications\GeneralNotice;
 use App\Services\Chat;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Throwable;
@@ -108,9 +109,17 @@ class ChatController extends Controller
         $conversation->users()->updateExistingPivot($u->id, ['last_read_at' => now()]);
         $msgs = $conversation->messages()->where('id', '>', (int) $request->query('after', 0))->limit(200)->get();
 
-        return response()->json($msgs->map(fn (Message $m) => [
+        $rows = $msgs->map(fn (Message $m) => [
             'id' => $m->id, 'mine' => $m->user_id === $u->id, 'body' => $m->body, 'time' => $m->created_at->format('M j, g:i A'),
-        ]));
+        ]);
+        if (! $request->boolean('with_seen')) {
+            return response()->json($rows);
+        }
+        // "Seen" like a messenger: the newest of my messages the other person has read up to.
+        $readAt = $conversation->users()->where('users.id', '!=', $u->id)->max('conversation_user.last_read_at');
+        $seenUpto = $readAt ? (int) $conversation->messages()->where('user_id', $u->id)->where('created_at', '<=', $readAt)->max('id') : 0;
+
+        return response()->json(['messages' => $rows, 'seen_upto' => $seenUpto, 'seen_at' => $readAt ? ampm(Carbon::parse($readAt)->format('H:i')) : null]);
     }
 
     public function send(Request $request, Conversation $conversation)
