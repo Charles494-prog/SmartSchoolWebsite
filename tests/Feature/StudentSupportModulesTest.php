@@ -123,6 +123,11 @@ class StudentSupportModulesTest extends TestCase
         $this->actingAs($qualified)->post(route('class-attendance.save', $math), ['status' => [$this->student->id => 'present']])->assertRedirect();
         $this->assertDatabaseHas('attendance_records', ['student_id' => $this->student->id, 'class_subject_id' => $math->id, 'status' => 'present', 'recorded_by' => $qualified->id]);
 
+        // The substitute may also QR-scan for the covered class; another teacher may not.
+        $this->actingAs($qualified)->get(route('attendance.scan'))->assertOk()->assertSee('Mathematics');
+        $this->actingAs($qualified)->postJson(route('attendance.checkin'), ['code' => $this->student->qr_token, 'class_id' => $math->id])->assertSuccessful();
+        $this->actingAs($other)->postJson(route('attendance.checkin'), ['code' => $this->student->qr_token, 'class_id' => $math->id])->assertForbidden();
+
         // Teachers cannot manage substitutions.
         $this->actingAs($other)->get(route('substitutions.index'))->assertForbidden();
         $this->assertTrue(Substitution::covers($qualified, $math));

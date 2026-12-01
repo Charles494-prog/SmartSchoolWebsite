@@ -7,9 +7,11 @@ use App\Models\ClassSubject;
 use App\Models\SchoolYear;
 use App\Models\Section;
 use App\Models\Setting;
+use App\Models\Substitution;
 use App\Services\AcademicCalendar;
 use App\Services\Attendance;
 use App\Support\Role;
+use App\Support\School;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -33,7 +35,8 @@ class AttendanceController extends Controller
         }
         $classes = ClassSubject::with('subject', 'section.gradeLevel', 'slots')
             ->whereHas('section', fn ($s) => $s->where('school_year_id', SchoolYear::current()?->id))
-            ->when($u->role === Role::TEACHER, fn ($q) => $q->where('teacher_id', $u->id))->get()
+            ->when($u->role === Role::TEACHER, fn ($q) => $q->where(fn ($w) => $w->where('teacher_id', $u->id)
+                ->when(School::allows('substitution'), fn ($w) => $w->orWhereIn('id', Substitution::where('substitute_id', $u->id)->whereDate('date', today()->toDateString())->select('class_subject_id')))))->get()
             ->sortBy(fn ($c) => $c->slots->firstWhere('day_of_week', now()->dayOfWeekIso)?->starts_at ?? '99');
         $today = $classes->filter(fn ($c) => $c->slots->contains('day_of_week', now()->dayOfWeekIso));
 
@@ -52,7 +55,7 @@ class AttendanceController extends Controller
         $u = auth()->user();
         $class = $request->filled('class_id') ? ClassSubject::find($request->class_id) : null;
         abort_if($u->role === Role::GUARD && $class, 403, 'The gate scanner only records arrivals and departures.');
-        abort_if($u->role === Role::TEACHER && (! $class || $class->teacher_id !== $u->id), 403, 'Teachers scan only for their own classes.');
+        abort_if($u->role === Role::TEACHER && (! $class || ($class->teacher_id !== $u->id && ! (School::allows('substitution') && Substitution::covers($u, $class)))), 403, 'Teachers scan only for their own classes or classes they are covering today.');
         if ($class && ($off = AcademicCalendar::noClassOn(today()))) {
             return response()->json(['ok' => false, 'status' => null, 'message' => 'No classes today ('.$off->title.').', 'name' => null, 'section' => null]);
         }
