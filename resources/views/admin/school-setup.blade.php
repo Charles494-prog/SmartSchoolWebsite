@@ -1,5 +1,5 @@
-<x-layouts.app title="School setup">
-    <x-page-header title="School setup" subtitle="Everything from the setup wizard, in one place. Changes apply right away." />
+<x-layouts.app :title="__('setup.school_setup_title')">
+    <x-page-header :title="__('setup.school_setup_title')" :subtitle="__('setup.school_setup_subtitle')" />
 
     <div class="grid max-w-5xl gap-6 lg:grid-cols-[14rem_1fr]">
         <nav aria-label="Setup sections" class="-mx-4 overflow-x-auto px-4 lg:mx-0 lg:px-0">

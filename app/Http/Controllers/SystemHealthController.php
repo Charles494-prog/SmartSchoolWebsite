@@ -90,7 +90,7 @@ class SystemHealthController extends Controller
 
     private function ago(int $s): string
     {
-        return $s < 120 ? $s.' seconds ago' : ($s < 7200 ? intdiv($s, 60).' minutes ago' : intdiv($s, 3600).' hours ago');
+        return $s < 120 ? __('setup.ago_seconds', ['n' => $s]) : ($s < 7200 ? __('setup.ago_minutes', ['n' => intdiv($s, 60)]) : __('setup.ago_hours', ['n' => intdiv($s, 3600)]));
     }
 
     private function bytes(float|int $b): string

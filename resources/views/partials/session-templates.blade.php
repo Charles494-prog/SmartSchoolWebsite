@@ -4,20 +4,20 @@
 @php $depts = \App\Models\GradeLevel::DEPARTMENTS; @endphp
 <div x-data="{ bulk: '', picked: [], apply() { if (!this.bulk) return; this.picked.forEach(id => { const s = document.getElementById('tpl-' + id); if (s) { s.value = this.bulk; s.dispatchEvent(new Event('change')); } }); } }" class="space-y-4">
     @if($templates->isEmpty())
-        <x-empty title="No class schedules yet" />
+        <x-empty :title="__('schedule.tpl_none')" />
     @else
         @include('partials.schedule-editor')
 
         <div class="rounded-xl bg-slate-50 p-3 dark:bg-white/5">
             <div class="flex flex-wrap items-end gap-2">
                 <label class="min-w-0 flex-1">
-                    <span class="label">Apply a schedule to the ticked levels</span>
+                    <span class="label">{{ __('schedule.tpl_apply_label') }}</span>
                     <select x-model="bulk" class="input min-h-11">
-                        <option value="">Choose a schedule</option>
+                        <option value="">{{ __('schedule.tpl_choose') }}</option>
                         @foreach($templates as $t)<option value="{{ $t->id }}">{{ $t->name }}</option>@endforeach
                     </select>
                 </label>
-                <button type="button" class="btn min-h-11" x-on:click="apply()" :disabled="!bulk || picked.length === 0" aria-describedby="apply-why">Apply to <span x-text="picked.length"></span> ticked</button>
+                <button type="button" class="btn min-h-11" x-on:click="apply()" :disabled="!bulk || picked.length === 0" aria-describedby="apply-why">{{ __('schedule.tpl_apply_to') }} <span x-text="picked.length"></span> {{ __('schedule.tpl_ticked') }}</button>
             </div>
             <p id="apply-why" class="muted mt-2" x-show="picked.length === 0">{{ __('schedule.apply_disabled') }}</p>
         </div>
@@ -28,7 +28,7 @@
         @endphp
         @forelse($levels->groupBy('department') as $dept => $group)
             <fieldset>
-                <legend class="mb-2 text-xs font-semibold tracking-wide text-slate-500 uppercase">{{ $depts[$dept] ?? 'Other' }}</legend>
+                <legend class="mb-2 text-xs font-semibold tracking-wide text-slate-500 uppercase">{{ $depts[$dept] ?? __('schedule.tpl_other') }}</legend>
                 <div class="space-y-2">
                     @foreach($group as $gl)
                         @php
@@ -45,14 +45,14 @@
                                     {{ $gl->name }}
                                 </label>
                                 <label class="block">
-                                    <span class="sr-only">Schedule for {{ $gl->name }}</span>
+                                    <span class="sr-only">{{ __('schedule.tpl_for', ['level' => $gl->name]) }}</span>
                                     <select id="tpl-{{ $gl->id }}" name="template[{{ $gl->id }}]" class="input min-h-11" x-on:change="tpl = $event.target.value">
-                                        <option value="">Default schedule</option>
+                                        <option value="">{{ __('schedule.tpl_default') }}</option>
                                         @foreach($templates as $t)<option value="{{ $t->id }}" @selected(old('template.'.$gl->id, $gl->session_template_id) == $t->id)>{{ $t->name }}</option>@endforeach
                                     </select>
                                 </label>
                                 <label class="block">
-                                    <span class="sr-only">Breaks for {{ $gl->name }}</span>
+                                    <span class="sr-only">{{ __('schedule.tpl_breaks_for', ['level' => $gl->name]) }}</span>
                                     <select name="break_mode[{{ $gl->id }}]" class="input min-h-11" x-model="mode" x-on:change="mode === 'override' && own()">
                                         <option value="inherit">{{ __('schedule.mode_inherit') }}</option>
                                         <option value="override">{{ __('schedule.mode_override') }}</option>
@@ -81,9 +81,9 @@
                 </div>
             </fieldset>
         @empty
-            <x-empty title="Add grade levels first" />
+            <x-empty :title="__('schedule.tpl_add_levels')" />
         @endforelse
-        <p class="text-xs text-slate-500">College levels get no breaks unless you add them.</p>
+        <p class="text-xs text-slate-500">{{ __('schedule.tpl_college_note') }}</p>
         @error('template.*')<p class="field-error">{{ $message }}</p>@enderror
     @endif
 </div>

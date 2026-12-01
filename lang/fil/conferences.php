@@ -14,4 +14,13 @@ return [
     'preview_ends' => 'Matatapos ang huli nang :time',
     'empty_title' => 'Wala pang conference times',
     'empty_text' => 'Magbukas ng ilang oras gamit ang form. Makaka-book na ang parents ng mga estudyante mo, at pareho kayong may reminder isang araw bago.',
+    'open_times' => 'Buksan ang mga oras',
+    'date' => 'Petsa',
+    'starts_at' => 'Simula ng unang oras',
+    'each_lasts' => 'Gaano katagal bawat isa',
+    'minutes' => ':n minuto',
+    'one_hour' => '1 oras',
+    'how_many' => 'Ilan',
+    'where' => 'Saan (optional)',
+    'where_hint' => 'Room 701 o online link',
 ];

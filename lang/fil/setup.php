@@ -53,7 +53,12 @@ return [
     'backing_up' => 'Nagba-backup…',
     'backup_done' => 'Tapos na ang backup.',
     'backup_failed' => 'Hindi natapos ang backup. Pakisubukan ulit.',
+    'ago_seconds' => ':n segundo na ang nakaraan',
+    'ago_minutes' => ':n minuto na ang nakaraan',
+    'ago_hours' => ':n oras na ang nakaraan',
     'worker_started' => 'Na-start na. Baka abutin ng isang minuto bago mag-OK.',
     'worker_running' => 'Tumatakbo na ito.',
     'worker_failed' => 'Hindi nag-start. Pakisubukan ulit.',
+    'school_setup_title' => 'School setup',
+    'school_setup_subtitle' => 'Lahat ng nasa setup wizard, nasa iisang lugar. Agad na mag-a-apply ang mga pagbabago.',
 ];

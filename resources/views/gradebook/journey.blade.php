@@ -9,7 +9,7 @@
         $honor = $official ? \App\Services\Grading::honor($avg) : null;
         $period = $term ? \App\Support\School::periodName($terms).' '.$term : __('honors.whole_year');
         $compDot = ['ww' => 'bg-indigo-500', 'pt' => 'bg-emerald-500', 'qa' => 'bg-amber-500'];
-        $compName = ['ww' => 'Quiz', 'pt' => 'Project', 'qa' => 'Exam'];
+        $compName = ['ww' => __('honors.comp_quiz'), 'pt' => __('honors.comp_project'), 'qa' => __('honors.comp_exam')];
         $statusStyle = ['finalized' => 'text-emerald-700 dark:text-emerald-400', 'complete' => 'text-slate-700 dark:text-slate-200', 'in_progress' => 'text-amber-700 dark:text-amber-400', 'not_started' => 'text-slate-500'];
     @endphp
     <a href="{{ url()->previous() }}" class="link text-sm"><x-icon name="arrow-left" class="mr-1 inline h-4 w-4" />{{ __('honors.back') }}</a>

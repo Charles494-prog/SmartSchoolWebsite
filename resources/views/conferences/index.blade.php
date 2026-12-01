@@ -56,14 +56,14 @@
                   get problems() { return this.slots.some(x => x.past || x.clash) }
               }">
             @csrf
-            <h2 id="open" class="h2">Open times</h2>
-            <x-field name="date" label="Date" type="date" :value="$dateVal" :min="today()->toDateString()" required x-model="date" />
-            <x-field name="start" label="First time starts at" type="time" :value="$startVal" required x-model="start" />
+            <h2 id="open" class="h2">{{ __('conferences.open_times') }}</h2>
+            <x-field name="date" :label="__('conferences.date')" type="date" :value="$dateVal" :min="today()->toDateString()" required x-model="date" />
+            <x-field name="start" :label="__('conferences.starts_at')" type="time" :value="$startVal" required x-model="start" />
             <div class="grid grid-cols-2 gap-3">
-                <x-field name="minutes" label="Each lasts" type="select" :options="[10 => '10 minutes', 15 => '15 minutes', 20 => '20 minutes', 30 => '30 minutes', 45 => '45 minutes', 60 => '1 hour']" :value="$minVal" required x-model.number="minutes" />
-                <x-field name="count" label="How many" type="number" :value="$countVal" min="1" max="20" required x-model.number="count" />
+                <x-field name="minutes" :label="__('conferences.each_lasts')" type="select" :options="[10 => __('conferences.minutes', ['n' => 10]), 15 => __('conferences.minutes', ['n' => 15]), 20 => __('conferences.minutes', ['n' => 20]), 30 => __('conferences.minutes', ['n' => 30]), 45 => __('conferences.minutes', ['n' => 45]), 60 => __('conferences.one_hour')]" :value="$minVal" required x-model.number="minutes" />
+                <x-field name="count" :label="__('conferences.how_many')" type="number" :value="$countVal" min="1" max="20" required x-model.number="count" />
             </div>
-            <x-field name="location" label="Where (optional)" placeholder="Room 701 or online link" />
+            <x-field name="location" :label="__('conferences.where')" :placeholder="__('conferences.where_hint')" />
             <div class="rounded-md bg-slate-50 p-3 dark:bg-white/5" aria-live="polite">
                 <p class="text-sm font-semibold text-slate-900 dark:text-white">{{ __('conferences.preview') }}</p>
                 <p class="text-xs text-slate-500" x-show="slots.length">{{ __('conferences.preview_hint') }}</p>
@@ -78,7 +78,7 @@
                     </template>
                 </ul>
             </div>
-            <div><button class="btn btn-primary min-h-11" :disabled="!slots.length || problems">Open times</button></div>
+            <div><button class="btn btn-primary min-h-11" :disabled="!slots.length || problems">{{ __('conferences.open_times') }}</button></div>
         </form>
     </div>
 </x-layouts.app>

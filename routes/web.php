@@ -628,3 +628,6 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
 
 // Dev only: compare three type directions (404 outside APP_ENV=local).
 Route::get('/dev/theme-preview', [ThemePreviewController::class, 'show'])->name('dev.theme-preview');
+
+// Unknown URLs: run through the web group (session + SetLocale) so the 404 page uses the person's language.
+Route::fallback(fn () => abort(404));
