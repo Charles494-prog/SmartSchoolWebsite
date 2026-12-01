@@ -1,0 +1,31 @@
+<?php
+
+// Words on the generic list screens (resources/views/crud/index.blade.php).
+return [
+    'add' => 'Add :thing',
+    'search' => 'Search…',
+    'selected' => 'selected',
+    'clear' => 'Clear',
+    'delete_many_body_js' => 'Delete {count} selected :things?',
+    'restore_many' => 'You can restore them from the trash.',
+    'cannot_undo_audit' => 'This cannot be undone and is recorded in the audit log.',
+    'delete_many_verb' => 'Delete :things',
+    'deleting' => 'Deleting…',
+    'delete_selected' => 'Delete selected',
+    'select_all' => 'Select all on this page',
+    'select_row' => 'Select row',
+    'actions' => 'Actions',
+    'yes' => 'Yes',
+    'no' => 'No',
+    'edit' => 'Edit',
+    'account_access' => 'Account access',
+    'delete' => 'Delete',
+    'delete_one_body' => 'Delete this :thing?',
+    'restore_one' => 'You can restore it from the trash.',
+    'cannot_undo' => 'This cannot be undone.',
+    'delete_one_verb' => 'Delete :thing',
+    'no_match_title' => 'Nothing matches',
+    'no_match_text' => 'Try another word or remove a filter.',
+    'clear_search' => 'Clear search',
+    'none_yet' => 'No :things yet',
+];

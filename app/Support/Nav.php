@@ -368,7 +368,7 @@ class Nav
     /** A menu word in the person's language (lang/<locale>/nav.php); unknown words stay in English. */
     public static function t(string $text): string
     {
-        $map = trans('nav.labels');
+        $map = __('nav.labels');
 
         return is_array($map) && isset($map[$text]) ? $map[$text] : $text;
     }

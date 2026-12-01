@@ -1,0 +1,31 @@
+<?php
+
+// Words on the generic list screens (resources/views/crud/index.blade.php). Taglish, see docs/i18n-glossary.md.
+return [
+    'add' => 'Mag-add ng :thing',
+    'search' => 'Search…',
+    'selected' => 'napili',
+    'clear' => 'I-clear',
+    'delete_many_body_js' => 'I-delete ang {count} napiling :things?',
+    'restore_many' => 'Puwede mo silang i-restore mula sa trash.',
+    'cannot_undo_audit' => "'Di na ito maibabalik at nakatala ito sa audit log.",
+    'delete_many_verb' => 'I-delete ang :things',
+    'deleting' => 'Dine-delete…',
+    'delete_selected' => 'I-delete ang napili',
+    'select_all' => 'Piliin lahat sa page na ito',
+    'select_row' => 'Piliin ang row',
+    'actions' => 'Actions',
+    'yes' => 'Oo',
+    'no' => 'Hindi',
+    'edit' => 'I-edit',
+    'account_access' => 'Account access',
+    'delete' => 'I-delete',
+    'delete_one_body' => 'I-delete ang :thing na ito?',
+    'restore_one' => 'Puwede mo itong i-restore mula sa trash.',
+    'cannot_undo' => "'Di na ito maibabalik.",
+    'delete_one_verb' => 'I-delete ang :thing',
+    'no_match_title' => 'Walang tumugma',
+    'no_match_text' => 'Subukan ang ibang salita o tanggalin ang filter.',
+    'clear_search' => 'I-clear ang search',
+    'none_yet' => 'Wala pang :things',
+];
