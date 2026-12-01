@@ -8,6 +8,7 @@ import { initAjaxForms } from './ajax-forms';
 import { initConnection } from './connection';
 import { initIdempotency } from './idempotency';
 import { initOutbox } from './outbox';
+import { initDialog } from './dialog';
 
 window.Alpine = Alpine;
 window.Html5Qrcode = Html5Qrcode;
@@ -22,6 +23,8 @@ Alpine.store('theme', {
     },
 });
 Alpine.plugin(morph);
+// Dialog first: its capture-phase submit handler must run before the others.
+initDialog();
 initConnection(Alpine);
 // Order matters: the one-time key is added before the offline queue copies the form.
 initIdempotency();
