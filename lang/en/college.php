@@ -138,5 +138,8 @@ return [
     'no_available' => 'No classes open for this term yet.',
     'cannot_drop' => 'You can no longer drop this class. Ask the registrar.',
     'schedule_tba' => 'Schedule to be announced',
+    'window_open' => 'Open now',
+    'max_below_min' => 'The maximum must not be below the minimum.',
+    'closes_before_opens' => 'Enlistment must close after it opens.',
     'nav_portal' => 'Enlist in classes',
 ];

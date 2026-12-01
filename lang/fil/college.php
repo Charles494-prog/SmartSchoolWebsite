@@ -138,5 +138,8 @@ return [
     'no_available' => 'Wala pang bukas na klase para sa term na ito.',
     'cannot_drop' => 'Hindi mo na puwedeng i-drop ang klaseng ito. Magtanong sa registrar.',
     'schedule_tba' => 'Iaanunsyo pa ang schedule',
+    'window_open' => 'Bukas ngayon',
+    'max_below_min' => 'Hindi dapat mas mababa ang maximum sa minimum.',
+    'closes_before_opens' => 'Dapat magsara ang enlistment pagkatapos itong magbukas.',
     'nav_portal' => 'Mag-enlist sa mga klase',
 ];

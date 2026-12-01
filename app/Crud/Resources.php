@@ -115,6 +115,10 @@ class Resources
                 'model' => Models\Program::class, 'title' => 'College programs', 'singular' => 'program', 'division' => 'tertiary',
                 'roles' => [Role::ADMIN, Role::REGISTRAR, Role::DEAN], 'order' => ['code', 'asc'], 'search' => ['code', 'name'], 'with' => ['department'],
                 'help' => 'Degree programs such as BSIT, with their CHED memorandum order. Leave the unit rates empty to use the school rates in College settings.',
+                'validate' => fn ($d) => array_filter([
+                    'max_units' => isset($d['min_units'], $d['max_units']) && $d['min_units'] !== '' && $d['max_units'] !== '' && (float) $d['max_units'] < (float) $d['min_units'] ? __('college.max_below_min') : null,
+                    'enlistment_closes_at' => ! empty($d['enlistment_opens_at']) && ! empty($d['enlistment_closes_at']) && strtotime($d['enlistment_closes_at']) <= strtotime($d['enlistment_opens_at']) ? __('college.closes_before_opens') : null,
+                ]),
                 'columns' => ['code' => 'Code', 'name' => 'Program', 'department.name' => 'College / department', 'cmo_reference' => 'CMO', 'is_active' => 'Offered'],
                 'fields' => [
                     ['name' => 'code', 'label' => 'Code', 'rules' => fn ($m) => ['required', 'max:20', Rule::unique('programs', 'code')->ignore($m?->id)], 'placeholder' => 'BSIT'],
@@ -125,13 +129,13 @@ class Resources
                     ['name' => 'lecture_rate', 'label' => 'Tuition per lecture unit (optional)', 'type' => 'number', 'rules' => 'nullable|numeric|min:0|max:100000'],
                     ['name' => 'lab_rate', 'label' => 'Tuition per lab unit (optional)', 'type' => 'number', 'rules' => 'nullable|numeric|min:0|max:100000'],
                     ['name' => 'is_active', 'label' => 'Offered (untick to hide it)', 'type' => 'checkbox', 'rules' => 'boolean'],
-                    ['name' => 'enlistment_mode', 'label' => 'How students get their classes', 'type' => 'select', 'options' => fn () => Models\Program::MODES, 'rules' => 'required|in:block,self,mixed', 'default' => fn () => 'block', 'help' => 'Block: the whole block section at once. Self: students pick each class in the portal. Mixed: either.'],
-                    ['name' => 'approval', 'label' => 'Approval of class choices', 'type' => 'select', 'options' => fn () => Models\Program::APPROVALS, 'rules' => 'required|in:none,adviser,dean,both', 'default' => fn () => 'none'],
+                    ['name' => 'enlistment_mode', 'label' => 'How students get their classes', 'type' => 'select', 'options' => fn () => Models\Program::MODES, 'rules' => 'required|in:block,self,mixed', 'default' => fn () => Models\Setting::get('college_enlistment_mode') ?: 'block', 'help' => 'Block: the whole block section at once. Self: students pick each class in the portal. Mixed: either.'],
+                    ['name' => 'approval', 'label' => 'Approval of class choices', 'type' => 'select', 'options' => fn () => Models\Program::APPROVALS, 'rules' => 'required|in:none,adviser,dean,both', 'default' => fn () => Models\Setting::get('college_approval') ?: 'none'],
                     ['name' => 'adviser_id', 'label' => 'Program adviser (approves class choices)', 'type' => 'select', 'options' => fn () => Models\User::whereIn('role', [Role::TEACHER, Role::DEAN, Role::REGISTRAR])->orderBy('name')->pluck('name', 'id')->all(), 'rules' => 'nullable|exists:users,id'],
                     ['name' => 'min_units', 'label' => 'Minimum units per term (optional)', 'type' => 'number', 'rules' => 'nullable|numeric|min:0|max:60'],
-                    ['name' => 'max_units', 'label' => 'Maximum units per term (optional)', 'type' => 'number', 'rules' => 'nullable|numeric|min:0|max:60|gte:min_units', 'help' => 'Empty uses the school limit. Staff can still enlist an overload.'],
+                    ['name' => 'max_units', 'label' => 'Maximum units per term (optional)', 'type' => 'number', 'rules' => 'nullable|numeric|min:0|max:60', 'help' => 'Empty uses the school limit. Staff can still enlist an overload.'],
                     ['name' => 'enlistment_opens_at', 'label' => 'Self-enlistment opens', 'type' => 'datetime-local', 'rules' => 'nullable|date'],
-                    ['name' => 'enlistment_closes_at', 'label' => 'Self-enlistment closes', 'type' => 'datetime-local', 'rules' => 'nullable|date|after:enlistment_opens_at'],
+                    ['name' => 'enlistment_closes_at', 'label' => 'Self-enlistment closes', 'type' => 'datetime-local', 'rules' => 'nullable|date'],
                 ],
             ],
             'elective-groups' => [

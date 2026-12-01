@@ -44,6 +44,7 @@ use App\Http\Controllers\OnlinePaymentController;
 use App\Http\Controllers\PayMongoController;
 use App\Http\Controllers\PayrollController;
 use App\Http\Controllers\PortalController;
+use App\Http\Controllers\PortalEnlistController;
 use App\Http\Controllers\PostCommentController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\QuizController;
@@ -145,6 +146,10 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::get('/schedule', [PortalController::class, 'schedule'])->name('portal.schedule');
         Route::get('/section-choice', [AllocationController::class, 'choice'])->middleware('role:student')->name('portal.section-choice');
         Route::post('/section-choice', [AllocationController::class, 'choose'])->middleware(['role:student', 'throttle:20,1'])->name('portal.section-choose');
+        // College self-enlistment (404 unless the school runs a college division).
+        Route::get('/enlist', [PortalEnlistController::class, 'index'])->middleware('role:student')->name('portal.enlist');
+        Route::post('/enlist', [PortalEnlistController::class, 'store'])->middleware(['role:student', 'throttle:30,1'])->name('portal.enlist.store');
+        Route::delete('/enlist/{enlistment}', [PortalEnlistController::class, 'destroy'])->middleware(['role:student', 'throttle:30,1'])->name('portal.enlist.drop');
         Route::get('/account', [PortalController::class, 'account'])->middleware('module:finance')->name('portal.account');
         Route::get('/plan', [PortalController::class, 'plan'])->middleware('module:finance')->name('portal.plan');
         Route::post('/plan', [PortalController::class, 'choosePlan'])->middleware(['module:finance', 'throttle:10,1'])->name('portal.plan.choose');

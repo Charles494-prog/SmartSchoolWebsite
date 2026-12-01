@@ -43,6 +43,8 @@ class Setting extends Model
         'college_summer' => '1',
         'college_min_units' => '',
         'college_max_units' => '26',
+        'college_enlistment_mode' => 'block',
+        'college_approval' => 'none',
         'tuition_per_unit' => '0',
         'tuition_lecture_rate' => '0',
         'tuition_lab_rate' => '0',

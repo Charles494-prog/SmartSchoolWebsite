@@ -16,6 +16,7 @@
             <x-field name="tuition_lecture_rate" :label="__('college.lecture_rate')" type="number" step="0.01" min="0" :value="$S('tuition_lecture_rate')" />
             <x-field name="tuition_lab_rate" :label="__('college.lab_rate')" type="number" step="0.01" min="0" :value="$S('tuition_lab_rate')" />
         </div>
+        @include('college.partials.enlistment-rules')
         <div><button class="btn btn-primary min-h-11">{{ __('college.save') }}</button></div>
     </form>
 </x-layouts.app>

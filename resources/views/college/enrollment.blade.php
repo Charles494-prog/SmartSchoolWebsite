@@ -30,6 +30,21 @@
                 <div class="sm:col-span-3"><button class="btn min-h-11">{{ __('college.add_course') }}</button></div>
             </form>
 
+            @foreach($underMin as $t => $min)
+                <x-alert type="warning">{{ ($terms[$t] ?? '') }}: {{ __('college.under_min', ['min' => rtrim(rtrim(number_format($min, 1), '0'), '.')]) }}</x-alert>
+            @endforeach
+
+            @if($blocks->isNotEmpty())
+                <form method="post" action="{{ route('college.enrollment.enlist', $e) }}" class="card grid gap-3 sm:grid-cols-3 sm:items-end">
+                    @csrf
+                    <h2 class="h2 sm:col-span-3">{{ __('college.enlist_block') }}</h2>
+                    <p class="muted text-sm sm:col-span-3">{{ __('college.block_help') }}</p>
+                    <x-field name="block_code" :label="__('college.block_code')" type="select" required :options="$blocks->mapWithKeys(fn ($b) => [$b->block_code => $b->block_code])->all()" />
+                    <x-field name="term" :label="__('college.term')" type="select" required :options="$terms" />
+                    <div><button class="btn min-h-11">{{ __('college.enlist_block') }}</button></div>
+                </form>
+            @endif
+
             @if($offerings->isNotEmpty())
                 <form method="post" action="{{ route('college.enrollment.enlist', $e) }}" class="card grid gap-3 sm:grid-cols-3 sm:items-end">
                     @csrf

@@ -92,6 +92,32 @@ class CollegeController extends Controller
         self::$pendingElectives = '';
     }
 
+    /** Validation for the school-wide enlistment rules (College settings and the setup wizard). */
+    public static function enlistmentRules(): array
+    {
+        return [
+            'college_min_units' => 'nullable|numeric|min:0|max:60',
+            'college_max_units' => ['nullable', 'numeric', 'min:0', 'max:60', Rule::when(request()->filled('college_min_units'), 'gte:college_min_units')],
+            'college_enlistment_mode' => ['required', Rule::in(array_keys(Program::MODES))],
+            'college_approval' => ['required', Rule::in(array_keys(Program::APPROVALS))],
+            'apply_all' => 'nullable|boolean',
+        ];
+    }
+
+    /** Store the enlistment rules; with apply_all every program takes the default mode and approval. @return array the keys handled */
+    public static function saveEnlistmentRules(array $d): array
+    {
+        $keys = ['college_min_units', 'college_max_units', 'college_enlistment_mode', 'college_approval'];
+        foreach ($keys as $k) {
+            Setting::put($k, (string) ($d[$k] ?? ''));
+        }
+        if (! empty($d['apply_all'])) {
+            Program::query()->get()->each->update(['enlistment_mode' => $d['college_enlistment_mode'], 'approval' => $d['college_approval']]);
+        }
+
+        return array_flip([...$keys, 'apply_all']);
+    }
+
     private function guard(): void
     {
         abort_unless(Tertiary::enabled(), 404);
@@ -113,8 +139,9 @@ class CollegeController extends Controller
             'tuition_per_unit' => 'required|boolean',
             'tuition_lecture_rate' => 'required_if:tuition_per_unit,1|nullable|numeric|min:0|max:100000',
             'tuition_lab_rate' => 'required_if:tuition_per_unit,1|nullable|numeric|min:0|max:100000',
-        ]);
-        foreach ($d as $k => $v) {
+        ] + self::enlistmentRules());
+        $rules = self::saveEnlistmentRules($d);
+        foreach (array_diff_key($d, $rules) as $k => $v) {
             Setting::put($k, (string) (is_bool($v) ? (int) $v : ($v ?? '0')));
         }
         AuditLog::record('college_settings', null, [], $d, 'College settings changed');
@@ -198,6 +225,8 @@ class CollegeController extends Controller
             'courses' => Course::orderBy('code')->get(['id', 'code', 'title', 'lecture_units', 'lab_units']),
             'gwaTerm' => Tertiary::gwa($e->enlistments), 'gwaAll' => Tertiary::gwa($all),
             'perUnit' => Tertiary::perUnit(),
+            'blocks' => CourseOffering::where('school_year_id', $e->school_year_id)->whereNotNull('block_code')->select('block_code')->distinct()->orderBy('block_code')->get(),
+            'underMin' => $e->enlistments->pluck('term')->unique()->mapWithKeys(fn ($t) => [$t => CollegeEnlistment::underMinimum($e, (int) $t)])->filter(),
             'offerings' => CourseOffering::with('course')->where('school_year_id', $e->school_year_id)->orderBy('term')->orderBy('code')->get(), 'finance' => School::module('finance'),
         ]);
     }
