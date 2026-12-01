@@ -13,7 +13,8 @@ class Onboarding
     /** key => [lang key in onboarding.php, route name, route params] */
     private const COMMON = [
         'profile' => ['profile', 'profile.edit'],
-        'language' => ['language', 'profile.edit'],
+        // Picked right in the checklist (EN / Filipino buttons) - no page to visit.
+        'language' => ['language', 'locale.update', [], 'inline' => 'language'],
         'guide' => ['guide', 'guide'],
     ];
 
@@ -27,7 +28,7 @@ class Onboarding
         Role::PARENT => ['grades' => ['grades', 'portal.grades'], 'messages' => ['messages', 'messages.index']],
     ];
 
-    /** @return array<string, array{label: string, url: string, done: bool}> */
+    /** @return array<string, array{label: string, url: string, done: bool, inline: ?string}> */
     public static function items(User $u): array
     {
         $done = (array) $u->pref('onboarding.done', []);
@@ -40,7 +41,7 @@ class Onboarding
             if (! \Route::has($d[1])) {
                 continue;
             }
-            $out[$key] = ['label' => __('onboarding.items.'.$d[0]), 'url' => route($d[1], $d[2] ?? []), 'done' => in_array($key, $done, true)];
+            $out[$key] = ['label' => __('onboarding.items.'.$d[0]), 'url' => route($d[1], $d[2] ?? []), 'done' => in_array($key, $done, true), 'inline' => $d['inline'] ?? null];
         }
 
         return $out;

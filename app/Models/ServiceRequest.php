@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\Auditable;
 use App\Notifications\GeneralNotice;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,7 +10,15 @@ use Illuminate\Support\Facades\Notification;
 
 class ServiceRequest extends Model
 {
-    public const STATUSES = ['requested' => 'Requested', 'processing' => 'Being prepared', 'ready' => 'Ready for release', 'released' => 'Released', 'declined' => 'Not accepted'];
+    use Auditable;
+
+    /** requested = waiting for payment; paid = finance confirmed (or free), waiting for the registrar. */
+    public const STATUSES = ['requested' => 'Waiting for payment', 'paid' => 'Paid – to prepare', 'processing' => 'Being prepared', 'ready' => 'Ready for pickup', 'released' => 'Picked up', 'declined' => 'Not accepted'];
+
+    protected function casts(): array
+    {
+        return ['paid_at' => 'datetime', 'processing_at' => 'datetime', 'ready_at' => 'datetime', 'released_at' => 'datetime', 'declined_at' => 'datetime', 'returned_at' => 'datetime'];
+    }
 
     public function isPaid(): bool
     {

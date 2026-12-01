@@ -164,7 +164,7 @@ class DemoActivity extends Command
             $account = $st->currentEnrollment()->account;
             $charge = $svc->fee > 0 ? AccountCharge::create(['student_account_id' => $account->id, 'description' => $svc->name, 'amount' => $svc->fee]) : null;
             ServiceRequest::create(['school_service_id' => $svc->id, 'student_id' => $st->id, 'requested_by' => $st->user_id, 'account_charge_id' => $charge?->id, 'copies' => 1,
-                'purpose' => ['College application', 'Scholarship', 'Transfer', 'Personal copy'][$i % 4], 'status' => $statuses[$i],
+                'purpose' => ['College application', 'Scholarship', 'Transfer', 'Personal copy'][$i % 4], 'status' => $statuses[$i] === 'requested' && ! $charge ? 'paid' : $statuses[$i],
                 'note' => $statuses[$i] === 'declined' ? 'Please settle your library book first.' : null, 'created_at' => now()->subDays($i)]);
             if ($charge && in_array($statuses[$i], ['ready', 'released'], true) && $i % 2) {
                 $p = $account->payments()->create(['amount' => $svc->fee, 'method' => 'cash', 'paid_on' => today(), 'purpose' => $svc->name,

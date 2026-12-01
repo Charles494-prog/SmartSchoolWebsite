@@ -1,6 +1,6 @@
 <x-layouts.app title="Request documents">
     @php $peso = fn ($v) => \App\Services\Billing::peso($v); @endphp
-    <div class="mb-5"><h1 class="h1">Request documents</h1><p class="muted">1. Request · 2. Pay the fee on Payments (if any) · 3. The registrar tells you when it's ready.</p></div>
+    <div class="mb-5"><h1 class="h1">Request documents</h1><p class="muted">1. Request · 2. Pay online or at the cashier (if there is a fee) · 3. The registrar prepares it · 4. Pick it up.</p></div>
     <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div class="grid gap-3 sm:grid-cols-2">
             @forelse($services as $s)
@@ -21,7 +21,7 @@
             @endforelse
         </div>
         <aside class="rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-            <h2 class="mb-2 font-semibold">Your requests</h2>
+            <div class="mb-2 flex items-center justify-between gap-2"><h2 class="font-semibold">Your requests</h2><a href="{{ route('portal.requests') }}" class="inline-flex min-h-11 items-center text-sm font-semibold text-brand-700 dark:text-brand-300">{{ __('requests.my_requests') }}</a></div>
             @forelse($requests as $r)
                 <div class="border-b border-slate-100 py-2 text-sm last:border-0 dark:border-slate-800">
                     <p class="flex justify-between gap-2"><b>{{ $r->service->name }}</b><span class="text-xs">{{ \App\Models\ServiceRequest::STATUSES[$r->status] }}</span></p>

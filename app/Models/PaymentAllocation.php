@@ -30,6 +30,12 @@ class PaymentAllocation extends Model
                     $order->tellFamilyReady(); // prepared + paid: the family can come now
                 }
             }
+            $toConfirm = ServiceRequest::with('service', 'student', 'charge')->where('account_charge_id', $a->account_charge_id)->where('status', 'requested')->first();
+            if ($toConfirm && $toConfirm->isPaid()) {
+                AdminAlerts::send('fee_paid', User::whereIn('role', ['cashier', 'admin'])->where('is_active', true)->get(),
+                    new GeneralNotice(__('requests.notify.confirm_title'), __('requests.notify.confirm_body', ['doc' => $toConfirm->service->name, 'name' => $toConfirm->student->full_name]), route('finance.requests', [], false)));
+            }
+            // Requests from before step tracking may already be with the registrar when they get paid.
             $req = ServiceRequest::with('service', 'student', 'charge')->where('account_charge_id', $a->account_charge_id)->whereIn('status', ['processing', 'ready'])->first();
             if ($req && $req->isPaid()) {
                 AdminAlerts::send('fee_paid', User::whereIn('role', ['registrar', 'admin'])->where('is_active', true)->get(),

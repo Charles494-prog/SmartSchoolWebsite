@@ -1,11 +1,10 @@
 <x-layouts.app :ajaxForms="true" title="Document requests">
     @php
         $peso = fn ($v) => \App\Services\Billing::peso($v);
-        $steps = ['requested' => 'Requested', 'processing' => 'Being prepared', 'ready' => 'Papers ready', 'released' => 'Released'];
-        $order = array_keys($steps);
+        $me = auth()->user();
         $tab = request('tab') === 'list' ? 'list' : 'requests';
     @endphp
-    <x-page-header title="Document requests" subtitle="Students and parents request documents from their portal. Any fee goes on their balance; release the document once Finance confirms payment." />
+    <x-page-header title="Document requests" subtitle="Students and parents request documents from their portal. Finance confirms any fee first; then you process it, mark it ready, and mark it picked up." />
 
     <div x-data="{ tab: '{{ $tab }}' }">
         <div class="mb-5 inline-flex rounded-xl bg-slate-100 p-1 text-sm dark:bg-slate-800" role="tablist">
@@ -15,11 +14,11 @@
 
         {{-- ================= Requests ================= --}}
         <div x-show="tab === 'requests'">
-            <div class="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+            <div class="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6">
                 @foreach(\App\Models\ServiceRequest::STATUSES as $k => $label)
                     <a href="{{ route('services.manage', ['status' => $k]) }}" @if($status === $k) aria-current="page" @endif
                        class="flex min-h-14 items-center justify-between rounded-xl border px-4 py-2 text-sm {{ $status === $k ? 'border-brand-600 bg-brand-50 font-semibold text-brand-800 dark:bg-brand-500/10 dark:text-brand-200' : 'border-slate-200 bg-white text-slate-700 hover:border-slate-300 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300' }}">
-                        <span>{{ $k === 'ready' ? 'Papers ready' : $label }}</span><span class="text-lg font-bold tabular-nums">{{ $counts[$k] ?? 0 }}</span>
+                        <span>{{ $label }}</span><span class="text-lg font-bold tabular-nums">{{ $counts[$k] ?? 0 }}</span>
                     </a>
                 @endforeach
             </div>
@@ -32,8 +31,8 @@
 
             <ul class="space-y-3">
                 @forelse($requests as $r)
-                    @php $paid = ! $r->charge || $r->charge->remaining() <= 0; $at = array_search($r->status, $order, true); @endphp
-                    <li class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900" x-data="{ no: false }">
+                    @php $paid = ! $r->charge || $r->charge->remaining() <= 0; @endphp
+                    <li class="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5 dark:border-slate-800 dark:bg-slate-900" data-request="{{ $r->id }}">
                         <div class="flex flex-wrap items-start gap-3">
                             <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600 dark:bg-white/5 dark:text-slate-300"><x-icon name="file" class="h-5 w-5" /></span>
                             <div class="min-w-0 flex-1 basis-56">
@@ -45,49 +44,17 @@
                                 <x-icon name="{{ $paid ? 'check-circle' : 'clock' }}" class="h-3.5 w-3.5" />{{ $r->charge ? ($paid ? 'Paid' : $peso($r->charge->remaining()).' unpaid') : 'Free' }}</span>
                         </div>
 
-                        @if($r->status !== 'declined')
-                            {{-- progress --}}
-                            <ol class="mt-4 grid grid-cols-4 gap-1 text-[11px] sm:text-xs" aria-label="Progress">
-                                @foreach($steps as $k => $label)
-                                    @php $i = array_search($k, $order, true); @endphp
-                                    <li class="flex flex-col gap-1.5" @if($i === $at) aria-current="step" @endif>
-                                        <span class="h-1.5 rounded-full {{ $i <= $at ? 'bg-brand-600' : 'bg-slate-200 dark:bg-slate-700' }}"></span>
-                                        <span class="{{ $i === $at ? 'font-semibold text-slate-900 dark:text-white' : ($i < $at ? 'text-slate-600 dark:text-slate-400' : 'text-slate-400') }}">{{ $label }}</span>
-                                    </li>
-                                @endforeach
-                            </ol>
-                        @else
-                            <p class="mt-3 rounded-lg bg-rose-50 p-2.5 text-sm text-rose-800 dark:bg-rose-500/10 dark:text-rose-200">Not accepted: “{{ $r->note }}”</p>
-                        @endif
-
-                        @if(in_array($r->status, ['requested', 'processing', 'ready'], true))
-                            <div class="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4 dark:border-slate-800">
-                                <form method="post" action="{{ route('services.requests.update', $r) }}" class="flex flex-wrap items-center gap-2">@csrf
-                                    <span x-show="!no" class="flex flex-wrap gap-2">
-                                        @if($r->status === 'requested')<button name="status" value="processing" class="btn btn-primary min-h-11">Start preparing</button>@endif
-                                        @if($r->status === 'processing')<button name="status" value="ready" class="btn btn-primary min-h-11">Mark papers ready</button>@endif
-                                        @if($r->status === 'ready' && $paid)<button name="status" value="released" class="btn btn-primary min-h-11">Release to student</button>@endif
-                                        @if($r->status === 'requested')<button name="status" value="ready" class="btn min-h-11">Skip to papers ready</button>@endif
-                                        @if($r->status === 'processing' && $paid)<button name="status" value="released" class="btn min-h-11">Release now</button>@endif
-                                    </span>
-                                    @if(! $r->charge || $r->charge->paid() == 0)
-                                        <button type="button" class="btn min-h-11 text-rose-700" x-show="!no" x-on:click="no = true">Decline…</button>
-                                        <span x-show="no" x-cloak class="flex flex-wrap gap-2"><label class="sr-only" for="note-{{ $r->id }}">Reason</label><input id="note-{{ $r->id }}" name="note" class="input min-h-11 w-64" placeholder="Why? The student will see this" x-bind:required="no">
-                                            <button name="status" value="declined" class="btn min-h-11 text-rose-700">Decline request</button><button type="button" class="btn min-h-11" x-on:click="no = false">Cancel</button></span>
-                                    @endif
-                                </form>
-                                @if(in_array($r->status, ['processing', 'ready'], true))
-                                    <form method="post" action="{{ route('services.requests.notify', $r) }}" class="sm:ml-auto" x-show="!no">@csrf
-                                        <button class="btn min-h-11"><x-icon name="bell" class="h-4 w-4" />
-                                            {{ $r->status === 'processing' ? 'Tell them it’s being prepared' : ($paid ? 'Tell them to come get it' : 'Tell them it’s ready – pay first') }}</button>
-                                    </form>
-                                @endif
-                            </div>
-                            @if($r->status === 'ready' && ! $paid)<p class="mt-2 text-xs text-slate-600 dark:text-slate-400">You can release it once Finance confirms the payment. You’ll get a notification.</p>@endif
+                        <x-steps class="mt-4" :steps="\App\Services\DocumentRequests::steps($r)" />
+                        @include('services._actions', ['url' => route('services.requests.update', $r), 'actions' => array_values(array_filter(['start', 'ready', 'complete', 'send_back', 'decline'],
+                            fn ($a) => \App\Services\DocumentRequests::allowed($r, $me, $a) && ($a !== 'decline' || ! $r->charge || $r->charge->paid() <= 0)))])
+                        @if(in_array($r->status, ['processing', 'ready'], true))
+                            <form method="post" action="{{ route('services.requests.notify', $r) }}" class="mt-2">@csrf
+                                <button class="btn min-h-11"><x-icon name="bell" class="h-4 w-4" />{{ $r->status === 'processing' ? 'Remind them it’s being prepared' : 'Remind them to come get it' }}</button>
+                            </form>
                         @endif
                     </li>
                 @empty
-                    <li><x-empty title="No {{ strtolower($k = $status === 'ready' ? 'papers ready' : \App\Models\ServiceRequest::STATUSES[$status]) }} requests" text="{{ $q !== '' ? 'No match for “'.$q.'”.' : 'Requests show up here as they move along.' }}" /></li>
+                    <li><x-empty title="No “{{ strtolower(\App\Models\ServiceRequest::STATUSES[$status]) }}” requests" text="{{ $q !== '' ? 'No match for “'.$q.'”.' : 'Requests show up here as they move along.' }}" /></li>
                 @endforelse
             </ul>
             <div class="mt-4">{{ $requests->links() }}</div>

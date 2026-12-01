@@ -20,6 +20,14 @@
                         <span class="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white"><x-icon name="check" class="h-4 w-4" /></span>
                         <span class="flex-1 text-sm text-slate-500 line-through">{{ $it['label'] }}</span>
                         <span class="sr-only">{{ __('onboarding.done') }}</span>
+                    @elseif($it['inline'] === 'language')
+                        <span class="h-7 w-7 shrink-0 rounded-full border-2 border-slate-300" aria-hidden="true"></span>
+                        <span class="flex-1 text-sm font-medium text-slate-800 dark:text-slate-100" id="onb-lang">{{ $it['label'] }}</span>
+                        <form method="post" action="{{ route('locale.update') }}" class="flex gap-1" role="group" aria-labelledby="onb-lang" data-onboarding-language>@csrf
+                            @foreach(config('smartschool.locales') as $code => $name)
+                                <button name="locale" value="{{ $code }}" lang="{{ $code }}" aria-pressed="{{ app()->getLocale() === $code ? 'true' : 'false' }}" class="btn btn-sm min-h-11 {{ app()->getLocale() === $code ? 'btn-primary' : '' }}">{{ $name }}</button>
+                            @endforeach
+                        </form>
                     @else
                         <a href="{{ route('onboarding.go', $key) }}" class="flex min-h-11 flex-1 items-center gap-2 text-sm font-medium text-slate-800 hover:text-brand-600 dark:text-slate-100">
                             <span class="h-7 w-7 shrink-0 rounded-full border-2 border-slate-300"></span>{{ $it['label'] }}

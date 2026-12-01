@@ -149,6 +149,7 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::post('/scholarships/{application}/withdraw', [ScholarshipController::class, 'withdraw'])->name('portal.scholarships.withdraw');
         Route::get('/services', [ServiceController::class, 'index'])->middleware('module:document_requests')->name('portal.services');
         Route::post('/services/{student}', [ServiceController::class, 'request'])->middleware('module:document_requests')->name('portal.services.request');
+        Route::get('/my-requests', [ServiceController::class, 'mine'])->middleware('module:document_requests')->name('portal.requests');
         Route::get('/shop', [ShopController::class, 'store'])->middleware('module:bookstore')->name('portal.shop');
         Route::post('/shop/{student}', [ShopController::class, 'checkout'])->middleware('module:bookstore')->name('portal.shop.checkout');
         Route::post('/pay/{student}', [OnlinePaymentController::class, 'submit'])->middleware('module:online_payments')->name('portal.pay');
@@ -418,6 +419,8 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
 
     Route::middleware(['role:admin,cashier', 'module:finance'])->prefix('finance')->group(function () {
         Route::get('/bookstore', [ShopController::class, 'awaitingPayment'])->name('finance.bookstore');
+        Route::get('/document-requests', [ServiceController::class, 'finance'])->middleware('module:document_requests')->name('finance.requests');
+        Route::post('/document-requests/{req}', [ServiceController::class, 'financeAct'])->middleware(['module:document_requests', 'throttle:60,1'])->name('finance.requests.act');
         Route::get('/', [FinanceController::class, 'index'])->name('finance.index');
         Route::get('/payments', [FinanceController::class, 'payments'])->name('finance.payments');
         Route::get('/overdue', [FinanceController::class, 'overdue'])->name('finance.overdue');
@@ -466,7 +469,7 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::post('/services', [ServiceController::class, 'save'])->name('services.store');
         Route::post('/services/{service}', [ServiceController::class, 'save'])->name('services.update');
         Route::post('/{req}/notify', [ServiceController::class, 'notify'])->name('services.requests.notify');
-        Route::post('/{req}', [ServiceController::class, 'update'])->name('services.requests.update');
+        Route::post('/{req}', [ServiceController::class, 'update'])->middleware('throttle:60,1')->name('services.requests.update');
     });
     Route::middleware(['role:admin,bookstore', 'module:bookstore'])->prefix('bookstore')->group(function () {
         Route::get('/', [ShopController::class, 'manage'])->name('shop.manage');
