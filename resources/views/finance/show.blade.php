@@ -136,7 +136,10 @@
                               x-data="{ method: '{{ old('method', 'cash') }}', sel: @js($oldSel), other: '{{ old('amount') }}', opts: @js($opts), bal: {{ $bal }}, busy: false, ref: '{{ old('reference') }}',
                                         // Same picker as the family's Pay online: tick several items; Full balance and Other amount stand alone.
                                         solo(k) { return ['full', 'other'].includes(k) },
-                                        toggle(k) { if (this.solo(k)) { this.sel = [k]; return } this.sel = this.sel.filter((x) => !this.solo(x)); this.sel.includes(k) ? this.sel = this.sel.filter((x) => x !== k) : this.sel.push(k) },
+                                        // Down payment / overdue / next installment overlap each other and the single fees, so they never add up together.
+                                        toggle(k) { if (this.solo(k)) { this.sel = [k]; return } this.sel = this.sel.filter((x) => !this.solo(x)); if (this.sel.includes(k)) { this.sel = this.sel.filter((x) => x !== k); return }
+                                            const tu = (x) => ['down', 'overdue', 'next'].includes(x), fee = (x) => x.startsWith('fee:');
+                                            if (tu(k)) this.sel = this.sel.filter((x) => !tu(x) && !fee(x)); else if (fee(k)) this.sel = this.sel.filter((x) => !tu(x)); this.sel.push(k) },
                                         on(k) { return this.sel.includes(k) },
                                         get pick() { return this.sel.join(',') },
                                         get chosen() { return this.opts.filter((o) => this.sel.includes(o.key)) },

@@ -6,18 +6,18 @@
         <h2 class="h2">Bag <span class="text-sm font-normal text-slate-500" x-text="'(' + count + ')'"></span></h2>
         <button type="button" class="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-white/10" x-on:click="bagOpen = false" aria-label="Close bag"><x-icon name="x" class="h-5 w-5" /></button>
     </header>
-    <form method="post" action="{{ $action }}" class="flex min-h-0 flex-1 flex-col" x-on:submit="if (!bag.length || busy) { $event.preventDefault(); return } busy = true{{ $clearOnSubmit ?? true ? '; clear()' : '' }}">@csrf
+    <form method="post" action="{{ $action }}" class="flex min-h-0 flex-1 flex-col" data-no-ajax x-on:submit="if (!bag.length || busy) { $event.preventDefault(); return } busy = true">@csrf
         {{ $extra ?? '' }}
         <div class="min-h-0 flex-1 overflow-y-auto px-5">
-            <p x-show="!bag.length" class="py-10 text-center text-slate-500">Your bag is empty.</p>
+            <p x-show="!bag.length" class="py-10 text-center text-slate-500">{{ __('bookstore.bag_empty') }}</p>
             <template x-for="(b, n) in bag" :key="b.id + '-' + b.size">
                 <div class="flex items-center gap-3 border-b border-slate-100 py-3 dark:border-slate-800">
                     <input type="hidden" :name="`cart[${n}][id]`" :value="b.id"><input type="hidden" :name="`cart[${n}][qty]`" :value="b.qty"><input type="hidden" :name="`cart[${n}][size]`" :value="b.size || ''">
                     <div class="min-w-0 flex-1"><p class="line-clamp-2 text-sm font-medium" x-text="b.name"></p><p class="text-xs text-slate-500" x-text="(b.size ? 'Size ' + b.size + ' · ' : '') + peso(b.price)"></p></div>
                     <div class="flex items-center rounded-xl border border-slate-200 dark:border-slate-700">
-                        <button type="button" class="flex h-10 w-10 items-center justify-center text-lg" x-on:click="step(n, -1)" :aria-label="'One less ' + b.name">−</button>
+                        <button type="button" class="flex h-11 w-11 items-center justify-center" x-on:click="step(n, -1)" :aria-label="@js(__('bookstore.qty_less', ['item' => '@@'])).replace('@@', b.name)"><svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14"/></svg></button>
                         <span class="w-8 text-center tabular-nums" x-text="b.qty" aria-live="polite"></span>
-                        <button type="button" class="flex h-10 w-10 items-center justify-center text-lg disabled:opacity-30" x-on:click="step(n, 1)" :disabled="left(b.id) <= 0" :aria-label="'One more ' + b.name">+</button>
+                        <button type="button" class="flex h-11 w-11 items-center justify-center disabled:opacity-30" x-on:click="step(n, 1)" :disabled="left(b.id) <= 0 || b.qty >= maxQty" :aria-label="@js(__('bookstore.qty_more', ['item' => '@@'])).replace('@@', b.name)"><x-icon name="plus" class="h-4 w-4" /></button>
                     </div>
                     <span class="w-20 text-right text-sm font-semibold tabular-nums" x-text="peso(b.qty * b.price)"></span>
                 </div>

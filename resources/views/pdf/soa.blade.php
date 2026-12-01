@@ -7,6 +7,15 @@
     @foreach($a->discounts as $d)<tr><td>Less: {{ $d->discount->name }}</td><td class="r">({{ number_format($d->amount, 2) }})</td></tr>@endforeach
     <tr><td class="b">Net amount due</td><td class="r b">{{ number_format($a->net_amount, 2) }}</td></tr>
 </table>
+@php $others = \App\Services\Ledger::otherEntries($a); @endphp
+@if($others->isNotEmpty())
+<h2>Other charges and adjustments</h2>
+<table class="grid">
+    <tr><th>Date</th><th>Description</th><th class="r">Amount</th></tr>
+    @foreach($others as $o)<tr><td>{{ $o->posted_on?->format('M d, Y') }}</td><td>{{ $o->description }}</td><td class="r">{{ $o->amount_cents < 0 ? '('.number_format(-$o->amount_cents / 100, 2).')' : number_format($o->amount_cents / 100, 2) }}</td></tr>@endforeach
+    <tr><td colspan="2" class="b">Net of other charges</td><td class="r b">{{ number_format($others->sum('amount_cents') / 100, 2) }}</td></tr>
+</table>
+@endif
 <h2>Payments</h2>
 <table class="grid">
     <tr><th>Date</th><th>OR no.</th><th class="r">Amount</th></tr>

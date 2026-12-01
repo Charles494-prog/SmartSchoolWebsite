@@ -1,12 +1,11 @@
 @php
     $peso = fn ($v) => \App\Services\Billing::peso($v);
     $data = $items->map(fn ($i) => ['id' => $i->id, 'name' => $i->name, 'category' => $i->category, 'description' => $i->description, 'price' => $i->price, 'sizes' => $i->sizes, 'stock' => $i->stock, 'image' => $i->image_path ? route('shop.image', $i) : null])->values();
-    $chip = ['placed' => 'bg-slate-100 text-slate-700', 'approved' => 'bg-amber-50 text-amber-900', 'awaiting' => 'bg-amber-50 text-amber-900', 'ready' => 'bg-sky-50 text-sky-800', 'paid' => 'bg-emerald-50 text-emerald-800', 'released' => 'bg-slate-100 text-slate-600', 'cancelled' => 'bg-rose-50 text-rose-800'];
 @endphp
 <x-layouts.app title="Bookstore">
     @error('cart')<p class="mb-4 rounded-xl bg-rose-50 p-3 text-sm font-medium text-rose-800" role="alert">{{ $message }}</p>@enderror
     @error('student_id')<p class="mb-4 rounded-xl bg-rose-50 p-3 text-sm font-medium text-rose-800" role="alert">{{ $message }}</p>@enderror
-    <div x-data="bookstore(@js($data), { key: 'ss.cart.{{ $child?->id }}' })">
+    <div x-data="bookstore(@js($data), { key: 'ss.cart.{{ $child?->id }}', placed: {{ session('placed') ? 'true' : 'false' }}, maxQty: {{ $maxQty }} })">
         <div class="mb-4 flex flex-wrap items-center gap-3">
             <div class="mr-auto"><h1 class="h1">Bookstore</h1><p class="muted text-sm">Order → the bookstore approves → pay online or at Finance → claim it at the bookstore.</p></div>
             @if($children->count() > 1)
@@ -24,18 +23,22 @@
         @include('shop._grid', ['manager' => false, 'canAdd' => (bool) $canOrder])
 
         @if($orders->isNotEmpty())
-            <section class="mt-8">
-                <h2 class="h2 mb-3">Your orders</h2>
-                <ul class="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
+            <section class="mt-8" aria-labelledby="orders-h">
+                <h2 id="orders-h" class="h2 mb-3">{{ __('bookstore.your_orders') }}</h2>
+                <ul class="space-y-3">
                     @foreach($orders as $o)
-                        @php $st = $o->shownStatus(); $rem = $o->charge?->remaining() ?? 0; @endphp
-                        <li class="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
-                            <span class="font-semibold">#{{ $o->id }}</span>
-                            <span class="min-w-0 flex-1 basis-48 break-words text-slate-600 dark:text-slate-400">{{ $o->summary() }}</span>
-                            <span class="tabular-nums">{{ $peso($o->total) }}</span>
-                            <span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $chip[$st] }}">{{ \App\Models\ShopOrder::SHOWN[$st] }}</span>
-                            @if($o->status === 'cancelled' && $o->note)<span class="w-full text-xs text-rose-800">“{{ $o->note }}”</span>
-                            @elseif(in_array($o->status, ['approved', 'ready'], true) && $rem > 0)<a href="{{ route('portal.account') }}" class="btn min-h-11">Pay {{ $peso($rem) }}</a>@endif
+                        @php $rem = $o->charge?->remaining() ?? 0; @endphp
+                        <li class="rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+                            <div class="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm">
+                                <span class="font-semibold">{{ __('bookstore.order_no', ['id' => $o->id]) }}</span>
+                                <span class="min-w-0 flex-1 basis-48 break-words text-slate-600 dark:text-slate-400">{{ $o->summary() }}</span>
+                                <span class="font-semibold tabular-nums">{{ $peso($o->total) }}</span>
+                            </div>
+                            <x-steps :steps="$o->steps()" :label="__('bookstore.order_no', ['id' => $o->id])" />
+                            <div class="mt-3 flex flex-wrap items-center gap-3 rounded-xl bg-slate-50 p-3 text-sm dark:bg-white/5">
+                                <p class="min-w-0 flex-1"><span class="font-semibold">{{ __('bookstore.next_label') }}:</span> {{ $o->nextStep() }}</p>
+                                @if(in_array($o->status, ['approved', 'preparing', 'ready'], true) && $rem > 0)<a href="{{ route('portal.account') }}" class="btn btn-primary min-h-11">{{ __('bookstore.pay_now', ['amount' => $peso($rem)]) }}</a>@endif
+                            </div>
                         </li>
                     @endforeach
                 </ul>

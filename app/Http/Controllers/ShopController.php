@@ -22,10 +22,14 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Bookstore: the office posts books, uniforms, merch and souvenirs; families order online.
- * An order is added to the student's balance as its own line, so it can be paid with (or apart from) tuition.
+ * Steps: Ordered → Approved by the bookstore → Paid (online or at the cashier) → Preparing → Ready for release → Completed.
+ * An approved order is added to the student's balance as its own line, so it can be paid with (or apart from) tuition.
  */
 class ShopController extends Controller
 {
+    /** Most of one item in a single order line (the stock limit still applies). */
+    public const MAX_QTY = 20;
+
     // ------------------------------------------------------------ office
 
     public function manage(Request $request)
@@ -47,14 +51,15 @@ class ShopController extends Controller
     {
         $all = ShopOrder::with('lines', 'student', 'charge')->where(fn ($q) => $q->whereNotIn('status', ['released', 'cancelled'])->orWhere('updated_at', '>=', now()->subDays(14)))->latest()->limit(300)->get();
         $tab = fn ($o) => match ($o->shownStatus()) {
-            'placed' => 'new', 'approved', 'awaiting', 'ready' => 'payment', 'paid' => 'release', default => 'done'
+            'placed' => 'new', 'approved', 'awaiting' => 'payment', 'paid', 'preparing' => 'prepare', 'ready' => 'release', default => 'done'
         };
 
         return [
-            'counts' => $all->groupBy($tab)->map->count()->all() + ['new' => 0, 'payment' => 0, 'release' => 0, 'done' => 0],
-            'orders' => $all->map(fn ($o) => ['id' => $o->id, 'tab' => $tab($o), 'status' => $o->shownStatus(), 'label' => ShopOrder::SHOWN[$o->shownStatus()], 'walk_in' => $o->walk_in,
+            'counts' => $all->groupBy($tab)->map->count()->all() + ['new' => 0, 'payment' => 0, 'prepare' => 0, 'release' => 0, 'done' => 0],
+            'orders' => $all->map(fn ($o) => ['id' => $o->id, 'tab' => $tab($o), 'status' => $o->shownStatus(), 'label' => $o->statusLabel(), 'walk_in' => $o->walk_in,
                 'student' => $o->student->full_name, 'summary' => $o->summary(), 'total' => $o->total, 'unpaid' => $o->charge?->remaining() ?? 0, 'note' => $o->note,
-                'when' => $o->created_at->format('M j, Y').' '.ampm($o->created_at->format('H:i')), 'canDecline' => ! $o->charge || $o->charge->paid() == 0])->values()->all(),
+                'steps' => collect($o->steps())->map(fn ($s) => ['label' => $s['label'], 'state' => $s['state']])->all(),
+                'when' => $o->created_at->format('M j, Y').' '.ampm($o->created_at->format('H:i')), 'canDecline' => in_array($o->status, ['placed', 'approved'], true) && (! $o->charge || $o->charge->paid() == 0)])->values()->all(),
         ];
     }
 
@@ -87,77 +92,105 @@ class ShopController extends Controller
         return back()->with('ok', $item->name.' deleted.');
     }
 
+    /**
+     * Move an order one step: approve (availability checked) → [family pays] → preparing → ready for release → completed.
+     * A new or unpaid order can be declined with a reason. Every change tells the family.
+     */
     public function setStatus(Request $request, ShopOrder $order)
     {
-        $d = $request->validate(['status' => ['required', Rule::in(['approved', 'ready', 'released', 'cancelled'])], 'reason' => 'nullable|required_if:status,cancelled|max:255'],
-            ['reason.required_if' => 'Tell the buyer why, e.g. "Size M is out of stock".']);
-        $status = $d['status'];
-        $user = $order->student->user;
-        if ($status === 'approved') {
-            abort_unless($order->status === 'placed', 422, 'Only new orders can be approved.');
-            $en = $order->student->currentEnrollment();
-            abort_unless($en, 422, 'This student is not enrolled this school year.');
+        $d = $request->validate(['status' => ['required', Rule::in(['approved', 'preparing', 'ready', 'released', 'cancelled'])], 'reason' => 'nullable|required_if:status,cancelled|max:255'],
+            ['reason.required_if' => __('bookstore.err.reason')]);
+        $fail = fn (string $key) => back()->with('error', __('bookstore.err.'.$key, ['id' => $order->id]));
+
+        return match ($d['status']) {
+            'approved' => $this->approve($order, $fail),
+            'preparing' => match (true) {
+                $order->status !== 'approved' => $fail('not_approved'),
+                ! $order->isPaid() => $fail('not_paid'),
+                default => $this->advance($order, ['status' => 'preparing', 'preparing_at' => now()], 'preparing'),
+            },
+            'ready' => match (true) {
+                $order->status !== 'preparing' => $fail('not_preparing'),
+                ! $order->isPaid() => $fail('not_paid'),
+                default => $this->advance($order, ['status' => 'ready', 'ready_at' => now()], 'ready'),
+            },
+            'released' => match (true) {
+                // Walk-ins hand the items over at the counter as soon as Finance confirms the payment.
+                ! ($order->status === 'ready' || ($order->walk_in && in_array($order->status, ['approved', 'preparing'], true))) => $fail('not_ready'),
+                ! $order->isPaid() => $fail('not_paid'),
+                default => $this->advance($order, ['status' => 'released', 'completed_at' => now()], 'completed'),
+            },
+            default => $this->decline($order, $d['reason'], $fail),
+        };
+    }
+
+    private function approve(ShopOrder $order, callable $fail)
+    {
+        if ($order->status !== 'placed') {
+            return $fail('not_new');
+        }
+        $en = $order->student->currentEnrollment();
+        if (! $en) {
+            return $fail('not_enrolled');
+        }
+        // Availability: every item must still be on sale (its stock was reserved when the order was placed).
+        $gone = $order->lines->filter(fn ($l) => ! $l->shop_item_id || ! ShopItem::whereKey($l->shop_item_id)->where('is_active', true)->exists());
+        if ($gone->isNotEmpty()) {
+            return back()->with('error', __('bookstore.err.unavailable', ['items' => $gone->pluck('name')->implode(', ')]));
+        }
+        DB::transaction(function () use ($order, $en) {
             $account = Billing::accountFor($en);
             AccountCharge::create(['student_account_id' => $account->id, 'shop_order_id' => $order->id, 'description' => 'Bookstore order #'.$order->id, 'amount' => $order->total]);
-            $order->update(['status' => 'approved', 'student_account_id' => $account->id]);
-            foreach (array_filter([$user, ...$order->student->guardians()->with('user')->get()->pluck('user')->all()]) as $u) {
-                $u->notify(new GeneralNotice('Order approved – please pay', 'Bookstore order #'.$order->id.' ('.Billing::peso($order->total).') is on the balance. Pay online or at the finance office.', '/portal/account'));
-            }
+            $order->update(['status' => 'approved', 'approved_at' => now(), 'student_account_id' => $account->id]);
+        });
+        $order->tellFamily('bookstore.notify.approved_title', 'bookstore.notify.approved_body', ['amount' => Billing::peso($order->total)]);
 
-            return back()->with('ok', 'Order #'.$order->id.' approved and added to the balance. Finance will confirm the payment.');
+        return back()->with('ok', __('bookstore.ok.approved', ['id' => $order->id]));
+    }
+
+    private function advance(ShopOrder $order, array $changes, string $step)
+    {
+        $order->update($changes);
+        $n = $order->tellFamily('bookstore.notify.'.$step.'_title', 'bookstore.notify.'.$step.'_body');
+
+        return back()->with('ok', __('bookstore.ok.'.$step, ['id' => $order->id, 'n' => $n]));
+    }
+
+    private function decline(ShopOrder $order, string $reason, callable $fail)
+    {
+        if (! in_array($order->status, ['placed', 'approved'], true)) {
+            return $fail('cannot_decline');
         }
-        if ($status === 'ready') {
-            abort_unless($order->status === 'approved', 422, 'Approve the order first.');
-            $order->update(['status' => 'ready']);
-            if ($order->isPaid()) {
-                $n = $order->tellFamilyReady();
-
-                return back()->with('ok', 'Prepared and paid – told '.$n.' '.str('account')->plural($n).' to come claim it. Release it when they pick it up.');
-            }
-
-            return back()->with('ok', 'Prepared. Not paid yet – the family is told automatically once finance confirms the payment.');
+        if ($order->charge && $order->charge->paid() > 0) {
+            return $fail('paid_refund');
         }
-        if ($status === 'released') {
-            abort_unless($order->isPaid(), 422, 'Not paid yet – finance must confirm the payment before you release it.');
-            $order->update(['status' => 'released']);
-            $user?->notify(new GeneralNotice('Order released', 'You received bookstore order #'.$order->id.'.', '/portal/shop'));
-
-            return back()->with('ok', 'Order #'.$order->id.' released.');
-        }
-        abort_if($order->charge && $order->charge->paid() > 0, 422, 'This order is already (partly) paid. Refund it at finance first.');
-        DB::transaction(function () use ($order, $d) {
-            $order->charge?->update(['is_void' => true]);
+        DB::transaction(function () use ($order, $reason) {
+            $order->charge?->update(['is_void' => true]);   // the ledger posts the reversal; nothing is deleted
             foreach ($order->lines as $l) {
-                if ($l->shop_item_id && ($item = ShopItem::find($l->shop_item_id)) && $item->stock !== null) {
+                if ($l->shop_item_id && ($item = ShopItem::lockForUpdate()->find($l->shop_item_id)) && $item->stock !== null) {
                     $item->increment('stock', $l->qty);
                 }
             }
-            $order->update(['status' => 'cancelled', 'note' => $d['reason']]);
+            $order->update(['status' => 'cancelled', 'note' => $reason, 'cancelled_at' => now()]);
         });
-        $buyer = $order->ordered_by ? User::find($order->ordered_by) : $user;
-        foreach (array_unique(array_filter([$buyer?->id, $user?->id])) as $uid) {
-            User::find($uid)?->notify(new GeneralNotice('Order not accepted', 'Bookstore order #'.$order->id.': '.$d['reason'], '/portal/shop'));
-        }
+        $order->tellFamily('bookstore.notify.declined_title', 'bookstore.notify.declined_body', ['reason' => $reason]);
 
-        return back()->with('ok', 'Order #'.$order->id.' declined – the buyer was told why.');
+        return back()->with('ok', __('bookstore.ok.declined', ['id' => $order->id]));
     }
 
-    /** Tell the student and parents the order is ready to claim (or that it still needs to be paid). */
+    /** Remind the family: pay (if still unpaid) or come claim it (if ready). */
     public function notify(ShopOrder $order)
     {
-        abort_unless(in_array($order->status, ['approved', 'ready'], true), 422);
-        if ($order->status === 'ready' && $order->isPaid()) {
-            $n = $order->tellFamilyReady();
-
-            return back()->with('ok', 'Reminded '.$n.' '.str('account')->plural($n).' to come claim it.');
+        if (! in_array($order->status, ['approved', 'preparing', 'ready'], true)) {
+            return back()->with('error', __('bookstore.err.cannot_notify', ['id' => $order->id]));
         }
-        $paid = $order->isPaid();
-        $body = $paid ? 'Bookstore order #'.$order->id.' ('.$order->summary().') is ready. You can claim it at the bookstore now.'
-            : 'Bookstore order #'.$order->id.' is ready, but '.Billing::peso($order->charge->remaining()).' is still unpaid. Please pay first (Payments), then claim it.';
-        $people = collect([$order->student->user])->merge($order->student->guardians()->with('user')->get()->pluck('user'))->filter()->unique('id');
-        Notification::send($people, new GeneralNotice('Your order is ready', $body, $paid ? '/portal/shop' : '/portal/account'));
+        $n = match (true) {
+            $order->status === 'ready' => $order->tellFamilyReady(),
+            ! $order->isPaid() => $order->tellFamily('bookstore.notify.pay_title', 'bookstore.notify.pay_body', ['amount' => Billing::peso($order->charge?->remaining() ?? $order->total)]),
+            default => $order->tellFamily('bookstore.notify.preparing_title', 'bookstore.notify.preparing_body'),
+        };
 
-        return back()->with('ok', 'Notified '.$people->count().' '.str('account')->plural($people->count()).'.');
+        return back()->with('ok', __('bookstore.ok.notified', ['n' => $n]));
     }
 
     // ------------------------------------------------------------ shopping mode (staff shop for a student at the counter)
@@ -181,11 +214,11 @@ class ShopController extends Controller
         })->values());
     }
 
-    /** Walk-in checkout: no approval, no "prepared" – the order goes straight to the balance; pay at Finance, then release. */
+    /** Walk-in checkout: no approval step – the order goes straight to the balance; pay at Finance, then hand it over. */
     public function walkIn(Request $request)
     {
-        $d = $request->validate(['student_id' => 'required|integer|exists:students,id', 'cart' => 'required|array|min:1|max:50', 'cart.*.id' => 'required|exists:shop_items,id', 'cart.*.qty' => 'required|integer|min:1|max:50', 'cart.*.size' => 'nullable|max:20'],
-            ['student_id.required' => 'Pick a student from the list first.', 'student_id.exists' => 'Pick a student from the list first.']);
+        $d = $request->validate(['student_id' => 'required|integer|exists:students,id'] + $this->cartRules(50),
+            ['student_id.required' => 'Pick a student from the list first.', 'student_id.exists' => 'Pick a student from the list first.'] + $this->cartMessages());
         $student = Student::findOrFail($d['student_id']);
         $en = $student->currentEnrollment();
         $account = $en ? Billing::accountFor($en) : null;
@@ -195,7 +228,7 @@ class ShopController extends Controller
         $order = DB::transaction(function () use ($d, $student, $account, $request) {
             $order = $this->placeOrder($d['cart'], $student, $account, $request->user());
             AccountCharge::create(['student_account_id' => $account->id, 'shop_order_id' => $order->id, 'description' => 'Bookstore order #'.$order->id, 'amount' => $order->total]);
-            $order->update(['status' => 'approved', 'walk_in' => true]);
+            $order->update(['status' => 'approved', 'walk_in' => true, 'approved_at' => now()]);
 
             return $order;
         });
@@ -215,7 +248,7 @@ class ShopController extends Controller
     /** Finance: bookstore orders billed and not yet paid (walk-ins first). */
     public function awaitingPayment(Request $request)
     {
-        $orders = ShopOrder::with('lines', 'student', 'charge')->whereIn('status', ['approved', 'ready'])->latest()->get()
+        $orders = ShopOrder::with('lines', 'student', 'charge')->whereIn('status', ['approved', 'preparing', 'ready'])->latest()->get()
             ->filter(fn ($o) => $o->charge && $o->charge->remaining() > 0)->sortByDesc('walk_in')->values();
         if ($request->expectsJson()) {
             return response()->json(['count' => $orders->count(), 'ids' => $orders->pluck('id')]);
@@ -249,6 +282,7 @@ class ShopController extends Controller
             'child' => $child, 'children' => $kids,
             'orders' => $child ? ShopOrder::with('lines', 'charge')->where('student_id', $child->id)->latest()->take(10)->get() : collect(),
             'canOrder' => $child && $this->canOrder($u, $child) && $child->currentEnrollment()?->account,
+            'maxQty' => self::MAX_QTY,
         ]);
     }
 
@@ -257,32 +291,61 @@ class ShopController extends Controller
         $u = $request->user();
         abort_unless($this->canOrder($u, $student), 403);
         $account = $student->currentEnrollment()?->account;
-        abort_unless($account, 422, 'Your school fees are not set up yet – ask the cashier.');
-        $cart = $request->validate(['cart' => 'required|array|min:1', 'cart.*.id' => 'required|exists:shop_items,id', 'cart.*.qty' => 'required|integer|min:1|max:20', 'cart.*.size' => 'nullable|max:20'])['cart'];
+        if (! $account) {
+            return back()->with('error', __('bookstore.err.no_account'));
+        }
+        $cart = $request->validate($this->cartRules(30), $this->cartMessages())['cart'];
 
         $order = DB::transaction(fn () => $this->placeOrder($cart, $student, $account, $u));
         AdminAlerts::send('shop_order', User::whereIn('role', [Role::BOOKSTORE, Role::ADMIN])->where('is_active', true)->get(),
             new GeneralNotice('New bookstore order', $student->full_name.' · '.Billing::peso($order->total), route('shop.manage', [], false)));
 
-        return redirect()->route('portal.shop')->with('ok', 'Order #'.$order->id.' sent. The bookstore will check it first; once approved you can pay it.');
+        // "placed" tells the page to empty the saved bag (it is only emptied once the order really went through).
+        return redirect()->route('portal.shop', ['child' => $student->id])->with('ok', __('bookstore.ok.placed', ['id' => $order->id]))->with('placed', $order->id);
+    }
+
+    private function cartRules(int $maxLines): array
+    {
+        return ['cart' => 'required|array|min:1|max:'.$maxLines, 'cart.*.id' => 'required|integer|exists:shop_items,id',
+            'cart.*.qty' => 'required|integer|min:1|max:'.self::MAX_QTY, 'cart.*.size' => 'nullable|string|max:20'];
+    }
+
+    private function cartMessages(): array
+    {
+        return ['cart.required' => __('bookstore.err.empty_bag'), 'cart.*.qty.max' => __('bookstore.err.qty_max', ['max' => self::MAX_QTY]),
+            'cart.*.qty.min' => __('bookstore.err.qty_min'), 'cart.*.id.exists' => __('bookstore.err.item_gone')];
     }
 
     /** Reserve stock (row-locked, so two checkouts can't oversell) and create the order. Call inside a transaction. */
     private function placeOrder(array $cart, Student $student, $account, User $u): ShopOrder
     {
+        $fail = fn ($m) => throw ValidationException::withMessages(['cart' => $m]);
+        // The same item can be in the bag more than once (different sizes): the stock check is on the total.
+        $wanted = [];
+        foreach ($cart as $c) {
+            $wanted[$c['id']] = ($wanted[$c['id']] ?? 0) + (int) $c['qty'];
+        }
+        $items = [];
+        foreach (array_keys($wanted) as $id) {
+            $item = ShopItem::lockForUpdate()->findOrFail($id);
+            $item->is_active || $fail(__('bookstore.err.inactive', ['item' => $item->name]));
+            if ($item->stock !== null && $item->stock < $wanted[$id]) {
+                $fail($item->stock > 0 ? __('bookstore.err.only_left', ['n' => $item->stock, 'item' => $item->name]) : __('bookstore.err.sold_out', ['item' => $item->name]));
+            }
+            $items[$id] = $item;
+        }
         $lines = [];
         foreach ($cart as $c) {
-            $item = ShopItem::lockForUpdate()->findOrFail($c['id']);
-            $fail = fn ($m) => throw ValidationException::withMessages(['cart' => $m]);
-            $item->is_active || $fail($item->name.' is no longer available.');
+            $item = $items[$c['id']];
             if ($item->sizes && ! in_array($c['size'] ?? null, $item->sizes, true)) {
-                $fail('Choose a size for '.$item->name.'.');
+                $fail(__('bookstore.err.size', ['item' => $item->name]));
             }
+            $lines[] = ['shop_item_id' => $item->id, 'name' => $item->name, 'size' => $item->sizes ? $c['size'] : null, 'qty' => (int) $c['qty'], 'price' => $item->price];
+        }
+        foreach ($items as $id => $item) {
             if ($item->stock !== null) {
-                $item->stock >= $c['qty'] || $fail($item->stock > 0 ? 'Only '.$item->stock.' '.$item->name.' left – lower the quantity.' : $item->name.' just ran out of stock.');
-                $item->decrement('stock', $c['qty']);
+                $item->decrement('stock', $wanted[$id]);
             }
-            $lines[] = ['shop_item_id' => $item->id, 'name' => $item->name, 'size' => $item->sizes ? $c['size'] : null, 'qty' => $c['qty'], 'price' => $item->price];
         }
         $total = round(collect($lines)->sum(fn ($l) => $l['price'] * $l['qty']), 2);
         $order = ShopOrder::create(['student_id' => $student->id, 'student_account_id' => $account->id, 'ordered_by' => $u->id, 'total' => $total]);

@@ -141,7 +141,8 @@ class Billing
     public static function nextOrNumber(): string
     {
         $prefix = 'OR-'.now()->format('Y').'-';
-        $last = Payment::where('or_number', 'like', $prefix.'%')->max('or_number');
+        // Locked (callers run inside a transaction) so a cashier and an online approval at the same moment never get the same OR number.
+        $last = Payment::where('or_number', 'like', $prefix.'%')->lockForUpdate()->max('or_number');
         $n = $last ? ((int) substr($last, strlen($prefix))) + 1 : 1;
 
         return $prefix.str_pad((string) $n, 6, '0', STR_PAD_LEFT);
