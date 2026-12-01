@@ -14,6 +14,7 @@ use App\Support\Role;
 use App\Support\School;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class AttendanceController extends Controller
 {
@@ -51,7 +52,7 @@ class AttendanceController extends Controller
 
     public function checkIn(Request $request)
     {
-        $request->validate(['code' => 'required|string|max:100', 'class_id' => 'nullable|exists:class_subjects,id']);
+        $request->validate(['code' => 'required|string|max:100', 'class_id' => 'nullable|exists:class_subjects,id', 'scanned_at' => 'nullable|date']);
         $u = auth()->user();
         $class = $request->filled('class_id') ? ClassSubject::find($request->class_id) : null;
         abort_if($u->role === Role::GUARD && $class, 403, 'The gate scanner only records arrivals and departures.');
@@ -59,7 +60,16 @@ class AttendanceController extends Controller
         if ($class && ($off = AcademicCalendar::noClassOn(today()))) {
             return response()->json(['ok' => false, 'status' => null, 'message' => 'No classes today ('.$off->title.').', 'name' => null, 'section' => null]);
         }
-        $r = Attendance::checkIn($request->code, null, $class);
+        // Scans queued offline keep the time they were made, but only from earlier today (never the future, never another day).
+        $at = null;
+        if ($request->filled('scanned_at')) {
+            $at = Carbon::parse($request->scanned_at)->timezone(config('app.timezone'));
+            if (! $at->isSameDay(now()) || $at->isFuture()) {
+                return response()->json(['ok' => false, 'status' => 'stale', 'message' => __('attendance.scan_stale'), 'name' => null, 'section' => null]);
+            }
+        }
+        $r = Attendance::checkIn($request->code, $at, $class);
+        Log::info('attendance.scan', ['status' => $r['status'], 'student_id' => $r['student']?->id, 'class_subject_id' => $class?->id, 'queued' => $at !== null]);
 
         return response()->json([
             'ok' => $r['ok'],
