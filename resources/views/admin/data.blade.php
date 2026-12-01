@@ -6,4 +6,5 @@
         @include('setup.partials.data')
         <button class="btn btn-primary min-h-11" :disabled="busy"><span x-text="busy ? 'Saving…' : 'Save'">Save</span></button>
     </form>
+    <a href="{{ route('data-migrate.index') }}" class="btn min-h-11 mt-6 inline-flex">{{ __('migrate.title') }}</a>
 </x-layouts.app>
