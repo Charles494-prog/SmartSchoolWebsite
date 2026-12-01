@@ -45,12 +45,24 @@ if [ ${#need_pkg[@]} -gt 0 ]; then
     bold "1/4  Installing what SmartSchool needs: ${need_pkg[*]}"
     sudo apt-get update -qq
     sudo apt-get install -y -qq "${need_pkg[@]}" >/dev/null
+  elif command -v pacman >/dev/null && command -v sudo >/dev/null && sudo -v 2>/dev/null; then
+    # Arch Linux / Manjaro / EndeavourOS: different package names, and PHP extensions ship disabled.
+    bold "1/4  Installing what SmartSchool needs (pacman)"
+    sudo pacman -Sy --needed --noconfirm php php-sqlite php-gd php-intl composer nodejs npm git unzip >/dev/null
+    for ext in pdo_mysql mysqli pdo_sqlite sqlite3 gd intl zip iconv bcmath exif; do
+      sudo sed -i "s/^;extension=${ext}\$/extension=${ext}/" /etc/php/php.ini
+    done
+    ok "Turned on the PHP extensions SmartSchool uses in /etc/php/php.ini"
+  elif command -v dnf >/dev/null && command -v sudo >/dev/null && sudo -v 2>/dev/null; then
+    # Fedora / RHEL / Rocky
+    bold "1/4  Installing what SmartSchool needs (dnf)"
+    sudo dnf install -y -q php-cli php-pdo php-mysqlnd php-mbstring php-xml php-gd php-zip php-intl composer nodejs npm git unzip >/dev/null
   elif $php_ok; then
     # Shared hosting (e.g. Hostinger): no sudo, but PHP is there – use the ready-made package.
     PREBUILT=1
     warn "Can't install system packages here (shared hosting?) – using the ready-made SmartSchool package instead."
   else
-    fail "PHP 8.3 or newer is needed. On shared hosting, choose PHP 8.3+ in your hosting panel (Hostinger: hPanel > Advanced > PHP Configuration), then run this again."
+    fail "PHP 8.3 or newer is needed. On your own computer, install PHP 8.3+ first (Arch: sudo pacman -S php; Ubuntu/Debian: sudo apt install php-cli; Fedora: sudo dnf install php-cli) or run this as a user who can use sudo. On shared hosting, choose PHP 8.3+ in your hosting panel (Hostinger: hPanel > Advanced > PHP Configuration), then run this again."
   fi
 fi
 php -r 'exit(version_compare(PHP_VERSION, "8.3.0", ">=") ? 0 : 1);' || fail "PHP 8.3 or newer is needed (found $(php -r 'echo PHP_VERSION;')). On older Ubuntu, add the ondrej/php PPA first."
@@ -102,7 +114,7 @@ if [ "$MODE" = lan ]; then
   touch database/database.sqlite
   set_env DB_CONNECTION sqlite
   set_env DB_DATABASE "$DIR/database/database.sqlite"
-  LAN_IP=$(hostname -I 2>/dev/null | tr ' ' '\n' | grep -E '^(10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.)' | head -1)
+  LAN_IP=$({ hostname -I 2>/dev/null || ip -4 -o addr show 2>/dev/null | awk '{print $4}' | cut -d/ -f1; } | tr ' ' '\n' | grep -E '^(10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.)' | head -1)
   LAN_IP=${LAN_IP:-127.0.0.1}
   set_env APP_URL "http://$LAN_IP:$PORT"
 else
@@ -116,6 +128,7 @@ else
     DOMAIN=$(ask "     Your website domain (e.g. school.example.edu.ph): " "")
     [ -n "$DOMAIN" ] || fail "a domain is needed. Point the domain's A record to this server's IP first, then run the installer again."
     CERT_EMAIL=$(ask "     Email for the free HTTPS certificate (Let's Encrypt): " "")
+    command -v apt-get >/dev/null || fail "automatic server setup currently supports Ubuntu/Debian servers. On Arch or Fedora, choose option 2 and create a MariaDB database yourself (Arch: sudo pacman -S mariadb), or use the local LAN mode."
     bold "     Installing the web server and database (Nginx, MariaDB, PHP-FPM)…"
     sudo apt-get install -y -qq nginx mariadb-server php-fpm php-mysql certbot python3-certbot-nginx >/dev/null
     DB_PASS=$(head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 24)
