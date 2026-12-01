@@ -17,8 +17,10 @@ use App\Http\Controllers\CommunicationController;
 use App\Http\Controllers\ConferenceController;
 use App\Http\Controllers\CrudController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DataMigrationController;
 use App\Http\Controllers\DataSettingsController;
 use App\Http\Controllers\DbHealthController;
+use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\DevController;
 use App\Http\Controllers\DisciplineController;
 use App\Http\Controllers\EarlyWarningController;
@@ -109,6 +111,7 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
     Route::put('/password', [AuthController::class, 'updatePassword'])->name('password.update');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/how-it-works', [HelpController::class, 'guide'])->name('guide');
+    Route::post('/how-it-works/checklist', [HelpController::class, 'checklist'])->middleware('throttle:60,1')->name('guide.checklist');
     Route::get('/notifications', [CommunicationController::class, 'notifications'])->name('notifications');
     Route::post('/notifications', [CommunicationController::class, 'updateNotifications'])->middleware('throttle:120,1')->name('notifications.update');
     Route::get('/notifications/{id}/open', [CommunicationController::class, 'openNotification'])->name('notifications.open');
@@ -159,6 +162,19 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::post('/quiz-attempts/{attempt}', [QuizController::class, 'submit'])->name('quiz.submit');
         Route::get('/classes/{class}', [PortalController::class, 'classroom'])->name('portal.class');
         Route::post('/classes/{class}/color', [PortalController::class, 'color'])->name('portal.color');
+    });
+
+    // Group 3 / Phase 10: departments editor (Manage → Departments and the setup wizard)
+    Route::middleware('role:admin,principal,dean')->prefix('departments-manage')->name('departments.')->group(function () {
+        Route::get('/', [DepartmentController::class, 'index'])->name('manage');
+        Route::middleware('throttle:60,1')->group(function () {
+            Route::post('/', [DepartmentController::class, 'store'])->name('store');
+            Route::post('/reorder', [DepartmentController::class, 'reorder'])->name('reorder');
+            Route::post('/auto-map', [DepartmentController::class, 'autoMap'])->name('auto-map');
+            Route::put('/subjects/{subject}', [DepartmentController::class, 'assignSubject'])->name('subject');
+            Route::put('/{department}', [DepartmentController::class, 'update'])->name('update');
+            Route::delete('/{department}', [DepartmentController::class, 'destroy'])->name('destroy');
+        });
     });
 
     // Phase 6: students hub, scholarships, room reservations
@@ -315,11 +331,11 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
 
         Route::get('/attendance/start', [HelpController::class, 'attendance'])->name('attendance.start');
         Route::get('/attendance', [AttendanceController::class, 'sheet'])->name('attendance.sheet');
-        Route::post('/attendance', [AttendanceController::class, 'saveSheet'])->name('attendance.save');
+        Route::post('/attendance', [AttendanceController::class, 'saveSheet'])->middleware('throttle:60,1')->name('attendance.save');
         Route::get('/attendance/report', [AttendanceController::class, 'report'])->name('attendance.report');
         Route::get('/classes/{class}/attendance', [ClassAttendanceController::class, 'show'])->name('class-attendance.show');
-        Route::post('/classes/{class}/attendance/start', [ClassAttendanceController::class, 'start'])->name('class-attendance.start');
-        Route::post('/classes/{class}/attendance', [ClassAttendanceController::class, 'save'])->name('class-attendance.save');
+        Route::post('/classes/{class}/attendance/start', [ClassAttendanceController::class, 'start'])->middleware('throttle:30,1')->name('class-attendance.start');
+        Route::post('/classes/{class}/attendance', [ClassAttendanceController::class, 'save'])->middleware('throttle:120,1')->name('class-attendance.save');
         Route::get('/advisory', [ClassAttendanceController::class, 'advisory'])->name('attendance.advisory');
 
         Route::get('/assignments', [AssignmentController::class, 'index'])->name('assignments.index');
@@ -492,16 +508,28 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
             return redirect()->route('crud.index', 'identifier-types')->with('ok', 'Country preset switched. Review the IDs below.');
         })->name('country-pack.apply');
         Route::get('/settings/data', [DataSettingsController::class, 'edit'])->name('data-settings.edit');
+        Route::get('/settings/data/migrate', [DataMigrationController::class, 'index'])->name('data-migrate.index');
+        Route::post('/settings/data/migrate/export', [DataMigrationController::class, 'export'])->middleware('throttle:5,1')->name('data-migrate.export');
+        Route::get('/settings/data/migrate/download/{export}', [DataMigrationController::class, 'download'])->middleware(['signed', 'throttle:20,1'])->name('data-migrate.download');
+        Route::post('/settings/data/migrate/preview', [DataMigrationController::class, 'preview'])->middleware('throttle:10,1')->name('data-migrate.preview');
+        Route::post('/settings/data/migrate/apply', [DataMigrationController::class, 'apply'])->middleware('throttle:5,1')->name('data-migrate.apply');
         Route::get('/settings/finance', [FinanceSettingsController::class, 'edit'])->name('finance-settings.edit');
         Route::post('/settings/finance', [FinanceSettingsController::class, 'update'])->middleware('throttle:30,1')->name('finance-settings.update');
-        Route::post('/settings/data', [DataSettingsController::class, 'update'])->name('data-settings.update');
+        Route::post('/settings/data', [DataSettingsController::class, 'update'])->middleware('throttle:30,1')->name('data-settings.update');
         Route::get('/settings/school-setup/{section?}', [SchoolSetupController::class, 'edit'])->name('school-setup.edit');
         Route::post('/settings/school-setup/{section}', [SchoolSetupController::class, 'update'])->middleware('throttle:30,1')->name('school-setup.update');
         Route::post('/settings/connection-test', [SchoolSetupController::class, 'testConnection'])->middleware('throttle:10,1')->name('connection.test');
+        Route::post('/settings/chat-test', [SchoolSetupController::class, 'testChat'])->middleware('throttle:6,1')->name('chat.test');
         Route::get('/settings/modules', [ModuleController::class, 'edit'])->name('modules.edit');
         Route::post('/settings/modules', [ModuleController::class, 'update'])->name('modules.update');
         Route::get('/settings/schedules', [ScheduleSettingsController::class, 'edit'])->name('schedules.edit');
-        Route::post('/settings/schedules', [ScheduleSettingsController::class, 'update'])->name('schedules.update');
+        Route::post('/settings/schedules', [ScheduleSettingsController::class, 'update'])->middleware('throttle:30,1')->name('schedules.update');
+        Route::middleware('throttle:30,1')->group(function () {
+            Route::post('/settings/schedule-templates', [ScheduleSettingsController::class, 'store'])->name('schedule-templates.store');
+            Route::put('/settings/schedule-templates/{template}', [ScheduleSettingsController::class, 'updateTemplate'])->name('schedule-templates.update');
+            Route::post('/settings/schedule-templates/{template}/duplicate', [ScheduleSettingsController::class, 'duplicate'])->name('schedule-templates.duplicate');
+            Route::delete('/settings/schedule-templates/{template}', [ScheduleSettingsController::class, 'destroy'])->name('schedule-templates.destroy');
+        });
         Route::get('/payment-methods', [OnlinePaymentController::class, 'channels'])->name('channels.index');
         Route::post('/payment-methods', [OnlinePaymentController::class, 'saveChannel'])->name('channels.store');
         Route::post('/payment-methods/{channel}', [OnlinePaymentController::class, 'saveChannel'])->name('channels.update');
@@ -509,13 +537,21 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::get('/setup-preset/export', [SetupPresetController::class, 'export'])->middleware('throttle:20,1')->name('setup.preset.export');
         Route::post('/setup-preset/preview', [SetupPresetController::class, 'preview'])->middleware('throttle:10,1')->name('setup.preset.preview');
         Route::post('/setup-preset/apply', [SetupPresetController::class, 'apply'])->middleware('throttle:10,1')->name('setup.preset.apply');
-        Route::post('/setup-preset/cancel', [SetupPresetController::class, 'cancel'])->name('setup.preset.cancel');
+        Route::middleware('throttle:20,1')->prefix('saved-presets')->name('presets.')->group(function () {
+            Route::post('/', [SetupPresetController::class, 'saveNamed'])->name('store');
+            Route::put('/{preset}', [SetupPresetController::class, 'rename'])->name('rename');
+            Route::delete('/{preset}', [SetupPresetController::class, 'destroy'])->name('destroy');
+            Route::get('/{preset}/download', [SetupPresetController::class, 'download'])->name('download');
+            Route::post('/{preset}/load', [SetupPresetController::class, 'load'])->name('load');
+        });
+        Route::post('/setup-preset/cancel', [SetupPresetController::class, 'cancel'])->middleware('throttle:30,1')->name('setup.preset.cancel');
         Route::get('/setup-wizard/{step?}', [SetupWizardController::class, 'show'])->name('setup.wizard');
-        Route::post('/setup-wizard/finish', [SetupWizardController::class, 'finish'])->name('setup.finish');
+        Route::post('/setup-wizard/run-again', [SetupWizardController::class, 'rerun'])->middleware('throttle:10,1')->name('setup.rerun');
+        Route::post('/setup-wizard/finish', [SetupWizardController::class, 'finish'])->middleware('throttle:10,1')->name('setup.finish');
         Route::post('/setup-wizard/{step}/draft', [SetupWizardController::class, 'draft'])->middleware('throttle:60,1')->name('setup.draft');
         Route::delete('/setup-wizard/{step}/draft', [SetupWizardController::class, 'discardDraft'])->middleware('throttle:60,1')->name('setup.draft.discard');
-        Route::post('/setup-wizard/staff/{user}/reset', [SetupWizardController::class, 'resetPassword'])->name('setup.reset');
-        Route::post('/setup-wizard/{step}', [SetupWizardController::class, 'save'])->name('setup.save');
+        Route::post('/setup-wizard/staff/{user}/reset', [SetupWizardController::class, 'resetPassword'])->middleware('throttle:10,1')->name('setup.reset');
+        Route::post('/setup-wizard/{step}', [SetupWizardController::class, 'save'])->middleware('throttle:60,1')->name('setup.save');
         Route::get('/settings', [AdminController::class, 'settings'])->name('settings.edit');
         Route::put('/settings', [AdminController::class, 'saveSettings'])->name('settings.update');
         Route::get('/settings/email-preview', fn () => new SignInCodeMail('482915', explode(' ', auth()->user()->name)[0]))->name('settings.email-preview');
@@ -571,6 +607,8 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
     Route::get('/early-warnings', [EarlyWarningController::class, 'index'])->middleware('role:admin,principal,guidance,teacher')->name('early-warning.index');
     Route::post('/early-warnings/settings', [EarlyWarningController::class, 'settings'])->middleware(['role:admin', 'throttle:30,1'])->name('early-warning.settings');
     Route::get('/system-health', [SystemHealthController::class, 'index'])->middleware('role:admin')->name('system-health.index');
+    Route::post('/system-health/start/{worker}', [SystemHealthController::class, 'start'])->whereIn('worker', ['scheduler', 'queue', 'reverb'])->middleware(['role:admin', 'throttle:6,1'])->name('system-health.start');
+    Route::post('/system-health/backup', [SystemHealthController::class, 'backup'])->middleware(['role:admin', 'throttle:3,1'])->name('system-health.backup');
 
     Route::get('/manage/{resource}', [CrudController::class, 'index'])->name('crud.index');
     Route::get('/manage/{resource}/create', [CrudController::class, 'create'])->name('crud.create');

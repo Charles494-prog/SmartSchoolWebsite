@@ -15,6 +15,7 @@
         @font-face { font-family: 'Plus Jakarta Sans'; font-weight: 700 800; font-display: swap; src: url('/fonts/plus-jakarta-sans-700-latin.woff2') format('woff2'); }
         @font-face { font-family: 'Bricolage Grotesque'; font-weight: 600; font-display: swap; src: url('/fonts/bricolage-grotesque-600-latin.woff2') format('woff2'); }
         @font-face { font-family: 'Bricolage Grotesque'; font-weight: 700 800; font-display: swap; src: url('/fonts/bricolage-grotesque-700-latin.woff2') format('woff2'); }
+        @font-face { font-family: 'Bitter'; font-weight: 400 800; font-display: swap; src: url('/fonts/bitter-latin.woff2') format('woff2'); }
         .dir h1, .dir h2, .dir h3, .dir .stat-value { font-family: var(--heading), ui-sans-serif, system-ui, sans-serif; letter-spacing: -.015em; }
         .dir { font-family: var(--body), ui-sans-serif, system-ui, sans-serif; }
         .dir[data-body='atkinson'] { --body: 'Atkinson Hyperlegible'; }
@@ -30,7 +31,7 @@
         <div>
             <p class="text-xs font-semibold text-slate-500">Developer preview, not visible to schools</p>
             <h1 class="text-2xl font-bold text-slate-900">Pick a type direction</h1>
-            <p class="mt-1 max-w-2xl text-sm text-slate-600">Same real components in three heading fonts. Numbers use tabular figures with plain zeros. Fonts are self-hosted.</p>
+            <p class="mt-1 max-w-2xl text-sm text-slate-600">Same real components in each heading font. Numbers use tabular figures with plain zeros. Fonts are self-hosted.</p>
         </div>
         <div class="flex flex-wrap gap-2">
             <div class="flex rounded-lg bg-slate-100 p-1 dark:bg-white/10" role="group" aria-label="Body font">

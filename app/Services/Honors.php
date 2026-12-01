@@ -7,6 +7,7 @@ use App\Models\AwardNomination;
 use App\Models\SchoolYear;
 use App\Models\Section;
 use App\Models\Setting;
+use App\Support\School;
 use Illuminate\Support\Collection;
 
 /**
@@ -39,13 +40,96 @@ class Honors
         return $levels === [] || in_array((int) $section->grade_level_id, $levels, true);
     }
 
+    /**
+     * Status of each grading period for a set of classes and (optionally) one student's grades. The single source
+     * used by every honors screen (journey page, honors lists), so they never disagree.
+     *
+     *  - finalized:   every subject's period is approved (official; honors may be published)
+     *  - complete:    every subject submitted (and graded), waiting for approval (still provisional)
+     *  - in_progress: some grades or submissions, not all
+     *  - not_started: nothing yet
+     *
+     * "Year so far" averages the complete/finalized periods; if none are, the periods already partly submitted, else any graded period.
+     * It is provisional until every period is finalized, and provisional honors are never published.
+     *
+     * @param  Collection  $classes  ClassSubjects with 'subject' and 'submissions' loaded
+     * @param  array<string, array<int, ?float>>|null  $grades  subject name => [term => grade]; null = section-level (submissions only)
+     * @return array{periods: array<int, array{status: string, reason: string, average: ?float, partial: bool}>, year: array{average: ?float, basis: int[], provisional: bool, basis_label: string}}
+     */
+    public static function progress(Collection $classes, ?array $grades, int $terms): array
+    {
+        $n = $classes->count();
+        $periods = [];
+        foreach (range(1, $terms) as $t) {
+            $subs = $classes->map(fn ($cs) => $cs->submissions->where('term', $t)->whereIn('status', ['submitted', 'approved'])->pluck('status')->first());
+            $approved = $subs->filter(fn ($x) => $x === 'approved')->count();
+            $submitted = $subs->filter()->count();
+            $vals = $grades === null ? [] : array_values(array_filter(array_map(fn ($g) => $g[$t] ?? null, $grades), fn ($g) => $g !== null));
+            $graded = $grades === null ? $submitted : count($vals);
+            $avg = $vals === [] ? null : round(array_sum($vals) / count($vals), 2);
+            $p = ['n' => $n, 'submitted' => $submitted, 'approved' => $approved, 'graded' => $graded];
+            if ($n > 0 && $approved === $n && $graded >= $n) {
+                $status = 'finalized';
+            } elseif ($n > 0 && $submitted === $n && $graded >= $n) {
+                $status = 'complete';
+            } elseif ($submitted > 0 || $graded > 0) {
+                $status = 'in_progress';
+            } else {
+                $status = 'not_started';
+            }
+            $reason = match ($status) {
+                'finalized' => __('honors.reason_finalized', $p),
+                'complete' => __('honors.reason_complete', $p),
+                'in_progress' => $grades !== null && $graded < $n ? __('honors.reason_in_progress_grades', $p) : __('honors.reason_in_progress', $p),
+                default => __('honors.reason_not_started'),
+            };
+            $periods[$t] = ['status' => $status, 'reason' => $reason, 'average' => $avg, 'partial' => $grades !== null && $graded < $n, 'submitted' => $submitted];
+        }
+        // Best available basis: complete periods, else periods some teacher already submitted, else any graded period.
+        $basis = [];
+        foreach ([fn ($p) => in_array($p['status'], ['complete', 'finalized'], true), fn ($p) => $p['submitted'] > 0, fn ($p) => true] as $tier) {
+            $basis = array_keys(array_filter($periods, fn ($p) => $p['average'] !== null && $tier($p)));
+            if ($basis !== []) {
+                break;
+            }
+        }
+        $avgs = array_map(fn ($t) => $periods[$t]['average'], $basis);
+        $finalAll = collect($periods)->every(fn ($p) => $p['status'] === 'finalized');
+        $provisional = ! $finalAll;
+        $label = $basis === [] ? __('honors.basis_none') : __($provisional ? 'honors.basis_provisional' : 'honors.basis_final', ['range' => self::range($basis, $terms)]);
+
+        return ['periods' => $periods, 'year' => ['average' => $avgs === [] ? null : round(array_sum($avgs) / count($avgs), 2), 'basis' => $basis, 'provisional' => $provisional, 'basis_label' => $label]];
+    }
+
+    /** "Q1–Q2", "Q1, Q3" – short labels for the periods a number is based on. */
+    public static function range(array $terms, int $total): string
+    {
+        $short = fn ($t) => School::term($t, $total);
+        sort($terms);
+        $contiguous = $terms !== [] && end($terms) - $terms[0] === count($terms) - 1;
+
+        return count($terms) > 1 && $contiguous ? $short($terms[0]).'–'.$short(end($terms)) : implode(', ', array_map($short, $terms));
+    }
+
+    /** Is this period (or the whole year when null) official for the section? Only then are honor titles published. */
+    public static function isFinal(Section $section, ?int $term): bool
+    {
+        $classes = $section->classSubjects()->with('subject', 'submissions')->get();
+        $terms = $section->gradeLevel?->terms ?: 4;
+        $p = self::progress($classes, null, $terms);
+
+        return $term === null ? ! $p['year']['provisional'] : ($p['periods'][$term]['status'] ?? null) === 'finalized';
+    }
+
     /** @param Collection<int, Section> $sections */
     public static function rows(Collection $sections, ?int $term): Collection
     {
         return $sections->flatMap(function ($s) use ($term) {
-            $titles = self::titlesApply($s, $term);
+            // Provisional honors (period not yet approved for every subject) are never published.
+            $final = self::isFinal($s, $term);
+            $titles = $final && self::titlesApply($s, $term);
 
-            return collect(Grading::rankSection($s, $term))->map(fn ($r) => array_merge($r, ['section' => $s], $titles ? [] : ['honor' => null]));
+            return collect(Grading::rankSection($s, $term))->map(fn ($r) => array_merge($r, ['section' => $s, 'provisional' => ! $final], $titles ? [] : ['honor' => null]));
         });
     }
 

@@ -238,13 +238,46 @@ cd "$DIR"
 LAN_IP=\$({ hostname -I 2>/dev/null || ip -4 -o addr show 2>/dev/null | awk '{print \$4}' | cut -d/ -f1; } | tr ' ' '\n' | grep -E '^(10\.|172\.(1[6-9]|2[0-9]|3[01])\.|192\.168\.)' | head -1)
 LAN_IP=\${LAN_IP:-127.0.0.1}
 pkill -f "artisan serve --host=.* --port=$PORT" 2>/dev/null || true
-pkill -f "artisan schedule:work" 2>/dev/null || true
+pkill -f "artisan (schedule:work|queue:work|reverb:start)" 2>/dev/null || true
 PHP_CLI_SERVER_WORKERS=6 nohup php artisan serve --host=0.0.0.0 --port=$PORT > storage/logs/server.log 2>&1 &
-nohup php artisan schedule:work > storage/logs/scheduler.log 2>&1 &
+php artisan eschool:start-background  # scheduler + queue worker (+ Reverb when chat uses it)
 echo "SmartSchool is running at:  http://\$LAN_IP:$PORT"
 echo "Open that address in Brave or Chrome on any device connected to the same Wi-Fi."
 EOS
 chmod +x "$DIR/smartschool-start.sh"
+
+# Desktop icon: double-click starts SmartSchool and opens it in the browser.
+cat > "$DIR/smartschool-open.sh" <<EOS
+#!/usr/bin/env bash
+"$DIR/smartschool-start.sh" >/dev/null 2>&1
+sleep 2
+xdg-open "http://127.0.0.1:$PORT" >/dev/null 2>&1 &
+EOS
+chmod +x "$DIR/smartschool-open.sh"
+ICON_DIR="$HOME/.local/share/icons"
+APPS_DIR="$HOME/.local/share/applications"
+mkdir -p "$ICON_DIR" "$APPS_DIR"
+cp "$DIR/public/images/smartschool-icon.png" "$ICON_DIR/smartschool.png" 2>/dev/null || true
+cat > "$APPS_DIR/smartschool.desktop" <<EOS
+[Desktop Entry]
+Type=Application
+Name=SmartSchool
+Comment=Start SmartSchool and open it in the browser
+Exec="$DIR/smartschool-open.sh"
+Icon=$ICON_DIR/smartschool.png
+Terminal=false
+Categories=Education;Office;
+EOS
+chmod +x "$APPS_DIR/smartschool.desktop"
+DESKTOP_DIR="$(xdg-user-dir DESKTOP 2>/dev/null || echo "$HOME/Desktop")"
+if [ -d "$DESKTOP_DIR" ]; then
+  cp "$APPS_DIR/smartschool.desktop" "$DESKTOP_DIR/smartschool.desktop"
+  chmod +x "$DESKTOP_DIR/smartschool.desktop"
+  command -v gio >/dev/null && gio set "$DESKTOP_DIR/smartschool.desktop" metadata::trusted true 2>/dev/null || true
+fi
+command -v update-desktop-database >/dev/null && update-desktop-database "$APPS_DIR" 2>/dev/null || true
+ok "SmartSchool icon added to the Desktop and the app menu"
+
 if command -v ufw >/dev/null && $SUDO ufw status 2>/dev/null | grep -q "Status: active"; then
   $SUDO ufw allow "$PORT/tcp" >/dev/null && ok "Firewall: port $PORT opened for the school network"
 fi
