@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\MobileDevice;
+use App\Models\MobileLinkCode;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\MobileConnect;
+use App\Services\MobileHealth;
 use App\Support\School;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
@@ -134,11 +136,12 @@ class MobileConnectTest extends TestCase
         $parent = $this->user('parent', 'p2@x.test');
         $this->actingAs($parent)->post(route('mobile.invites.store'), ['user_ids' => [$parent->id]])->assertForbidden();
         $this->actingAs($admin)->post(route('mobile.invites.store'), ['user_ids' => [$parent->id]])->assertOk()->assertHeader('content-type', 'application/pdf');
-        $code = $parent->hasMany(\App\Models\MobileLinkCode::class)->first();
+        $code = $parent->hasMany(MobileLinkCode::class)->first();
         $this->assertNotNull($code);
         $this->actingAs($admin)->post(route('mobile.invites.revoke', $code))->assertRedirect();
         $this->assertNotNull($code->fresh()->revoked_at);
-        $this->actingAs($admin)->get(route('mobile.invites.index'))->assertOk();
+        $this->actingAs($admin)->get(route('mobile.invites.index'))->assertOk()->assertSee(__('mobile.print_title'))->assertSee(__('mobile.devices'));
+        $this->actingAs($parent)->get(route('mobile.invites.index'))->assertForbidden();
     }
 
     public function test_signed_link_page_requires_valid_signature(): void
@@ -153,7 +156,7 @@ class MobileConnectTest extends TestCase
     {
         Setting::put('public_url', 'https://school.example.ph');
         Http::fake(['school.example.ph/*' => Http::response(['api_version' => '1.1'], 200)]);
-        $checks = collect(\App\Services\MobileHealth::run())->keyBy('key');
+        $checks = collect(MobileHealth::run())->keyBy('key');
         $this->assertTrue($checks['reachable']['ok']);
         $this->assertNull($checks['push']['ok']);
         $this->assertTrue($checks['url']['ok']);

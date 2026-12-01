@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
+use App\Models\Enrollment;
+use App\Models\Guardian;
 use App\Models\MobileDevice;
 use App\Models\MobileLinkCode;
 use App\Models\SchoolYear;
@@ -63,14 +65,14 @@ class MobileInviteController extends Controller
     private function sectionUsers(int $sectionId, string $audience)
     {
         $year = SchoolYear::current();
-        $studentUserIds = \App\Models\Enrollment::where('section_id', $sectionId)->when($year, fn ($q) => $q->where('school_year_id', $year->id))
+        $studentUserIds = Enrollment::where('section_id', $sectionId)->when($year, fn ($q) => $q->where('school_year_id', $year->id))
             ->join('students', 'students.id', '=', 'enrollments.student_id');
         if ($audience === 'student') {
             return User::whereIn('id', $studentUserIds->whereNotNull('students.user_id')->pluck('students.user_id'))->get();
         }
         $studentIds = $studentUserIds->pluck('students.id');
 
-        return User::whereIn('id', \App\Models\Guardian::whereNotNull('user_id')->whereHas('students', fn ($q) => $q->whereIn('students.id', $studentIds))->pluck('user_id'))->get();
+        return User::whereIn('id', Guardian::whereNotNull('user_id')->whereHas('students', fn ($q) => $q->whereIn('students.id', $studentIds))->pluck('user_id'))->get();
     }
 
     public function revoke(MobileLinkCode $code)

@@ -72,7 +72,8 @@ class MobileConnect
     /** Swap a refresh token for a new pair. A refresh token used twice revokes the device. */
     public static function refresh(string $plain): array
     {
-        return DB::transaction(function () use ($plain) {
+        // Revocation must survive the failure, so it is committed before the error is thrown.
+        $result = DB::transaction(function () use ($plain) {
             $row = MobileRefreshToken::where('token_hash', self::hash($plain))->lockForUpdate()->with('device.user')->first();
             $fail = fn () => throw ValidationException::withMessages(['refresh_token' => 'Please connect the app again.']);
             if (! $row || ! $row->device || ! $row->device->isActive()) {
@@ -81,7 +82,8 @@ class MobileConnect
             if ($row->used_at) {
                 self::revoke($row->device, 'refresh_reuse');
                 Log::warning('api.refresh_reuse', ['device_id' => $row->device->id, 'user_id' => $row->device->user_id]);
-                $fail();
+
+                return null;
             }
             if ($row->expires_at->isPast() || ! $row->device->user?->is_active) {
                 $fail();
@@ -90,6 +92,8 @@ class MobileConnect
 
             return self::tokensFor($row->device);
         });
+
+        return $result ?? throw ValidationException::withMessages(['refresh_token' => 'Please connect the app again.']);
     }
 
     public static function revoke(MobileDevice $device, string $reason = 'revoked'): void
@@ -130,14 +134,16 @@ class MobileConnect
             $fail();
         }
 
-        return DB::transaction(function () use ($m, $fail, $deviceName, $platform, $version) {
+        // A wrong guess must still count, so the attempt is committed before the error is thrown.
+        $result = DB::transaction(function () use ($m, $fail, $deviceName, $platform, $version) {
             $code = MobileLinkCode::whereKey((int) $m[1])->lockForUpdate()->with('user')->first();
             if (! $code || ! $code->isUsable()) {
                 $fail();
             }
             if (! hash_equals($code->code_hash, self::hash($m[2].$m[3]))) {
                 $code->increment('attempts');
-                $fail();
+
+                return null;
             }
             if (! $code->user?->is_active) {
                 $fail();
@@ -148,6 +154,8 @@ class MobileConnect
 
             return $tokens;
         });
+
+        return $result ?? $fail();
     }
 
     /** Signed link printed as the QR; the app reads server + code from it. */
