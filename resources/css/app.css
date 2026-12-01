@@ -7,17 +7,20 @@
 
 @font-face { font-family: 'Atkinson Hyperlegible'; font-weight: 400; font-display: swap; src: url('/fonts/atkinson-hyperlegible-400-latin.woff2') format('woff2'); }
 @font-face { font-family: 'Atkinson Hyperlegible'; font-weight: 500 800; font-display: swap; src: url('/fonts/atkinson-hyperlegible-700-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Bitter'; font-weight: 400 800; font-display: swap; src: url('/fonts/bitter-latin.woff2') format('woff2'); unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212; }
+@font-face { font-family: 'Bitter'; font-weight: 400 800; font-display: swap; src: url('/fonts/bitter-latin-ext.woff2') format('woff2'); unicode-range: U+0100-024F, U+1E00-1EFF, U+20A0-20AB, U+20AD-20C0, U+2C60-2C7F, U+A720-A7FF; }
+@font-face { font-family: 'Kalam'; font-weight: 700; font-display: swap; src: url('/fonts/kalam-700-latin.woff2') format('woff2'); }
 
 /*
  * Calm neutral palette. Tailwind's slate scale is re-pointed to quiet neutral grays and brand to
  * one muted teal accent, so every screen follows without rewriting its classes. Colour is used
- * only for meaning (success, warning, danger), in desaturated tones. One sans font everywhere.
+ * only for meaning (success, warning, danger), in desaturated tones. Body: Atkinson Hyperlegible; headings: Bitter; wizard greeting: Kalam.
  * Old "classroom" token names (board, chalk, ...) are kept as aliases so nothing breaks.
  */
 @theme {
     --font-sans: 'Atkinson Hyperlegible', ui-sans-serif, system-ui, sans-serif;
-    --font-display: var(--font-sans);
-    --font-hand: var(--font-sans);
+    --font-display: 'Bitter', ui-serif, Georgia, serif;
+    --font-hand: 'Kalam', 'Atkinson Hyperlegible', cursive;
     --color-white: #ffffff;
     --color-brand-50: #eef5f3;
     --color-brand-100: #dcebe7;
@@ -73,7 +76,7 @@ html { scrollbar-color: #cfd0cc transparent; }
 .dark { scrollbar-color: #3a3e45 transparent; }
 :focus-visible { outline: 2px solid var(--color-brand-600); outline-offset: 2px; }
 .dark :focus-visible { outline-color: var(--color-brand-500); }
-h1, h2, .h1 { letter-spacing: -.01em; }
+h1, h2, h3, .h1, .h2 { font-family: var(--font-display); letter-spacing: -.01em; }
 a { text-underline-offset: 3px; }
 
 html { scroll-behavior: smooth; }
