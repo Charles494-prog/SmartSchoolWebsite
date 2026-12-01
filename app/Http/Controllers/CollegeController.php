@@ -192,7 +192,9 @@ class CollegeController extends Controller
             $d = $r->validate(['course_offering_id' => ['required', 'integer', Rule::exists('course_offerings', 'id')]]);
             $x = CollegeEnlistment::enlist($e, CourseOffering::findOrFail($d['course_offering_id']));
 
-            return back()->with('ok', __('college.'.match ($x->status) { 'waitlisted' => 'waitlisted_ok', 'pending' => 'pending_ok', default => 'enlisted_ok' }));
+            return back()->with('ok', __('college.'.match ($x->status) {
+                'waitlisted' => 'waitlisted_ok', 'pending' => 'pending_ok', default => 'enlisted_ok'
+            }));
         }
         $d = $r->validate(['course_id' => 'required|exists:courses,id', 'term' => 'required|integer']);
         Tertiary::enlist($e, Course::with('requisites')->findOrFail($d['course_id']), (int) $d['term']);

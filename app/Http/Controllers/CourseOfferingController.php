@@ -34,6 +34,7 @@ class CourseOfferingController extends Controller
     public function store(Request $r)
     {
         abort_unless(Tertiary::enabled(), 404);
+        $r->merge(['days' => $r->filled('days') ? strtoupper(preg_replace('/\s+/', '', (string) $r->input('days'))) : null]);
         $d = $r->validate([
             'course_id' => 'required|exists:courses,id',
             'term' => ['required', 'integer', Rule::in(array_keys(Tertiary::terms()))],
@@ -47,7 +48,7 @@ class CourseOfferingController extends Controller
             'starts_at' => 'nullable|required_with:ends_at|date_format:H:i',
             'ends_at' => 'nullable|required_with:starts_at|date_format:H:i|after:starts_at',
         ]);
-        $d['days'] = isset($d['days']) ? implode('', array_unique(str_split(strtoupper($d['days'])))) : null;
+        $d['days'] = isset($d['days']) ? implode('', array_unique(str_split($d['days']))) : null;
         CourseOffering::create($d + ['school_year_id' => SchoolYear::current()?->id]);
 
         return redirect()->route('college.offerings', ['term' => $d['term']])->with('ok', __('college.offering_added'));
