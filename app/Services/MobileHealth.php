@@ -21,7 +21,7 @@ class MobileHealth
 
         $url = School::publicUrl();
         $host = (string) parse_url($url, PHP_URL_HOST);
-        $public = $host !== '' && ! in_array($host, ['localhost', '127.0.0.1', '::1'], true) 
+        $public = $host !== '' && ! in_array($host, ['localhost', '127.0.0.1', '::1'], true)
             && (! filter_var($host, FILTER_VALIDATE_IP) || filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE));
         $https = str_starts_with($url, 'https://');
         $out[] = ['key' => 'url', 'label' => 'Public address', 'ok' => $public && $https, 'detail' => ! $public ? 'Set the address phones use, like https://school.example.ph.' : ($https ? $url : 'Use https:// so sign-ins are protected.')];

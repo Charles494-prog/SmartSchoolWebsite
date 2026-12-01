@@ -320,6 +320,7 @@ class Nav
                 $item('Backups', 'backups.index', 'database', 'Save a copy of all data'),
                 $item('Database health', 'db-health.index', 'database', 'Table sizes, missing indexes and archiving old school years'),
                 $item('System health', 'system-health.index', 'database', 'Background jobs, backups, disk space and database size'),
+                $item(__('mobile.invites'), 'mobile.invites.index', 'qr', __('mobile.nav_hint')),
                 $item('Trash', 'trash.index', 'trash', 'Restore or permanently delete removed records'),
                 $item('Data and backups', 'data-settings.edit', 'history', 'How long backups, messages and the activity log are kept'),
                 ...(School::module('finance') ? [$item('Finance settings', 'finance-settings.edit', 'wallet', 'Discount policy and payment plan choice')] : []),
