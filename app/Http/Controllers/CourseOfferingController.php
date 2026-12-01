@@ -6,6 +6,7 @@ use App\Models\Course;
 use App\Models\CourseOffering;
 use App\Models\Program;
 use App\Models\SchoolYear;
+use App\Services\CollegeEnlistment;
 use App\Services\Tertiary;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -52,6 +53,22 @@ class CourseOfferingController extends Controller
         CourseOffering::create($d + ['school_year_id' => SchoolYear::current()?->id]);
 
         return redirect()->route('college.offerings', ['term' => $d['term']])->with('ok', __('college.offering_added'));
+    }
+
+    /** Block-section generator: one class per common curriculum course per block, e.g. "BSIT 1-A". */
+    public function generate(Request $r)
+    {
+        abort_unless(Tertiary::enabled(), 404);
+        $d = $r->validate([
+            'program_id' => 'required|exists:programs,id',
+            'year_level' => 'required|integer|min:1|max:10',
+            'term' => ['required', 'integer', Rule::in(array_keys(Tertiary::terms()))],
+            'blocks' => 'required|integer|min:1|max:20',
+            'capacity' => 'required|integer|min:1|max:1000',
+        ]);
+        $n = CollegeEnlistment::generateBlocks(Program::findOrFail($d['program_id']), (int) $d['year_level'], (int) $d['term'], (int) $d['blocks'], (int) $d['capacity'], SchoolYear::current()?->id);
+
+        return redirect()->route('college.offerings', ['term' => $d['term']])->with('ok', __('college.blocks_made', ['n' => $n]));
     }
 
     public function destroy(CourseOffering $offering)

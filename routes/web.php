@@ -615,8 +615,12 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::get('/offerings', [CourseOfferingController::class, 'index'])->name('offerings');
         Route::post('/offerings', [CourseOfferingController::class, 'store'])->middleware('throttle:60,1')->name('offerings.store');
         Route::delete('/offerings/{offering}', [CourseOfferingController::class, 'destroy'])->middleware('throttle:60,1')->name('offerings.destroy');
-        Route::post('/enrollments/{enrollment}/enlist/{enlistment}/approve', [CollegeController::class, 'approve'])->middleware('throttle:60,1')->name('enrollment.approve');
+        Route::post('/offerings/generate', [CourseOfferingController::class, 'generate'])->middleware('throttle:20,1')->name('offerings.generate');
         Route::post('/enrollments/{enrollment}/assess', [CollegeController::class, 'assess'])->middleware('throttle:30,1')->name('enrollment.assess');
+    });
+    // A program adviser (often a teacher) approves class choices too; the controller checks who may approve which step.
+    Route::middleware('role:admin,registrar,dean,teacher')->prefix('college')->name('college.')->group(function () {
+        Route::post('/enrollments/{enrollment}/enlist/{enlistment}/approve', [CollegeController::class, 'approve'])->middleware('throttle:60,1')->name('enrollment.approve');
     });
 
     // Phase 12: trash and undo, early-warning digest, system health.

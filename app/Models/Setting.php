@@ -41,6 +41,8 @@ class Setting extends Model
         'tuition_mode' => 'per_level',
         'college_term_system' => 'semester',
         'college_summer' => '1',
+        'college_min_units' => '',
+        'college_max_units' => '26',
         'tuition_per_unit' => '0',
         'tuition_lecture_rate' => '0',
         'tuition_lab_rate' => '0',
