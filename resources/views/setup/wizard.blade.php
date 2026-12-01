@@ -590,7 +590,7 @@
                                     <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">Take attendance and scan QR IDs at the gate, even when the connection drops for a while.</p>
                                 </div>
                             </div>
-                            <p class="text-sm text-slate-600 dark:text-slate-400">Nothing to set up here. Staff and families can install the app any time; it connects to this school automatically.</p>
+                            <p class="text-sm text-slate-600 dark:text-slate-400">Families connect the app by scanning an invite QR. Set the address phones use below, then print invites in <a class="underline" href="{{ route('mobile.invites.index') }}">{{ __('mobile.invites') }}</a>.</p>
                             @break
 
                         @case('students')
@@ -674,6 +674,10 @@
                             @break
                     @endswitch
                 </form>
+
+                @if($step === 'mobile')
+                    <div class="mt-6">@include('admin._mobile-settings')</div>
+                @endif
 
                 @if($step === 'done')
                     {{-- Presets: save this setup to a file --}}

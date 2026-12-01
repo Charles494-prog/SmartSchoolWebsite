@@ -30,14 +30,14 @@ class AuthController extends Controller
         $user = User::where('email', $data['email'])->first();
         if (! $user || ! Hash::check($data['password'], $user->password)) {
             RateLimiter::hit($key, 60);
-            throw ValidationException::withMessages(['email' => 'Wrong email or password.']);
+            throw ValidationException::withMessages(['email' => __('mobile.wrong_login')]);
         }
         RateLimiter::clear($key);
         if (! $user->is_active) {
-            abort(403, 'This account is deactivated. Please contact the school.');
+            abort(403, __('mobile.deactivated'));
         }
         if ($user->must_change_password || TwoStep::requiredFor($user)) {
-            abort(403, 'Please sign in on the website first to finish setting up your account.');
+            abort(403, __('mobile.finish_on_web'));
         }
         $tokens = MobileConnect::issue($user, $data['device_name']);
         $user->updateQuietly(['last_login_at' => now()]);

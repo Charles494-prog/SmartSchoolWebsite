@@ -17,35 +17,35 @@ class MobileHealth
     {
         $out = [];
         $allowed = School::allows('mobile_app');
-        $out[] = ['key' => 'mode', 'label' => 'Mobile app is allowed', 'ok' => $allowed, 'detail' => $allowed ? 'Online mode.' : (string) (School::whyNot('mobile_app') ?? 'Switch to Online mode first.')];
+        $out[] = ['key' => 'mode', 'label' => __('mobile.h_mode'), 'ok' => $allowed, 'detail' => $allowed ? __('mobile.h_mode_ok') : __('mobile.h_mode_off')];
 
         $url = School::publicUrl();
         $host = (string) parse_url($url, PHP_URL_HOST);
         $public = $host !== '' && ! in_array($host, ['localhost', '127.0.0.1', '::1'], true)
             && (! filter_var($host, FILTER_VALIDATE_IP) || filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE));
         $https = str_starts_with($url, 'https://');
-        $out[] = ['key' => 'url', 'label' => 'Public address', 'ok' => $public && $https, 'detail' => ! $public ? 'Set the address phones use, like https://school.example.ph.' : ($https ? $url : 'Use https:// so sign-ins are protected.')];
+        $out[] = ['key' => 'url', 'label' => __('mobile.h_url'), 'ok' => $public && $https, 'detail' => ! $public ? __('mobile.h_url_missing') : ($https ? $url : __('mobile.h_url_http'))];
 
         $reach = null;
-        $detail = 'Needs a public address first.';
+        $detail = __('mobile.h_reach_need_url');
         if ($public) {
             try {
                 $r = Http::timeout(5)->acceptJson()->get($url.'/api/v1/public/school-info');
                 $reach = $r->successful() && $r->json('api_version') !== null;
-                $detail = $reach ? 'Phones can reach this school.' : 'The address answered, but not as this school (status '.$r->status().').';
+                $detail = $reach ? __('mobile.h_reach_ok') : __('mobile.h_reach_wrong', ['status' => $r->status()]);
             } catch (Throwable) {
                 $reach = false;
-                $detail = 'No answer at that address. Check the domain, port forwarding or tunnel.';
+                $detail = __('mobile.h_reach_none');
             }
         }
-        $out[] = ['key' => 'reachable', 'label' => 'Reachable from phones', 'ok' => $reach, 'detail' => $detail];
+        $out[] = ['key' => 'reachable', 'label' => __('mobile.h_reach'), 'ok' => $reach, 'detail' => $detail];
 
         $push = app(PushProvider::class);
-        $out[] = ['key' => 'push', 'label' => 'Push notifications', 'ok' => $push->enabled() ? true : null, 'detail' => $push->enabled() ? 'Sent through the relay.' : 'Off. The app checks for news when opened.'];
+        $out[] = ['key' => 'push', 'label' => __('mobile.h_push'), 'ok' => $push->enabled() ? true : null, 'detail' => $push->enabled() ? __('mobile.h_push_on') : __('mobile.h_push_off')];
 
         $devices = MobileDevice::whereNull('revoked_at')->count();
         $codes = MobileLinkCode::whereNull('used_at')->whereNull('revoked_at')->where('expires_at', '>', now())->count();
-        $out[] = ['key' => 'usage', 'label' => 'Connected phones', 'ok' => null, 'detail' => $devices.' phone(s) connected, '.$codes.' invite code(s) waiting.'];
+        $out[] = ['key' => 'usage', 'label' => __('mobile.h_usage'), 'ok' => null, 'detail' => __('mobile.h_usage_detail', ['devices' => $devices, 'codes' => $codes])];
 
         return $out;
     }

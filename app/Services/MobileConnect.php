@@ -75,7 +75,7 @@ class MobileConnect
         // Revocation must survive the failure, so it is committed before the error is thrown.
         $result = DB::transaction(function () use ($plain) {
             $row = MobileRefreshToken::where('token_hash', self::hash($plain))->lockForUpdate()->with('device.user')->first();
-            $fail = fn () => throw ValidationException::withMessages(['refresh_token' => 'Please connect the app again.']);
+            $fail = fn () => throw ValidationException::withMessages(['refresh_token' => __('mobile.connect_again')]);
             if (! $row || ! $row->device || ! $row->device->isActive()) {
                 $fail();
             }
@@ -93,7 +93,7 @@ class MobileConnect
             return self::tokensFor($row->device);
         });
 
-        return $result ?? throw ValidationException::withMessages(['refresh_token' => 'Please connect the app again.']);
+        return $result ?? throw ValidationException::withMessages(['refresh_token' => __('mobile.connect_again')]);
     }
 
     public static function revoke(MobileDevice $device, string $reason = 'revoked'): void
@@ -128,7 +128,7 @@ class MobileConnect
     /** Redeem a linking code: single use, expires, and locks after MAX_ATTEMPTS wrong tries. */
     public static function redeem(string $plain, string $deviceName, ?string $platform = null, ?string $version = null): array
     {
-        $fail = fn () => throw ValidationException::withMessages(['code' => 'This code does not work. Ask the school for a new one.']);
+        $fail = fn () => throw ValidationException::withMessages(['code' => __('mobile.code_invalid')]);
         $plain = strtoupper(preg_replace('/\s+/', '', $plain));
         if (! preg_match('/^(\d+)-([A-Z0-9]{5})-?([A-Z0-9]{5})$/', $plain, $m)) {
             $fail();

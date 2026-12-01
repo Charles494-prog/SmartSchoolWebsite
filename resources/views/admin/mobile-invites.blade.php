@@ -41,6 +41,8 @@
         </section>
     </div>
 
+    <div class="mt-6">@include('admin._mobile-settings')</div>
+
     <h2 class="mb-2 mt-8 text-base font-semibold">{{ __('mobile.waiting') }}</h2>
     @if($codes->isEmpty())
         <x-empty icon="qr" :title="__('mobile.no_codes')" :text="__('mobile.no_codes_text')" />

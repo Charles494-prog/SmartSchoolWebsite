@@ -48,7 +48,7 @@ class MobileInviteController extends Controller
             : User::whereIn('id', $d['user_ids'])->get();
         $users = $users->filter(fn ($u) => in_array($u->role, [Role::STUDENT, Role::PARENT], true) && $u->is_active)->values();
         if ($users->isEmpty()) {
-            return back()->with('error', 'No parent or student accounts to invite.');
+            return back()->with('error', __('mobile.none_to_invite'));
         }
         $slips = $users->map(function ($u) use ($request) {
             [, $plain] = MobileConnect::createLinkCode($u, $request->user());
@@ -79,14 +79,14 @@ class MobileInviteController extends Controller
     {
         $code->update(['revoked_at' => now()]);
 
-        return back()->with('ok', 'Invite cancelled. That QR code no longer works.');
+        return back()->with('ok', __('mobile.invite_cancelled'));
     }
 
     public function revokeDevice(MobileDevice $device)
     {
         MobileConnect::revoke($device, 'admin');
 
-        return back()->with('ok', 'Phone disconnected. It must be connected again to use the app.');
+        return back()->with('ok', __('mobile.device_disconnected'));
     }
 
     /** Settings shown in the Mobile apps setup part. The relay key is stored encrypted and never shown again. */
@@ -105,10 +105,10 @@ class MobileInviteController extends Controller
             Setting::put('push_relay_key', Crypt::encryptString($d['push_relay_key']));
         }
         if ($d['push_provider'] === 'relay' && ! Setting::get('push_relay_key')) {
-            return back()->withErrors(['push_relay_key' => 'Enter the relay key.'])->withInput();
+            return back()->withErrors(['push_relay_key' => __('mobile.need_relay_key')])->withInput();
         }
 
-        return back()->with('wizard_ok', 'Mobile app settings saved.');
+        return back()->with('ok', __('mobile.saved'));
     }
 
     public function check()
