@@ -8,3 +8,10 @@
 5. Wire setup/wizard.blade.php to lang/*/wizard.php keys (Taglish).
 6. Verify Arch VM: reinstall, then http://<vm-ip>:8000 from laptop (start script fix d52b27e).
 7. Group 3 (docs/MASTER-TASK-2026-12-02.md). Portfolio LAST.
+
+## Quick audit 2026-12-01 (end of session)
+- composer audit: no advisories. npm audit (prod): 0 vulnerabilities.
+- Unescaped Blade `{!! !!}` (19): all static help text, icons, or values passed through e() (allocation stepper). No user data found.
+- Raw SQL: only one selectRaw with a bound parameter (DbHealthService). OK.
+- Full suite 418/418 green after Group 2 merges.
+- Still to audit next time: rate limits on new endpoints (setup draft, attendance JSON autosave), access logging for sensitive records, CSP on new dialog/feedback JS in a real browser.
