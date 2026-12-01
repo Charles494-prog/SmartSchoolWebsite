@@ -19,6 +19,7 @@ use App\Http\Controllers\CrudController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DataSettingsController;
 use App\Http\Controllers\DbHealthController;
+use App\Http\Controllers\DepartmentController;
 use App\Http\Controllers\DevController;
 use App\Http\Controllers\DisciplineController;
 use App\Http\Controllers\EarlyWarningController;
@@ -159,6 +160,19 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::post('/quiz-attempts/{attempt}', [QuizController::class, 'submit'])->name('quiz.submit');
         Route::get('/classes/{class}', [PortalController::class, 'classroom'])->name('portal.class');
         Route::post('/classes/{class}/color', [PortalController::class, 'color'])->name('portal.color');
+    });
+
+    // Group 3 / Phase 10: departments editor (Manage → Departments and the setup wizard)
+    Route::middleware('role:admin,principal,dean')->prefix('departments-manage')->name('departments.')->group(function () {
+        Route::get('/', [DepartmentController::class, 'index'])->name('manage');
+        Route::middleware('throttle:60,1')->group(function () {
+            Route::post('/', [DepartmentController::class, 'store'])->name('store');
+            Route::post('/reorder', [DepartmentController::class, 'reorder'])->name('reorder');
+            Route::post('/auto-map', [DepartmentController::class, 'autoMap'])->name('auto-map');
+            Route::put('/subjects/{subject}', [DepartmentController::class, 'assignSubject'])->name('subject');
+            Route::put('/{department}', [DepartmentController::class, 'update'])->name('update');
+            Route::delete('/{department}', [DepartmentController::class, 'destroy'])->name('destroy');
+        });
     });
 
     // Phase 6: students hub, scholarships, room reservations

@@ -66,8 +66,8 @@ class SetupSections
             'data' => self::dataStats(),
             'modules' => ['modules' => School::MODULES, 'on' => School::modules(), 'recommended' => School::recommendedModules()],
             'roles' => [
-                'departments' => Department::with('head')->orderBy('name')->get(),
-                'people' => User::whereIn('role', [Role::TEACHER, Role::HEAD, Role::PRINCIPAL, Role::DEAN])->where('is_active', true)->orderBy('name')->get(['id', 'name', 'role']),
+                'departments' => Departments::list(),
+                'people' => Departments::people(),
             ],
             'country' => ['packs' => CountryPack::all(), 'current' => CountryPack::current()],
             default => [],

@@ -2,9 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\Department;
 use App\Models\GradeLevel;
 use App\Models\SessionTemplate;
 use App\Models\Setting;
+use App\Models\Subject;
 use App\Models\User;
 use App\Services\SchoolDay;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -118,5 +120,61 @@ class GroupThreeTest extends TestCase
         $this->actingAs($a)->post(route('schedules.update'), ['template' => [$g->id => $t->id], 'break_mode' => [$g->id => 'inherit']])->assertSessionHasNoErrors();
         $this->assertNull($g->fresh()->break_overrides);
         $this->assertSame('Recess', SchoolDay::breaks($g->fresh())[0]['label']);
+    }
+
+    public function test_departments_add_rename_reorder_remove_with_move(): void
+    {
+        $a = $this->admin();
+        $this->actingAs($a)->get(route('departments.manage'))->assertOk()->assertSee('data-testid="departments-editor"', false)->assertDontSee('draggable', false);
+        $sci = $this->actingAs($a)->postJson(route('departments.store'), ['name' => 'Science', 'kind' => 'area'])->assertOk()->json('id');
+        $math = $this->actingAs($a)->postJson(route('departments.store'), ['name' => 'Math', 'kind' => 'area'])->assertOk()->json('id');
+        $this->actingAs($a)->postJson(route('departments.store'), ['name' => 'Science', 'kind' => 'area'])->assertStatus(422);
+        $this->actingAs($a)->putJson(route('departments.update', $math), ['name' => 'Mathematics'])->assertOk();
+        $this->actingAs($a)->postJson(route('departments.reorder'), ['ids' => [$math, $sci]])->assertOk();
+        $this->assertSame(1, Department::find($math)->sort_order);
+
+        $s = Subject::create(['code' => 'SCI7', 'name' => 'Science 7', 'department_id' => $sci]);
+        $this->actingAs($a)->deleteJson(route('departments.destroy', $sci), ['move_to' => $math])->assertOk();
+        $this->assertNull(Department::find($sci));
+        $this->assertSame($math, $s->fresh()->department_id);
+    }
+
+    public function test_department_head_combobox_rules_and_multi_head_warning(): void
+    {
+        $a = $this->admin();
+        $t = User::factory()->create(['role' => 'teacher', 'is_active' => true]);
+        $cashier = User::factory()->create(['role' => 'cashier', 'is_active' => true]);
+        $d1 = Department::create(['name' => 'English', 'kind' => 'area']);
+        $d2 = Department::create(['name' => 'Filipino', 'kind' => 'area']);
+        $this->actingAs($a)->putJson(route('departments.update', $d1), ['head_id' => $cashier->id])->assertStatus(422);
+        $this->actingAs($a)->putJson(route('departments.update', $d1), ['head_id' => $t->id])->assertOk()->assertJson(['multi' => []]);
+        $multi = $this->actingAs($a)->putJson(route('departments.update', $d2), ['head_id' => $t->id])->assertOk()->json('multi');
+        $this->assertCount(2, $multi[$t->id]);
+    }
+
+    public function test_subjects_auto_map_to_departments_and_needs_list(): void
+    {
+        $a = $this->admin();
+        $m = Department::create(['name' => 'Mathematics', 'kind' => 'area']);
+        $ap = Department::create(['name' => 'Araling Panlipunan', 'kind' => 'area']);
+        $s1 = Subject::create(['code' => 'M7', 'name' => 'Math 7']);
+        $s2 = Subject::create(['code' => 'AP7', 'name' => 'Araling Panlipunan 7']);
+        $s3 = Subject::create(['code' => 'X1', 'name' => 'Homeroom']);
+        $this->actingAs($a)->get(route('departments.manage'))->assertSee('Homeroom');
+        $this->actingAs($a)->get(route('setup.wizard', 'roles'))->assertOk()->assertSee('data-testid="departments-editor"', false)->assertSee('data-testid="preset-departments"', false);
+        $this->actingAs($a)->postJson(route('departments.auto-map'))->assertOk();
+        $this->assertSame($m->id, $s1->fresh()->department_id);
+        $this->assertSame($ap->id, $s2->fresh()->department_id);
+        $this->assertNull($s3->fresh()->department_id);
+        $this->actingAs($a)->putJson(route('departments.subject', $s3), ['department_id' => $m->id])->assertOk();
+        $this->assertSame($m->id, $s3->fresh()->department_id);
+    }
+
+    public function test_departments_editor_is_not_for_teachers(): void
+    {
+        Setting::put('setup_completed_at', now()->toDateTimeString());
+        $t = User::factory()->create(['role' => 'teacher', 'is_active' => true, 'onboarded_at' => now()]);
+        $this->actingAs($t)->get(route('departments.manage'))->assertForbidden();
+        $this->actingAs($t)->postJson(route('departments.store'), ['name' => 'X', 'kind' => 'area'])->assertForbidden();
     }
 }
