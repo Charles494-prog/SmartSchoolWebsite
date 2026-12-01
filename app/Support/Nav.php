@@ -208,6 +208,10 @@ class Nav
             ];
         }
 
+        if ($is(Role::PRINCIPAL, Role::DEAN, Role::HEAD) || ($r === Role::TEACHER && Department::where('head_id', $u->id)->exists() && Hierarchy::teacherAssignBy() === 'heads')) {
+            $g['Leadership'][] = $item('Assign teachers', 'teacher-assignments.index', 'users', 'Choose who teaches each subject this school year', 'indigo');
+        }
+
         // Phase 12 modules
         if ($is(Role::ADMIN, Role::PRINCIPAL, Role::DEAN, Role::HEAD) && School::allows('substitution')) {
             $g['Attendance'][] = $item('Substitutes', 'substitutions.index', 'repeat', 'Mark a teacher absent and assign a free substitute', 'sky', 'substitutions.*');

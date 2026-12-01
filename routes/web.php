@@ -55,6 +55,7 @@ use App\Http\Controllers\SignModeController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\SubstitutionController;
 use App\Http\Controllers\SystemHealthController;
+use App\Http\Controllers\TeacherAssignmentController;
 use App\Http\Controllers\TrashController;
 use App\Http\Controllers\WelcomeController;
 use App\Http\Middleware\ThrottleWrites;
@@ -167,6 +168,7 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::post('/room-bookings/{booking}/decide', [RoomBookingController::class, 'decide'])->name('rooms.bookings.decide');
     });
     // Who may assign teachers follows the teacher_assign_by policy, checked in the controller (Hierarchy::canAssignTeacher).
+    Route::get('/teacher-assignments', [TeacherAssignmentController::class, 'index'])->middleware('role:admin,principal,dean,head,teacher')->name('teacher-assignments.index');
     Route::put('/classes/{class}', [SectionController::class, 'updateClass'])->middleware(['role:admin,registrar,principal,dean,head,teacher', 'throttle:60,1'])->name('classes.update');
     Route::middleware('role:admin,registrar,principal,dean,head,teacher,cashier,librarian,nurse,guidance,hr,bookstore')->group(function () {
         Route::get('/room-bookings', [RoomBookingController::class, 'index'])->name('rooms.bookings');
