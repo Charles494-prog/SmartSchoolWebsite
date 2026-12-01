@@ -1,0 +1,30 @@
+<?php
+
+// Setup wizard sa Taglish. Technical terms stay English (docs/i18n-glossary.md).
+return [
+    'greeting' => "Kamusta! Mabilis lang 'to, pramis. Isang beses lang 'to gagawin.",
+    'why' => "Kailangan mo 'tong i-set up para ma-customize ang school mo.",
+    'preset_drop' => 'Nagamit mo na ba ang E-Skwela dati? I-drop mo lang dito ang preset file mo, at automatic nang masasagot ang karamihan.',
+    'preset_choose' => 'Pumili ng preset file',
+    'preset_loaded' => 'Na-load na ang preset. I-check ang mga sagot, tapos ituloy.',
+    'pick_language' => 'Anong language ang gusto mo?',
+    'part_of' => 'Part :n ng :total',
+    'start' => 'Simulan',
+    'next' => 'Susunod',
+    'back' => 'Bumalik',
+    'skip' => 'Laktawan muna',
+    'save_continue' => 'I-save at ituloy',
+    'saved' => 'Na-save na.',
+    'finish' => 'Tapusin ang setup',
+    'finished' => 'Ayos na! Ready na ang school mo.',
+    'skip_typing' => 'Ipakita lahat ng text',
+    'saved_progress' => 'Naka-save na ang mga sagot mo. Puwede mo itong isara at ituloy mamaya.',
+    'reset_deped' => 'I-reset sa DepEd default',
+    'reset_deped_confirm' => 'Papalitan ang mga value ng default ng DepEd? Mawawala ang sarili mong values pag nag-save ka.',
+    'reset_deped_done' => 'Ginamit na ang default ng DepEd. I-save para manatili.',
+    'test_connection' => 'I-test ang connection',
+    'connection_ok' => 'Connected na.',
+    'connection_failed' => 'Hindi maka-connect. I-check ang details, tapos subukan ulit.',
+    'upload_logo' => 'I-upload ang logo',
+    'export_preset' => 'I-download ang preset file',
+];

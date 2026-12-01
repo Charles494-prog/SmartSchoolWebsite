@@ -1,0 +1,30 @@
+<?php
+
+// Setup wizard copy (first person, conversational). Filipino version: lang/fil/wizard.php (Taglish, see docs/i18n-glossary.md).
+return [
+    'greeting' => 'Hi! This will be quick, promise. You only do this once.',
+    'why' => 'We need to set this up so E-Skwela fits your school.',
+    'preset_drop' => 'Used E-Skwela before? Drop your preset file here and most of it fills itself in.',
+    'preset_choose' => 'Choose a preset file',
+    'preset_loaded' => 'Preset loaded. Check the answers, then continue.',
+    'pick_language' => 'Which language do you prefer?',
+    'part_of' => 'Part :n of :total',
+    'start' => 'Start',
+    'next' => 'Next',
+    'back' => 'Back',
+    'skip' => 'Skip for now',
+    'save_continue' => 'Save and continue',
+    'saved' => 'Saved.',
+    'finish' => 'Finish setup',
+    'finished' => 'All set! Your school is ready.',
+    'skip_typing' => 'Show all text',
+    'saved_progress' => 'Your answers are saved. You can close this and continue later.',
+    'reset_deped' => 'Reset to DepEd default',
+    'reset_deped_confirm' => "Replace these values with DepEd's defaults? Your own values will be lost when you save.",
+    'reset_deped_done' => "Switched to DepEd's defaults. Save to keep them.",
+    'test_connection' => 'Test connection',
+    'connection_ok' => 'Connected.',
+    'connection_failed' => "Couldn't connect. Check the details, then try again.",
+    'upload_logo' => 'Upload logo',
+    'export_preset' => 'Download preset file',
+];
