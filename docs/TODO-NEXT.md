@@ -40,3 +40,6 @@
 - Graduates: Superadmin chooses per school — keep full record / keep minimal (name + date graduated only, rest purged) / delete after N years. Nightly prune job applies it; audit each purge (RA 10173).
 - PayMongo test payment: move to the END of the to-do list (no test keys yet).
 - Fix: SchoolTest::test_setup_wizard_steps_save_and_can_be_skipped failed after merging college wizard part (check new 'college' wizard step).
+
+## Review findings 2026-12-02
+Verified findings in docs/review-findings-2026-12-02.jsonl (journal of review workflow). Top: [high] CollegeEnlistment::blockOfferings lacks program_id filter -> student can enlist in other program block; [med] adviser cannot open college.enrollment page; [med] syncElectives case-sensitive codes; [low] ElectiveGroup N+1.
