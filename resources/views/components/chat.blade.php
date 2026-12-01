@@ -104,27 +104,122 @@
 
 @once
 <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
-    function chatBox(full) {
+    function chatBox(full, cfg) {
         const csrf = '{{ csrf_token() }}';
         const json = (url, opt = {}) => fetch(url, { headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf }, ...opt }).then(r => r.ok ? r.json() : Promise.reject(r));
+        const posKey = 'chat-pos-' + cfg.uid;
+        const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} } };
         return {
-            open: full, list: [], unread: 0, current: null, msgs: [], draft: '', sending: false, picking: false, contacts: [], q: '', timer: null,
-            init() { this.refreshList(); this.n = 0; this.timer = setInterval(() => this.tick(), 2000); document.addEventListener('visibilitychange', () => { if (!document.hidden) this.tick(true) }) },
-            toggle() { this.open = !this.open; if (this.open) this.refreshList() },
+            open: full, list: [], unread: 0, unreadMessages: 0, current: null, msgs: [], draft: '', sending: false, picking: false, contacts: [], q: '', timer: null,
+            t: cfg.t, pos: null, drag: null, moved: false, preview: null, previewTimer: null, echo: null, typingName: '', typingTimer: null, lastWhisper: 0, convChannel: null,
+            canNotify: 'Notification' in window && Notification.permission === 'default',
+            get badge() { return this.unreadMessages > 9 ? '9+' : (this.unreadMessages ? String(this.unreadMessages) : '') },
+            get liveUp() { return !!(this.echo && this.echo.connector?.pusher?.connection?.state === 'connected') },
+            init() {
+                if (!full) { this.pos = this.clamp(store.get(posKey)); window.addEventListener('resize', () => { if (this.pos) this.pos = this.clamp(this.pos) }) }
+                this.refreshList(true); this.n = 0;
+                this.timer = setInterval(() => this.tick(), 2000); // polling is always on; slower while the live server is connected
+                document.addEventListener('visibilitychange', () => { if (!document.hidden) this.tick(true) });
+                if (cfg.live && window.liveEcho) window.liveEcho(cfg.live).then(echo => {
+                    if (!echo) return;
+                    this.echo = echo;
+                    echo.private('chat.user.' + cfg.uid).listen('.message.sent', e => this.incoming(e));
+                    if (this.current) this.joinConversation(this.current.id);
+                });
+            },
+            toggle() { this.open = !this.open; this.preview = null; if (this.open) this.refreshList() },
             async tick(force) {
                 if (document.hidden && !force) return;
                 this.n++;
-                if (this.open && this.current) this.loadMsgs(false);
-                if (force || this.n % (this.open ? 2 : 4) === 0) this.refreshList();
+                const every = this.liveUp ? 5 : 1;
+                if (this.open && this.current && (force || this.n % every === 0)) this.loadMsgs(false);
+                if (force || this.n % ((this.open ? 2 : 4) * every) === 0) this.refreshList();
             },
-            async refreshList() { try { const d = await json('{{ route('chat.index') }}'); this.list = d.conversations; this.unread = d.unread } catch (e) {} },
+            async refreshList(first) {
+                try {
+                    const d = await json('{{ route('chat.index') }}');
+                    const before = this.unreadMessages;
+                    this.list = d.conversations; this.unread = d.unread; this.unreadMessages = d.unread_messages ?? d.unread;
+                    if (!first && !this.echo && this.unreadMessages > before) {
+                        const c = this.list.find(x => x.unread);
+                        if (c) this.notify({ conversation_id: c.id, from: c.with.name, preview: c.last });
+                    }
+                } catch (e) {}
+            },
+            incoming(e) {
+                if (this.open && this.current && this.current.id === e.conversation_id) { this.loadMsgs(false); return }
+                this.unreadMessages++;
+                this.refreshList(true);
+                this.notify(e);
+            },
+            notify(e) {
+                const text = String(e.preview || '').split('\n')[0];
+                if (!full && !this.open) {
+                    this.preview = { id: e.conversation_id, from: e.from, text };
+                    clearTimeout(this.previewTimer); this.previewTimer = setTimeout(() => this.preview = null, 5000);
+                }
+                if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
+                    try { const n = new Notification(this.t.newFrom.replace(':name', e.from), { body: text, tag: 'chat-' + e.conversation_id }); n.addEventListener('click', () => { window.focus(); this.openPreview({ id: e.conversation_id }) }) } catch (err) {}
+                }
+            },
+            openPreview(p) {
+                p = p || this.preview; this.preview = null; this.open = true;
+                const c = this.list.find(x => x.id === p.id); if (c) this.select(c);
+            },
+            async askNotify() {
+                try { const r = await Notification.requestPermission(); this.canNotify = r === 'default'; if (r === 'granted') window.feedback?.success(this.t.notifyDone) } catch (e) {}
+            },
+            // Dragging the circle (mouse and touch). A tap without movement still opens chat.
+            clamp(p) {
+                if (!p || typeof p.x !== 'number') return null;
+                const s = 56, m = 16;
+                return { x: Math.min(Math.max(m, p.x), window.innerWidth - s - m), y: Math.min(Math.max(m, p.y), window.innerHeight - s - m) };
+            },
+            dragStart(e) {
+                if (e.button !== undefined && e.button !== 0) return;
+                const r = this.$root.getBoundingClientRect();
+                this.drag = { sx: e.clientX, sy: e.clientY, ox: r.left, oy: r.top }; this.moved = false;
+                e.currentTarget.setPointerCapture?.(e.pointerId);
+            },
+            dragMove(e) {
+                if (!this.drag) return;
+                const dx = e.clientX - this.drag.sx, dy = e.clientY - this.drag.sy;
+                if (!this.moved && Math.hypot(dx, dy) < 6) return;
+                this.moved = true; this.preview = null;
+                this.pos = this.clamp({ x: this.drag.ox + dx, y: this.drag.oy + dy });
+            },
+            dragEnd() {
+                if (!this.drag) return;
+                this.drag = null;
+                if (this.moved && this.pos) {
+                    const right = this.pos.x + 28 > window.innerWidth / 2;
+                    this.pos = this.clamp({ x: right ? window.innerWidth : 0, y: this.pos.y });
+                    store.set(posKey, this.pos);
+                }
+            },
+            bubbleClick(e) { if (this.moved) { this.moved = false; e.preventDefault(); return } this.toggle() },
+            // Typing indicator (live delivery only): whisper on the conversation channel, at most every 1.5 s.
+            joinConversation(id) {
+                if (!this.echo) return;
+                if (this.convChannel) this.echo.leave(this.convChannel);
+                this.convChannel = 'conversation.' + id; this.typingName = '';
+                this.echo.private(this.convChannel).listenForWhisper('typing', e => {
+                    if (!this.current || this.current.id !== id) return;
+                    this.typingName = e.name; clearTimeout(this.typingTimer); this.typingTimer = setTimeout(() => this.typingName = '', 3000);
+                });
+            },
+            whisperTyping() {
+                if (!this.echo || !this.current || Date.now() - this.lastWhisper < 1500) return;
+                this.lastWhisper = Date.now();
+                try { this.echo.private('conversation.' + this.current.id).whisper('typing', { name: cfg.me }) } catch (e) {}
+            },
             async loadContacts() { this.contacts = await json('{{ route('chat.contacts') }}?q=' + encodeURIComponent(this.q)) },
             async startWith(c) {
                 const d = await json('{{ route('chat.start') }}', { method: 'POST', body: JSON.stringify({ to: c.id }) });
                 this.picking = false; this.q = ''; this.select({ id: d.id, with: d.with }); this.refreshList();
             },
             openWith(detail) { this.open = true; if (detail && detail.to) this.startWith({ id: detail.to }) },
-            select(c) { this.current = c; this.msgs = []; this.loadMsgs(true) },
+            select(c) { this.current = c; this.msgs = []; this.loadMsgs(true); this.joinConversation(c.id) },
             async loadMsgs(scroll) {
                 const after = this.msgs.length ? this.msgs[this.msgs.length - 1].id : 0;
                 const id = this.current.id;
@@ -132,7 +227,8 @@
                 if (!this.current || this.current.id !== id) return;
                 if (fresh.length) { this.msgs.push(...fresh); scroll = true }
                 if (scroll) this.$nextTick(() => this.$refs.scroll.scrollTop = this.$refs.scroll.scrollHeight);
-                const c = this.list.find(x => x.id === id); if (c && c.unread) { c.unread = false; this.unread = Math.max(0, this.unread - 1) }
+                const c = this.list.find(x => x.id === id); if (c && c.unread) { c.unread = false; this.unread = Math.max(0, this.unread - 1); this.refreshList(true) }
+                if (fresh.length && fresh.some(m => !m.mine)) this.typingName = '';
             },
             async send() {
                 const body = this.draft.trim(); if (!body || this.sending) return;
