@@ -95,7 +95,7 @@ class DataMigrationTest extends TestCase
     public function test_unknown_table_and_column_rejected(): void
     {
         $m = app(DataMigration::class);
-        foreach (["INSERT INTO `audit_logs` (`id`) VALUES (1);", "INSERT INTO `users` (`id`, `remember_token`) VALUES (1, 'x');", "INSERT INTO `users` (`id`) VALUES ((SELECT 1));"] as $bad) {
+        foreach (['INSERT INTO `audit_logs` (`id`) VALUES (1);', "INSERT INTO `users` (`id`, `remember_token`) VALUES (1, 'x');", 'INSERT INTO `users` (`id`) VALUES ((SELECT 1));'] as $bad) {
             try {
                 $m->parse($this->header().$bad);
                 $this->fail('accepted: '.$bad);
@@ -150,6 +150,7 @@ class DataMigrationTest extends TestCase
 
     public function test_page_renders_for_admin(): void
     {
+        $this->withoutVite();
         $this->actingAs($this->admin())->get(route('data-migrate.index'))->assertOk()->assertSee('RA 10173');
     }
 }

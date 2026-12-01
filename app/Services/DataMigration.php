@@ -361,7 +361,9 @@ class DataMigration
             $c = $s[$i];
             if ($c === '\\' && $i + 1 < $n) {
                 $e = $s[$i + 1];
-                $buf .= match ($e) { 'n' => "\n", 'r' => "\r", 't' => "\t", '0' => "\0", 'Z' => "\x1A", default => $e };
+                $buf .= match ($e) {
+                    'n' => "\n", 'r' => "\r", 't' => "\t", '0' => "\0", 'Z' => "\x1A", default => $e
+                };
                 $i += 2;
             } elseif ($c === "'") {
                 if (($s[$i + 1] ?? '') === "'") {
