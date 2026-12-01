@@ -66,3 +66,12 @@ Updated after each phase. Percentages are rough effort estimates.
 - [x] Parent-teacher conferences: teachers open back-to-back times, parents book/cancel for a child the teacher teaches (atomic claim), reminders 24 h before (hourly scheduler), 12-hour times
 - [x] Discipline records: incidents + sanctions, guidance/admin/adviser only, narrative encrypted and kept out of the audit log, every view logged; parents/students see only resolved summaries
 - [x] Module toggles `substitution`, `conferences`, `discipline`, readable through `School::allows()`
+
+## Group 3 audit (Dec 1)
+- Phase 3 (re-run wizard): partial. Wizard is admin-only and reads current settings (prefill), each Settings section save is logged; no "Run setup wizard again" entry in Settings → School setup, wizard part saves not logged per part.
+- Phase 5 (presets): partial. Versioned export with checksum, size limit, strict validation, preview and apply exist; missing named server-side presets (list/rename/delete/download) and export scopes (staff, students).
+- Phase 6 (schedule/break editor): partial. Session templates with breaks {name,start,end} and per-grade text overrides exist; missing duration-based ordered breaks, Recess/Lunch presets, live timeline, "Used by N levels", Reset/Duplicate.
+- Phase 9 (log retention): partial. Level + retention settings and the nightly `eschool:prune` job exist; missing live row estimate, >10k/day warning and disabling retention when logging is off.
+- Phase 10 (departments): partial. Department CRUD and head assignment via drag-and-drop chips; missing explanation, combobox heads, multi-head warning, subject auto mapping, "Needs a department".
+- Phase 11 (divisions): partial. Multi-division install supported via School::divisions(); wording recommending one install per division and per-division settings scoping incomplete.
+- Rate limits: setup draft save is throttled; attendance sheet save, class attendance save, wizard part save/finish/reset and preset cancel had no throttle.
