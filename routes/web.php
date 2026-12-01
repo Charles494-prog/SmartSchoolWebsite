@@ -71,6 +71,7 @@ Route::get('/health', [HealthController::class, 'show'])->middleware('throttle:6
 Route::get('/', fn () => auth()->check() ? redirect()->route('dashboard') : redirect()->route('login'));
 Route::get('/privacy', fn () => view('public.privacy'))->name('privacy');
 Route::get('/school-logo', [AdminController::class, 'logo'])->name('school.logo');
+Route::get('/m/link', [\App\Http\Controllers\MobileInviteController::class, 'link'])->middleware('throttle:30,1')->name('mobile.link');
 Route::get('/apply', [ApplicationController::class, 'create'])->name('apply.create');
 Route::post('/apply', [ApplicationController::class, 'store'])->middleware('throttle:10,60')->name('apply.store');
 Route::get('/apply/done', [ApplicationController::class, 'done'])->name('apply.done');
@@ -485,6 +486,12 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::post('/orders/{order}', [ShopController::class, 'setStatus'])->name('shop.orders.status');
     });
     Route::middleware('role:admin')->group(function () {
+        Route::get('/mobile/invites', [\App\Http\Controllers\MobileInviteController::class, 'index'])->name('mobile.invites.index');
+        Route::post('/mobile/invites', [\App\Http\Controllers\MobileInviteController::class, 'store'])->middleware('throttle:10,1')->name('mobile.invites.store');
+        Route::post('/mobile/invites/{code}/revoke', [\App\Http\Controllers\MobileInviteController::class, 'revoke'])->middleware('throttle:60,1')->name('mobile.invites.revoke');
+        Route::post('/mobile/devices/{device}/revoke', [\App\Http\Controllers\MobileInviteController::class, 'revokeDevice'])->middleware('throttle:60,1')->name('mobile.devices.revoke');
+        Route::post('/mobile/settings', [\App\Http\Controllers\MobileInviteController::class, 'settings'])->middleware('throttle:30,1')->name('mobile.settings');
+        Route::post('/mobile/check', [\App\Http\Controllers\MobileInviteController::class, 'check'])->middleware('throttle:10,1')->name('mobile.check');
         Route::post('/settings/country-pack', function (Request $r) {
             $key = $r->validate(['pack' => ['required', Rule::in(array_keys(CountryPack::all()))]])['pack'];
             CountryPack::apply($key);
