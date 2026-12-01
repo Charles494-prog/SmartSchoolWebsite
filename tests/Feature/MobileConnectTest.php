@@ -10,6 +10,7 @@ use App\Services\MobileConnect;
 use App\Services\MobileHealth;
 use App\Support\School;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -160,5 +161,41 @@ class MobileConnectTest extends TestCase
         $this->assertTrue($checks['reachable']['ok']);
         $this->assertNull($checks['push']['ok']);
         $this->assertTrue($checks['url']['ok']);
+        $this->assertSame(__('mobile.h_reach_ok'), $checks['reachable']['detail']);
+    }
+
+    public function test_health_check_is_translated(): void
+    {
+        app()->setLocale('fil');
+        $checks = collect(MobileHealth::run())->keyBy('key');
+        $this->assertSame('Naaabot ng phones', $checks['reachable']['label']);
+        $this->assertSame(trans('mobile.h_usage_detail', ['devices' => 0, 'codes' => 0], 'fil'), $checks['usage']['detail']);
+    }
+
+    public function test_mobile_settings_form_saves_and_encrypts_relay_key(): void
+    {
+        $admin = $this->user('admin', 'a@x.test');
+        $this->actingAs($admin)->get(route('mobile.invites.index'))->assertOk()->assertSee('data-testid="mobile-settings"', false);
+        $this->actingAs($admin)->get(route('setup.wizard', 'mobile'))->assertOk()->assertSee('data-testid="mobile-settings"', false);
+
+        $this->actingAs($admin)->post(route('mobile.settings'), ['public_url' => 'https://school.example.ph/', 'push_provider' => 'relay', 'push_relay_url' => 'https://relay.example.com'])
+            ->assertSessionHasErrors(['push_relay_key' => __('mobile.need_relay_key')]);
+
+        $this->actingAs($admin)->post(route('mobile.settings'), ['public_url' => 'https://school.example.ph/', 'push_provider' => 'relay', 'push_relay_url' => 'https://relay.example.com', 'push_relay_key' => 'k-123'])
+            ->assertSessionHas('ok', __('mobile.saved'));
+        $this->assertSame('https://school.example.ph', Setting::get('public_url'));
+        $this->assertNotSame('k-123', Setting::get('push_relay_key'));
+        $this->assertSame('k-123', Crypt::decryptString(Setting::get('push_relay_key')));
+
+        $this->actingAs($admin)->post(route('mobile.settings'), ['push_provider' => 'relay', 'push_relay_url' => 'http://insecure.test'])->assertSessionHasErrors('push_relay_url');
+        $this->actingAs($this->user('parent', 'p3@x.test'))->post(route('mobile.settings'), ['push_provider' => 'disabled'])->assertForbidden();
+    }
+
+    public function test_flash_messages_follow_locale(): void
+    {
+        $admin = $this->user('admin', 'a@x.test');
+        app()->setLocale('fil');
+        $this->actingAs($admin)->post(route('mobile.invites.store'), ['user_ids' => [$admin->id]])
+            ->assertSessionHas('error', trans('mobile.none_to_invite', [], 'fil'));
     }
 }
