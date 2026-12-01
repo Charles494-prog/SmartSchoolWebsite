@@ -2,21 +2,24 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Payment;
 use App\Models\PaymentChannel;
 use App\Models\PaymentProof;
+use App\Models\Setting;
 use App\Models\Student;
 use App\Models\User;
 use App\Notifications\GeneralNotice;
 use App\Services\Billing;
 use App\Support\AdminAlerts;
 use App\Support\ParentAccess;
+use App\Support\PaymentMethods;
 use App\Support\PayOptions;
 use App\Support\Role;
+use App\Support\SafeImage;
 use App\Support\School;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 /**
  * Pay online (Online mode): parents/students pay through the school's GCash/bank channels and upload proof;
@@ -28,30 +31,50 @@ class OnlinePaymentController extends Controller
 
     public function channels()
     {
-        return view('finance.channels', ['channels' => PaymentChannel::orderBy('name')->get()]);
+        return view('finance.channels', ['channels' => PaymentChannel::orderBy('name')->get(), 'cashOn' => PaymentMethods::cashOn()]);
+    }
+
+    /** Turn "pay at the cashier" (cash / over the counter) on or off for families. */
+    public function saveCash(Request $request)
+    {
+        $request->validate(['pay_cash' => 'required|boolean']);
+        Setting::put('pay_cash', $request->boolean('pay_cash') ? '1' : '0');
+
+        return back()->with('ok', __('payments.cash_saved'));
     }
 
     public function saveChannel(Request $request, ?PaymentChannel $channel = null)
     {
         $d = $request->validate([
-            'name' => 'required|max:80', 'kind' => 'required|in:'.implode(',', array_keys(array_diff_key(Payment::METHODS, ['online' => 1]))), 'account_name' => 'nullable|max:120',
-            'account_number' => 'nullable|max:60', 'instructions' => 'nullable|max:500', 'qr' => 'nullable|image|max:4096', 'is_active' => 'boolean',
-        ]);
+            'kind' => 'required|in:bank,gcash',
+            'provider' => ['required', Rule::in(array_keys($request->input('kind') === 'bank' ? PaymentMethods::BANKS : PaymentMethods::WALLETS))],
+            'name' => [Rule::requiredIf($request->input('provider') === 'other'), 'nullable', 'max:80'],
+            'account_name' => 'nullable|max:120', 'account_number' => 'nullable|max:60', 'instructions' => 'nullable|max:500',
+            'qr' => SafeImage::rules(), 'is_active' => 'boolean',
+        ], ['name.required' => __('payments.bank_name_needed')]);
+        $d['name'] = ($d['name'] ?? null) ?: PaymentMethods::label($d['provider']);
         if ($request->hasFile('qr')) {
-            $d['qr_path'] = $request->file('qr')->store('payment-qr', 'local');
+            $d['qr_path'] = SafeImage::store($request->file('qr'), 'payment-qr', 'qr');
+            if ($channel?->qr_path) {
+                Storage::disk('local')->delete($channel->qr_path);
+            }
         }
         unset($d['qr']);
         $d['is_active'] = $request->boolean('is_active', true);
         $channel ? $channel->update($d) : PaymentChannel::create($d);
 
-        return back()->with('ok', 'Payment method saved.');
+        return back()->with('ok', __('payments.channel_saved'));
     }
 
     public function deleteChannel(PaymentChannel $channel)
     {
         $channel->delete();
 
-        return back()->with('ok', 'Payment method removed.');
+        if ($channel->qr_path) {
+            Storage::disk('local')->delete($channel->qr_path);
+        }
+
+        return back()->with('ok', __('payments.channel_removed'));
     }
 
     public function qr(PaymentChannel $channel)
@@ -80,10 +103,10 @@ class OnlinePaymentController extends Controller
         $account = $student->currentEnrollment()?->account;
         abort_unless($account, 404, 'No balance to pay yet.');
         $d = $request->validate([
-            'payment_channel_id' => 'required|exists:payment_channels,id',
+            'payment_channel_id' => ['required', Rule::exists('payment_channels', 'id')->where('is_active', true)],
             'amount' => 'required|numeric|min:1|max:'.max(1, $account->balance()),
             'reference' => 'required|max:60',
-            'screenshot' => 'required|image|max:8192', 'purpose' => 'nullable|max:255', 'pay_key' => 'nullable|max:255',
+            'screenshot' => SafeImage::rules(true), 'purpose' => 'nullable|max:255', 'pay_key' => 'nullable|max:255',
         ], ['amount.max' => 'That is more than the remaining balance ('.Billing::peso($account->balance()).').', 'screenshot.required' => 'Attach a screenshot or photo of your receipt.']);
         // One online payment per item at a time: wait until Finance accepts or rejects the earlier one.
         if (PayOptions::clashesWithPending($account, $d['pay_key'] ?? null)) {
@@ -91,7 +114,7 @@ class OnlinePaymentController extends Controller
         }
         $proof = $account->hasMany(PaymentProof::class, 'student_account_id')->create([
             'payment_channel_id' => $d['payment_channel_id'], 'amount' => $d['amount'], 'reference' => $d['reference'], 'paid_on' => today()->toDateString(), 'purpose' => $d['purpose'] ?? null, 'pay_key' => $d['pay_key'] ?? null,
-            'screenshot_path' => $request->file('screenshot')->store('payment-proofs', 'local'), 'submitted_by' => $u->id,
+            'screenshot_path' => SafeImage::store($request->file('screenshot'), 'payment-proofs', 'screenshot'), 'submitted_by' => $u->id,
         ]);
         AdminAlerts::send('payment_proof', User::whereIn('role', [Role::CASHIER, Role::ADMIN])->where('is_active', true)->get(),
             new GeneralNotice('Online payment to check', $u->name.' sent '.Billing::peso($proof->amount).' for '.$student->full_name.'.', route('finance.proofs', [], false)));

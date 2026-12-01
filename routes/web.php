@@ -542,6 +542,7 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
             Route::delete('/settings/schedule-templates/{template}', [ScheduleSettingsController::class, 'destroy'])->name('schedule-templates.destroy');
         });
         Route::get('/payment-methods', [OnlinePaymentController::class, 'channels'])->name('channels.index');
+        Route::post('/payment-methods/cash', [OnlinePaymentController::class, 'saveCash'])->name('channels.cash');
         Route::post('/payment-methods', [OnlinePaymentController::class, 'saveChannel'])->name('channels.store');
         Route::post('/payment-methods/{channel}', [OnlinePaymentController::class, 'saveChannel'])->name('channels.update');
         Route::delete('/payment-methods/{channel}', [OnlinePaymentController::class, 'deleteChannel'])->name('channels.destroy');
