@@ -508,6 +508,8 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::post('/setup-preset/cancel', [SetupPresetController::class, 'cancel'])->name('setup.preset.cancel');
         Route::get('/setup-wizard/{step?}', [SetupWizardController::class, 'show'])->name('setup.wizard');
         Route::post('/setup-wizard/finish', [SetupWizardController::class, 'finish'])->name('setup.finish');
+        Route::post('/setup-wizard/{step}/draft', [SetupWizardController::class, 'draft'])->middleware('throttle:60,1')->name('setup.draft');
+        Route::delete('/setup-wizard/{step}/draft', [SetupWizardController::class, 'discardDraft'])->middleware('throttle:60,1')->name('setup.draft.discard');
         Route::post('/setup-wizard/staff/{user}/reset', [SetupWizardController::class, 'resetPassword'])->name('setup.reset');
         Route::post('/setup-wizard/{step}', [SetupWizardController::class, 'save'])->name('setup.save');
         Route::get('/settings', [AdminController::class, 'settings'])->name('settings.edit');
