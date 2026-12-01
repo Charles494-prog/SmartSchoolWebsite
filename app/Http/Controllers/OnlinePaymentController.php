@@ -34,7 +34,7 @@ class OnlinePaymentController extends Controller
     public function saveChannel(Request $request, ?PaymentChannel $channel = null)
     {
         $d = $request->validate([
-            'name' => 'required|max:80', 'kind' => 'required|in:'.implode(',', array_keys(Payment::METHODS)), 'account_name' => 'nullable|max:120',
+            'name' => 'required|max:80', 'kind' => 'required|in:'.implode(',', array_keys(array_diff_key(Payment::METHODS, ['online' => 1]))), 'account_name' => 'nullable|max:120',
             'account_number' => 'nullable|max:60', 'instructions' => 'nullable|max:500', 'qr' => 'nullable|image|max:4096', 'is_active' => 'boolean',
         ]);
         if ($request->hasFile('qr')) {

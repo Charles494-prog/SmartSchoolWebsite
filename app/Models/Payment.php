@@ -39,7 +39,7 @@ class Payment extends Model
 
     protected $casts = ['paid_on' => 'date', 'amount' => 'float', 'is_void' => 'boolean'];
 
-    public const METHODS = ['cash' => 'Cash', 'gcash' => 'GCash / e-wallet', 'bank' => 'Bank transfer / deposit', 'check' => 'Check'];
+    public const METHODS = ['cash' => 'Cash', 'gcash' => 'GCash / e-wallet', 'bank' => 'Bank transfer / deposit', 'check' => 'Check', 'online' => 'Online (PayMongo)'];
 
     public function account(): BelongsTo
     {
