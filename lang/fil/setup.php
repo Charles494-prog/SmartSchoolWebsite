@@ -1,0 +1,37 @@
+<?php
+
+// Setup wizard parts, System health actions and chat delivery (Taglish).
+return [
+    'levels' => 'Grade levels',
+    'levels_editing' => 'Aling grade levels ang ise-set up mo?',
+    'levels_editing_help' => 'Lahat ng nasa baba ay mase-save para sa mga naka-tick. Mag-tick ng ibang grupo pagkatapos mag-save.',
+    'save_for_levels' => 'I-save para sa mga level na ito',
+    'select_all' => 'Piliin lahat',
+    'clear' => 'Alisin lahat',
+    'n_of_m' => ':n sa :m',
+    'show_grades' => 'Ipakita ang grades sa :stage',
+    'stage' => [
+        'kinder' => 'Kindergarten',
+        'elementary' => 'Elementary',
+        'jhs' => 'Junior High',
+        'shs' => 'Senior High',
+        'college' => 'College',
+        'other' => 'Iba pa',
+    ],
+    'tabs_label' => 'Subjects at grading',
+    'tab_weights' => 'Weights',
+    'tab_periods' => 'Periods at honors',
+    'tab_scale' => 'Grading scale',
+    'tab_has_error' => '(may error)',
+    'grading_periods' => 'Grading periods',
+    'quarters' => 'Quarters (4)',
+    'trimesters' => 'Trimesters (3)',
+    'semesters' => 'Semesters (2)',
+    'top_achievers' => 'Ilang top achievers ang ilista',
+    'top_n' => 'Top :n',
+    'honors_when' => 'Kailan lalabas ang honor titles?',
+    'each_period' => 'Bawat grading period',
+    'year_end' => 'Sa dulo lang ng school year',
+    'honors_levels' => 'Grade levels na may honor titles',
+    'transmutation' => 'Transmutation table',
+];

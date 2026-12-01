@@ -298,40 +298,75 @@
                             @break
 
                         @case('subjects')
+                            @php
+                                $tabErr = ['weights' => false, 'periods' => false, 'scale' => false];
+                                foreach ($errors->keys() as $ek) {
+                                    $tabErr[match (true) {
+                                        (bool) preg_match('/^(grading_periods|honors_)/', $ek) => 'periods',
+                                        (bool) preg_match('/^(grade_scale|scale|transmutation|passing_grade|tm_)/', $ek) => 'scale',
+                                        default => 'weights',
+                                    }] = true;
+                                }
+                                $firstErr = array_search(true, $tabErr, true) ?: null;
+                                $tabs = ['weights' => __('setup.tab_weights'), 'periods' => __('setup.tab_periods'), 'scale' => __('setup.tab_scale')];
+                            @endphp
                             <div class="space-y-4">
                                 <div class="rounded-xl border border-brand-200 bg-brand-50/40 p-3 dark:border-brand-500/30 dark:bg-brand-500/5">
-                                    <x-level-picker name="levels" label="Which grade levels are you setting up?" help="Everything below is saved for the ticked levels. Tick another group after saving (e.g. Grades 1–6, then 7–10)." />
-                                    <button type="submit" name="stay" value="1" class="btn btn-sm mt-2">Save for these levels</button>
+                                    <x-stage-picker name="levels" :label="__('setup.levels_editing')" :help="__('setup.levels_editing_help')" />
+                                    <button type="submit" name="stay" value="1" class="btn btn-sm mt-2 min-h-11">{{ __('setup.save_for_levels') }}</button>
                                 </div>
-                                @include('partials.grade-components')
-                                <div class="grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-2 dark:border-white/10">
-                                    <label class="block"><span class="label">Grading periods</span>
-                                        <select name="grading_periods" class="input">@foreach([4 => 'Quarters (4)', 3 => 'Trimesters (3)', 2 => 'Semesters (2)'] as $n => $l)<option value="{{ $n }}" @selected(\App\Support\School::periods() === $n)>{{ $l }}</option>@endforeach</select>
-                                    </label>
-                                    <label class="block"><span class="label">Top achievers to list</span>
-                                        <select name="honors_top_n" class="input">@foreach([10, 15, 20, 30] as $n)<option value="{{ $n }}" @selected((int) (\App\Models\Setting::get('honors_top_n') ?: 10) === $n)>Top {{ $n }}</option>@endforeach</select>
-                                    </label>
+                                <div x-data="{ tab: @js($firstErr) || (() => { try { return sessionStorage.getItem('wizard-subjects-tab') } catch (e) { return null } })() || 'weights', keys: @js(array_keys($tabs)),
+                                        pick(t, focus) { this.tab = t; try { sessionStorage.setItem('wizard-subjects-tab', t) } catch (e) {} if (focus) this.$nextTick(() => this.$refs['tab-' + t].focus()) },
+                                        move(d) { const i = this.keys.indexOf(this.tab); this.pick(this.keys[(i + d + this.keys.length) % this.keys.length], true) } }">
+                                    <div role="tablist" aria-label="{{ __('setup.tabs_label') }}" class="flex gap-1 overflow-x-auto border-b border-slate-200 dark:border-white/10"
+                                         x-on:keydown.arrow-right.prevent="move(1)" x-on:keydown.arrow-left.prevent="move(-1)"
+                                         x-on:keydown.home.prevent="pick(keys[0], true)" x-on:keydown.end.prevent="pick(keys[keys.length - 1], true)">
+                                        @foreach($tabs as $k => $t)
+                                            <button type="button" role="tab" id="subj-tab-{{ $k }}" x-ref="tab-{{ $k }}" aria-controls="subj-panel-{{ $k }}"
+                                                    :aria-selected="tab === '{{ $k }}' ? 'true' : 'false'" :tabindex="tab === '{{ $k }}' ? 0 : -1" x-on:click="pick('{{ $k }}')"
+                                                    class="-mb-px inline-flex min-h-11 shrink-0 items-center gap-1.5 border-b-2 px-3 text-sm font-medium"
+                                                    :class="tab === '{{ $k }}' ? 'border-brand-600 text-brand-700 dark:text-brand-100' : 'border-transparent text-slate-600 hover:text-slate-900 dark:text-slate-300'">
+                                                {{ $t }}
+                                                @if($tabErr[$k])<span class="inline-flex items-center text-rose-700 dark:text-rose-300"><x-icon name="alert" class="h-4 w-4" /><span class="sr-only">{{ __('setup.tab_has_error') }}</span></span>@endif
+                                            </button>
+                                        @endforeach
+                                    </div>
+
+                                    <div role="tabpanel" id="subj-panel-weights" aria-labelledby="subj-tab-weights" x-show="tab === 'weights'" class="pt-4" tabindex="0">
+                                        @include('partials.grade-components')
+                                    </div>
+
+                                    <div role="tabpanel" id="subj-panel-periods" aria-labelledby="subj-tab-periods" x-show="tab === 'periods'" x-cloak class="space-y-4 pt-4" tabindex="0">
+                                        <div class="grid gap-3 sm:grid-cols-2">
+                                            <label class="block"><span class="label">{{ __('setup.grading_periods') }}</span>
+                                                <select name="grading_periods" class="input">@foreach([4 => __('setup.quarters'), 3 => __('setup.trimesters'), 2 => __('setup.semesters')] as $n => $l)<option value="{{ $n }}" @selected(\App\Support\School::periods() === $n)>{{ $l }}</option>@endforeach</select>
+                                                @error('grading_periods')<p class="field-error">{{ $message }}</p>@enderror
+                                            </label>
+                                            <label class="block"><span class="label">{{ __('setup.top_achievers') }}</span>
+                                                <select name="honors_top_n" class="input">@foreach([10, 15, 20, 30] as $n)<option value="{{ $n }}" @selected((int) (\App\Models\Setting::get('honors_top_n') ?: 10) === $n)>{{ __('setup.top_n', ['n' => $n]) }}</option>@endforeach</select>
+                                                @error('honors_top_n')<p class="field-error">{{ $message }}</p>@enderror
+                                            </label>
+                                        </div>
+                                        <label class="block"><span class="label">{{ __('setup.honors_when') }}</span>
+                                            <select name="honors_titles_when" class="input">
+                                                <option value="each_period" @selected(\App\Models\Setting::get('honors_titles_when') !== 'year_end')>{{ __('setup.each_period') }}</option>
+                                                <option value="year_end" @selected(\App\Models\Setting::get('honors_titles_when') === 'year_end')>{{ __('setup.year_end') }}</option>
+                                            </select>
+                                        </label>
+                                        @php $hl = array_filter(explode(',', (string) \App\Models\Setting::get('honors_titles_levels'))); @endphp
+                                        <x-stage-picker name="honors_titles_levels" :label="__('setup.honors_levels')" :selected="$hl ?: null" />
+                                        @error('honors_titles_levels')<p class="field-error">{{ $message }}</p>@enderror
+                                    </div>
+
+                                    <div role="tabpanel" id="subj-panel-scale" aria-labelledby="subj-tab-scale" x-show="tab === 'scale'" x-cloak class="space-y-4 pt-4" tabindex="0">
+                                        <h3 class="text-sm font-semibold text-slate-900 dark:text-white">Grading scale</h3>
+                                        @include('partials.grade-scale')
+                                        <div class="border-t border-slate-100 pt-4 dark:border-white/10">
+                                            <h3 class="mb-2 text-sm font-semibold text-slate-900 dark:text-white">{{ __('setup.transmutation') }}</h3>
+                                            @include('partials.transmutation', ['withToggle' => true])
+                                        </div>
+                                    </div>
                                 </div>
-                                <div class="border-t border-slate-100 pt-4 dark:border-white/10">
-                                    <span class="label">When do honor titles (With Honors, High, Highest) appear?</span>
-                                    <select name="honors_titles_when" class="input">
-                                        <option value="each_period" @selected(\App\Models\Setting::get('honors_titles_when') !== 'year_end')>Every grading period</option>
-                                        <option value="year_end" @selected(\App\Models\Setting::get('honors_titles_when') === 'year_end')>End of school year only</option>
-                                    </select>
-                                    @php $hl = array_filter(explode(',', (string) \App\Models\Setting::get('honors_titles_levels'))); @endphp
-                                    <x-level-picker class="mt-2" name="honors_titles_levels" label="Grade levels that get honor titles" :selected="$hl ?: null" help="All ticked = every level." />
-                                </div>
-                                <div class="border-t border-slate-100 pt-4 dark:border-white/10">
-                                    <h3 class="text-sm font-semibold text-slate-900">Grading scale</h3>
-                                    <p class="mb-3 text-xs text-slate-500">How grades look: 0–100 like DepEd, 1.00–5.00, a 4.0 GPA, letters, or your own. Kindergarten, grade school and college can each have their own – pick one below.</p>
-                                    @include('partials.grade-scale')
-                                </div>
-                                <div class="border-t border-slate-100 pt-4 dark:border-white/10">
-                                    <h3 class="text-sm font-semibold text-slate-900">Transmutation table</h3>
-                                    <p class="mb-3 text-xs text-slate-500">DepEd curves the weighted average (initial grade) into the quarterly grade, so 60 becomes 75. Turn it off for a plain weighted average.</p>
-                                    @include('partials.transmutation', ['withToggle' => true])
-                                </div>
-                                <p class="text-xs text-slate-500">Want to add or rename subjects? Use <a class="link" href="{{ route('crud.index', 'subjects') }}" target="_blank">Subjects</a> after setup.</p>
                             </div>
                             @break
 
