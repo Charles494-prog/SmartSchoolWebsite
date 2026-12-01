@@ -131,7 +131,7 @@ class PayMongoController extends Controller
             return back()->withInput()->withErrors(['pay_key' => __('payments.already_pending')]);
         }
         try {
-            [, $url] = (new PayMongo($g))->checkout($account, (float) $d['amount'], $d['purpose'] ?: __('payments.default_purpose', ['name' => $student->first_name]),
+            [, $url] = (new PayMongo($g))->checkout($account, (float) $d['amount'], ($d['purpose'] ?? null) ?: __('payments.default_purpose', ['name' => $student->first_name]),
                 $u, route('portal.account', ['paid' => 1]), route('portal.account'), $d['pay_key'] ?? null);
         } catch (PayMongoError $e) {
             return back()->withInput()->withErrors(['amount' => $e->getMessage()]);

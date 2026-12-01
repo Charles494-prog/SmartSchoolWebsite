@@ -25,6 +25,7 @@ class PayMongoTest extends TestCase
     {
         parent::setUp();
         $this->seed(DemoSeeder::class);
+        $this->withoutVite();
     }
 
     private function ready(): PaymentGateway
