@@ -1,0 +1,8 @@
+# Next session to-do (saved 2026-12-01)
+
+1. Bug sweep: crawl every page per role, browser-check new ConfirmDialog, centered success/error messages, wizard (drafts, step rail, typewriter); review Group 2 code.
+2. Installer / Windows startup: the setup wizard already asks the school setup questions, so remove the duplicate setup questions from the installer and Windows startup. KEEP only the "LAN (offline on school Wi-Fi) or Online" choice there. (User, 2026-12-01; confirm exact list of questions to drop before deleting.)
+3. Fonts: adopt the install site's fonts in the app: Bitter headings, Atkinson Hyperlegible body, Kalam (handwritten, like the site's "Big apps don't do a teacher's paperwork." tagline) for the wizard typewriter greeting and part intros. Self-host from ~/SmartSchoolInstallationWeb/assets/fonts.
+4. Wire setup/wizard.blade.php to lang/*/wizard.php keys (Taglish).
+5. Verify Arch VM: reinstall, then http://<vm-ip>:8000 from laptop (start script fix d52b27e).
+6. Group 3 (docs/MASTER-TASK-2026-12-02.md). Portfolio LAST.
