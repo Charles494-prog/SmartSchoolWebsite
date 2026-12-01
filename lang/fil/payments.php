@@ -2,7 +2,7 @@
 
 return [
     'title' => 'Online na bayad (PayMongo)',
-    'intro' => 'Hayaang magbayad ang mga pamilya gamit ang GCash, Maya, card at iba pa sa PayMongo. Awtomatikong naitatala at nabibigyan ng resibo ang bayad kapag kinumpirma ng PayMongo.',
+    'intro' => 'Hayaang magbayad ang mga pamilya gamit ang GCash, Maya, card at iba pa sa PayMongo. Awtomatikong naitatala at nabibigyan ng receipt ang bayad kapag kinumpirma ng PayMongo.',
     'step_keys' => '1. Ilagay ang mga API key',
     'step_keys_help' => 'Kopyahin mula sa PayMongo dashboard → Developers → API keys. Magsimula sa test keys.',
     'step_webhook' => '2. Ikonekta ang webhook',
@@ -53,7 +53,7 @@ return [
     'already_pending' => 'May naipadala ka nang bayad para dito. Hintaying makumpirma ito.',
     'default_purpose' => 'Bayarin sa paaralan ni :name',
     'pay_online' => 'Magbayad online ngayon',
-    'pay_online_help' => 'GCash, Maya, card at iba pa sa PayMongo. Awtomatikong ibibigay ang resibo.',
+    'pay_online_help' => 'GCash, Maya, card at iba pa sa PayMongo. Awtomatikong ibibigay ang receipt.',
     'amount' => 'Halaga',
     'continue' => 'Magpatuloy sa PayMongo',
     'returned' => 'Salamat! Itatala namin ang bayad kapag kinumpirma ng PayMongo – kadalasan sa loob ng isang minuto.',
