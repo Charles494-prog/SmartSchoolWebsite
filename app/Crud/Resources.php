@@ -400,6 +400,7 @@ class Resources
             ],
             'clinic-visits' => [
                 'module' => 'clinic',
+                'sensitive' => true,
                 'model' => Models\ClinicVisit::class, 'title' => 'Clinic visits', 'singular' => 'clinic visit',
                 'roles' => [Role::ADMIN, Role::NURSE], 'order' => ['visited_at', 'desc'], 'search' => ['complaint'], 'with' => ['student', 'employee'],
                 'help' => 'Students and staff. Health information is sensitive personal information under the Data Privacy Act. Only the nurse and administrator can see these records.',
@@ -436,6 +437,7 @@ class Resources
             ],
             'guidance-records' => [
                 'module' => 'guidance',
+                'sensitive' => true,
                 'model' => Models\GuidanceRecord::class, 'title' => 'Guidance records', 'singular' => 'guidance record',
                 'roles' => [Role::GUIDANCE], 'order' => ['recorded_on', 'desc'], 'search' => ['title'], 'with' => ['student'],
                 'help' => 'Confidential. Only guidance counselors can open these records (not even administrators).',

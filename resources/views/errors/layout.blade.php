@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" class="h-full">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="h-full">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -22,8 +22,8 @@
     <div class="code">@yield('code')</div>
     <h1>@yield('title')</h1>
     <p class="muted">@yield('message')</p>
-    <a class="btn" href="{{ url('/') }}">Go to home</a>
-    @if(request()->attributes->get('request_id'))<div class="rid">Reference: {{ request()->attributes->get('request_id') }}</div>@endif
+    <a class="btn" href="{{ url('/') }}">{{ __('ui.go_home') }}</a>
+    @if(request()->attributes->get('request_id'))<div class="rid">{{ __('ui.reference_short') }} {{ request()->attributes->get('request_id') }}</div>@endif
 </main>
 </body>
 </html>

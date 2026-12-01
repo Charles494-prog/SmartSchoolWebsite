@@ -30,16 +30,17 @@ class SystemHealthController extends Controller
         $maxBackup = (int) (Setting::get('backup_max_age_hours') ?: 36);
         $snapshot = $db->latest();
 
+        $wait = $pending !== null ? ' '.__('health.waiting', ['count' => $pending]) : '';
+        $wait .= $failed ? ', '.__('health.failed', ['count' => $failed]).'.' : ($pending !== null ? '.' : '');
         $checks = [
-            ['label' => 'Scheduler', 'ok' => $scheduler !== null && $scheduler <= 180,
-                'detail' => $scheduler === null ? 'Never seen. Start the scheduler (php artisan schedule:work).' : 'Last beat '.$this->ago($scheduler).'.'],
-            ['label' => 'Queue worker', 'ok' => $queue !== null && $queue <= 600 && ! $failed,
-                'detail' => ($queue === null ? 'Never seen. Start the queue worker.' : 'Last beat '.$this->ago($queue).'.')
-                    .($pending !== null ? " {$pending} waiting" : '').($failed ? ", {$failed} failed." : ($pending !== null ? '.' : ''))],
-            ['label' => 'Backups', 'ok' => $backupHours !== null && $backupHours <= $maxBackup,
-                'detail' => $last ? 'Last good backup '.$last->finished_at->format('M j, Y').' '.ampm($last->finished_at->format('H:i')).' ('.$backupHours.' h ago).' : 'No good backup yet.'],
-            ['label' => 'Disk space', 'ok' => $free === null || $total === null || $free / $total > 0.1,
-                'detail' => $free !== null ? $this->bytes($free).' free'.($total ? ' of '.$this->bytes($total) : '').'.' : 'Unknown on this server.'],
+            ['label' => __('health.scheduler'), 'ok' => $scheduler !== null && $scheduler <= 180,
+                'detail' => $scheduler === null ? __('health.scheduler_never') : __('health.last_beat', ['ago' => $this->ago($scheduler)])],
+            ['label' => __('health.queue'), 'ok' => $queue !== null && $queue <= 600 && ! $failed,
+                'detail' => ($queue === null ? __('health.queue_never') : __('health.last_beat', ['ago' => $this->ago($queue)])).$wait],
+            ['label' => __('health.backups'), 'ok' => $backupHours !== null && $backupHours <= $maxBackup,
+                'detail' => $last ? __('health.last_backup', ['when' => $last->finished_at->format('M j, Y').' '.ampm($last->finished_at->format('H:i')), 'hours' => $backupHours]) : __('health.no_backup')],
+            ['label' => __('health.disk'), 'ok' => $free === null || $total === null || $free / $total > 0.1,
+                'detail' => $free !== null ? ($total ? __('health.free_of', ['free' => $this->bytes($free), 'total' => $this->bytes($total)]) : __('health.free', ['free' => $this->bytes($free)])).'.' : __('health.disk_unknown')],
         ];
 
         return view('admin.system-health', [
@@ -53,7 +54,8 @@ class SystemHealthController extends Controller
 
     private function ago(int $s): string
     {
-        return $s < 120 ? $s.' seconds ago' : ($s < 7200 ? intdiv($s, 60).' minutes ago' : intdiv($s, 3600).' hours ago');
+        return $s < 120 ? trans_choice('health.seconds_ago', $s, ['count' => $s])
+            : ($s < 7200 ? trans_choice('health.minutes_ago', intdiv($s, 60), ['count' => intdiv($s, 60)]) : trans_choice('health.hours_ago', intdiv($s, 3600), ['count' => intdiv($s, 3600)]));
     }
 
     private function bytes(float|int $b): string
