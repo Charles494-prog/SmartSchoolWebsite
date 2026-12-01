@@ -25,7 +25,7 @@ return [
         'email' => 'Let\'s connect an email account so I can send alerts and receipts.',
         'access' => 'The safe settings are already picked. Change only what you need.',
         'chat' => 'Pick how chat messages get delivered. Simple refresh works for most schools.',
-        'data' =>'How long should I keep backups and records? The defaults work for most.',
+        'data' => 'How long should I keep backups and records? The defaults work for most.',
         'roles' => 'Who leads each department? Pick a preset, then name the heads.',
         'students' => 'Here\'s how students get in. Nothing to fill in, just a quick read.',
         'mobile' => 'Families and staff can use E-Skwela on their phones too.',

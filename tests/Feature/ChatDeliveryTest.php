@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Events\MessageSent;
 use App\Http\Controllers\ChatController;
 use App\Models\Conversation;
 use App\Models\Setting;
@@ -96,8 +97,8 @@ class ChatDeliveryTest extends TestCase
     public function test_message_still_saved_when_live_server_is_down(): void
     {
         [$a, $b, $c] = $this->pair();
-        Event::listen(\App\Events\MessageSent::class, fn () => throw new RuntimeException('Reverb is down'));
-        $this->assertFalse(ChatController::broadcast(new \App\Events\MessageSent($c->messages()->create(['user_id' => $a->id, 'body' => 'x']), $a->name, [$b->id])));
+        Event::listen(MessageSent::class, fn () => throw new RuntimeException('Reverb is down'));
+        $this->assertFalse(ChatController::broadcast(new MessageSent($c->messages()->create(['user_id' => $a->id, 'body' => 'x']), $a->name, [$b->id])));
         $this->actingAs($a)->postJson('/chat/'.$c->id, ['body' => 'Hello'])->assertOk();
         $this->actingAs($b)->getJson('/chat/'.$c->id)->assertOk()->assertJsonFragment(['body' => 'Hello']);
     }
@@ -110,6 +111,6 @@ class ChatDeliveryTest extends TestCase
         $this->actingAs($b)->getJson('/chat')->assertJson(['unread_messages' => 2]);
         $this->getJson('/chat/'.$c->id)->assertOk();
         $this->getJson('/chat')->assertJson(['unread_messages' => 0]);
-        $this->get('/dashboard')->assertSee('data-chat-badge', false);
+        $this->followingRedirects()->get('/dashboard')->assertOk()->assertSee('data-chat-badge', false);
     }
 }
