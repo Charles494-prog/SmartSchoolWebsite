@@ -59,4 +59,6 @@ return [
     'worker_started' => 'Na-start na. Baka abutin ng isang minuto bago mag-OK.',
     'worker_running' => 'Tumatakbo na ito.',
     'worker_failed' => 'Hindi nag-start. Pakisubukan ulit.',
+    'school_setup_title' => 'School setup',
+    'school_setup_subtitle' => 'Lahat ng nasa setup wizard, nasa iisang lugar. Agad na mag-a-apply ang mga pagbabago.',
 ];

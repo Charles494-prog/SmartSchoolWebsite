@@ -60,4 +60,6 @@ return [
     'worker_started' => 'Started. It may take a minute to show as OK.',
     'worker_running' => 'It is already running.',
     'worker_failed' => 'It did not start. Please try again.',
+    'school_setup_title' => 'School setup',
+    'school_setup_subtitle' => 'Everything from the setup wizard, in one place. Changes apply right away.',
 ];
