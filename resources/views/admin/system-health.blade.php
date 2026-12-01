@@ -20,7 +20,7 @@
                                 async go() {
                                     this.state = 'busy'; this.error = '';
                                     try {
-                                        const r = await fetch(@js($url), { method: 'POST', headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]').content, 'Accept': 'application/json' } });
+                                        const r = await fetch(@js($url), { method: 'POST', headers: { 'X-CSRF-TOKEN': document.querySelector('meta[name=csrf-token]')?.content, 'Accept': 'application/json' } });
                                         const d = await r.json().catch(() => ({}));
                                         if (!r.ok) throw new Error(d.message || @js(__('setup.try_again_msg')));
                                         this.state = @js($isBackup ? 'idle' : 'running');
