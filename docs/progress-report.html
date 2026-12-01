@@ -52,13 +52,13 @@ p.note{color:var(--mute);font-size:14px;margin:6px 0}
 <div class="counts" id="counts"></div>
 </div>
 <div class="legend"><span><i style="background:var(--done)"></i>Done</span><span><i style="background:var(--wip)"></i>In progress</span><span><i style="background:var(--todo)"></i>Not started</span><span style="color:var(--you)">Purple text = needs you</span></div>
-<p class="note">Each group opens into its pieces. Minutes are rough agent working time per piece. "With agents" assumes 2 agents in parallel (laptop memory limit) plus about 15 min per group for merging and the full test run. Time waiting for you is not counted.</p>
+<p class="note">Each group opens into its pieces. Minutes are rough agent working time per piece. "With agents" assumes 4 agents in parallel plus about 15 min per group for merging and the full test run. Time waiting for you is not counted.</p>
 <div id="groups"></div>
 </div>
 <script>
 {
 // [piece, minutes, percent done, note, needs-you]
-const UPDATED='Dec 1, 2026 · after PC crash recovery';
+const UPDATED='Dec 2, 2026 · 4 agents running';
 const G=[
 {t:'Done earlier · Roadmap phases 0–10, 13 and extras',s:'Merged',p:[
 ['Phases 0–9, 13 (setup, roles, timetable, gate, students, finance ledger, class cards, dashboards, indexing)',1200,100],
@@ -67,84 +67,55 @@ const G=[
 ['Phase 12 optional modules (import, calendar, substitution, conferences, discipline, early warning, trash, health, EN/FIL, onboarding)',300,100],
 ['Account access, visitor pass modes, per-level grading, transmutation, wizard v1 + presets v1',240,100],
 ['Assign teachers screen, substitute QR scan, no-class days on timetable',60,100],
+['Fonts (Bitter/Atkinson/Kalam), Superadmin first-run screen, desktop icon',30,100],
+['Chat delivery choice, typing, unread badge, draggable bubble; System health Start buttons; wizard grading tabs',90,100],
 ['Google sign-in flow',30,0],
 ['Phase 14 final security hardening (runs last)',90,0],
 ['Installation website screenshots',20,75,'','Waiting for your storyboard and the final look'],
 ]},
-{t:'Group 1 · Attendance, finance, bookstore, requests',s:'Done · waiting for your check',p:[
-['Attendance 500 fix (text minutes value) + regression test',15,100,'Merged; real phone camera not tested'],
-['Every 500 logs reference, user and impersonation',15,100,'Merged; real phone camera not tested'],
-['QR scanner: camera checks, switcher, torch, debounce, manual entry, offline queue',30,100,'Merged; real phone camera not tested'],
-['Checklist: one-tap status, mark all present, unsaved state, timezone',30,100,'Merged; real phone camera not tested'],
-['"Present today" fix',15,100,'Merged; real phone camera not tested'],
-['Finance/cashier bugs (reproduce every screen)',30,100,'Merged; 404/404 tests pass'],
-['Bookstore quantity + checkout fix',20,100,'Merged; 404/404 tests pass'],
-['Bookstore order steps (Ordered → Approved → Payment → Preparing → Ready → Completed)',25,100,'Merged; 404/404 tests pass'],
-['Document request steps + My requests page',40,100,'Merged'],
-['Language pick in first-login checklist',15,100,'Merged'],
+{t:'Group 1 · Attendance, finance, bookstore, requests',s:'Merged',p:[
+['Attendance 500 fix, QR scanner, checklist, "Present today"',90,100,'Real phone camera not tested'],
+['Finance/cashier, bookstore quantity + checkout + order steps',75,100],
+['Document request steps + My requests page',40,100],
+['Language pick in first-login checklist',15,100],
 ['Your check in EN and FIL',0,0,'','Open the pages and say "continue"'],
 ]},
-{t:'Group 2 · Wizard, Taglish, dialogs',s:'Built on branches · merge after your Group 1 check',p:[
-['1 Bigger wizard workspace (1280px, pinned header/footer)',10,90,'Built and tested on its branch; merge + full test run next'],
-['1 Left step rail with chapters and states',20,90,'Built and tested on its branch; merge + full test run next'],
-['2 In-wizard links open in a new tab',10,90,'Built and tested on its branch; merge + full test run next'],
-['2 Save drafts + unsaved-changes dialog',25,90,'Built and tested on its branch; merge + full test run next'],
-['2 "Resume school setup" banner',10,90,'Built and tested on its branch; merge + full test run next'],
-['4 Language choice on first screen (school default + per user)',15,90,'Built and tested on its branch; merge + full test run next'],
-['4 All wizard text in English + Taglish',30,60,'Strings written; wiring into wizard view after merge'],
-['4 Taglish glossary + test',15,90,'Built and tested on its branch; merge + full test run next'],
-['4 Font/theme preview page (3 options)',20,90,'Built and tested on its branch; merge + full test run next','Pick one of the three'],
-['4 Plain zeros, tabular numbers app-wide',10,90,'Built and tested on its branch; merge + full test run next'],
-['4 Typewriter greeting (warm welcome)',15,90,'Built and tested on its branch; merge + full test run next'],
-['7 One ConfirmDialog replaces every browser pop-up',30,90,'Built and tested on its branch; merge + full test run next'],
-['7 Centered success message (no side toasts), inline errors, error summary, network errors',25,90,'Built and tested on its branch; merge + full test run next'],
-['7 Undo after "Reset to DepEd default"',10,90,'Built and tested on its branch; merge + full test run next'],
+{t:'Group 2 · Wizard, Taglish, dialogs',s:'Merged',p:[
+['Bigger wizard, step rail, new-tab links, drafts, resume banner',75,100],
+['Language choice, English + Taglish wizard text, glossary',60,100],
+['Plain zeros, typewriter greeting, ConfirmDialog, centered success, undo reset',90,100],
 ]},
-{t:'Group 3 · Re-run wizard, presets, schedules, log, departments, divisions',s:'Waiting for Group 2',p:[
-['3 Run setup wizard again (admin, non-destructive)',20,0],
-['5 Preset scopes (config / staff / students) + no secrets',25,30,'v1 done'],
-['5 Named presets on the server',15,0],
-['5 Drop zone + preview with diff + conflicts',30,0],
-['6 Schedule data model + migrate old breaks',20,0],
-['6 Break editor with live timeline',30,0],
-['6 Per-level overrides, new/duplicate schedule',20,0],
-['9 Activity log retention explained + estimate + cleanup job',20,0],
-['10 Departments explained + preview',15,0],
-['10 Head combobox (remove drag-and-drop)',20,0],
-['10 Subject → department mapping',15,0],
-['11 Division wording + per-division scoping',30,30,'Divisions exist'],
+{t:'Group 3 · Re-run wizard, presets, schedules, log, departments, divisions',s:'Merged',p:[
+['Run setup wizard again, preset scopes, named presets, drop zone + diff',90,100],
+['Schedules: data model, break editor, per-level overrides',70,100],
+['Departments explained, head combobox, subject mapping',50,100],
+['Division wording + scoping',30,100],
+['9 Activity log retention + cleanup job',20,60,'Security agent finishing now'],
 ]},
-{t:'Group 4 · Payments and data migration',s:'Waiting for Group 3',p:[
-['8 Cash, bank and e-wallet methods + safe QR upload',30,0],
-['8 PayMongo keys, test connection, payment methods',30,0,'','PayMongo test keys'],
-['8 PayMongo webhook register + signature check + events',30,0],
-['8 Test payment, then go live',15,0,'','Run one test payment'],
-['14 Scoped .sql export (no secrets, re-auth, background job)',30,0],
-['14 Safe import: parse, whitelist, dry run, conflicts, rollback',35,0],
+{t:'Group 4 · Payments and data migration',s:'Mostly merged · "how families pay" running',p:[
+['8 PayMongo checkout + signed webhook',90,100],
+['8 How families pay: cash, bank, e-wallet channels + safe QR upload',30,85,'Agent writing tests + Filipino text'],
+['8 PayMongo test keys + one test payment, then go live',15,0,'','PayMongo test keys; run one test payment'],
+['14 Scoped .sql export + safe import',65,100],
 ]},
-{t:'Group 5 · Tertiary enrollment and mobile apps',s:'Waiting for Group 4',p:[
-['12 Enrollment mode per program',15,15,'College tables exist'],
-['12 Block sections + generator',25,0],
-['12 Self-enlistment window, units, prerequisites, conflicts',30,0],
-['12 Atomic seats + wait-list',25,0],
-['12 Majors',20,0],
-['12 Electives + groups + registrar dashboard',30,0],
-['13 Server URL + reachability checks',20,15,'API exists'],
-['13 Public school-info endpoint',10,0],
-['13 Signed QR/invite links + A4 handout',25,0],
-['13 One-time linking codes',20,0],
-['13 Tokens, devices, revoke',25,15,'Sanctum exists'],
-['13 Push relay interface + health panel',25,0,'','Test on a real phone'],
+{t:'Group 5 · College enrollment and mobile apps',s:'Mobile merged · college finishing',p:[
+['12 Offerings, atomic seats, wait-list, conflicts, approvals',80,100],
+['12 Self-enlist portal, menu, wizard part, Filipino text',60,75,'Agent adding text + tests'],
+['12 Block sections, majors, electives, registrar dashboard',75,60],
+['13 Server URL, school-info, QR invites, linking codes, devices, push relay',125,100],
+['13 Mobile settings in wizard + translated messages',30,100],
+['13 Test on a real phone',0,0,'','Install on a phone'],
 ]},
-{t:'Group 6 · How it works, honors, error pages, polish',s:'Waiting for Group 5',p:[
-['16 Guides as data + role resolution',20,0],
-['16 Admin school map with live status',30,0],
-['16 Teacher, registrar and other role guides + "Show me"',30,0],
-['16 Search, Start here card, first-week checklist',20,0],
-['17 Honors "Year so far" fix + shared function',25,0],
-['17 Expanded subject card layout fix',10,0],
-['18 Error pages 403/404/419/429/500/503',25,0],
-['19 Parent conferences slot preview + app-wide polish',20,0],
+{t:'Group 6 · How it works, honors, error pages, polish',s:'Merged',p:[
+['16 How it works guides per role + Show me + checklist',100,100],
+['17 Honors "Year so far" fix',35,100],
+['18 Error pages 403/404/419/429/500/503 (404 in your language)',25,100],
+['19 Parent conferences slot preview',20,100],
+]},
+{t:'Now running · checks before release',s:'2 agents',p:[
+['Security leftovers: rate limits, access logging of student records, English-only screens',45,40,'Agent running'],
+['Bug sweep: every role, every page, EN + FIL, no errors',60,40,'Agent running'],
+['Merge all, full test suite, build, push',30,0],
 ]},
 {t:'Portfolio (separate site)',s:'Waiting for your storyboard',p:[
 ['Original theme, interactive demos, favicon, layout fixes',120,100,'Live'],
@@ -159,7 +130,7 @@ let allW=0,allD=0,leftSeq=0,leftPar=0,done=0,wip=0,todo=0,you=0;
 const html=G.map((g,i)=>{
  let w=0,d=0,left=0;
  g.p.forEach(([n,m,p,,y])=>{const wt=Math.max(m,10);w+=wt;d+=wt*p/100;left+=m*(100-p)/100;if(p>=100)done++;else if(p>0)wip++;else todo++;if(y&&p<100)you++});
- const gp=Math.round(d/w*100), par=left>0?left/2+15:0;
+ const gp=Math.round(d/w*100), par=left>0?left/4+15:0;
  allW+=w;allD+=d;leftSeq+=left;leftPar+=par;
  const rows=g.p.map(([n,m,p,note,y])=>`<div class="row"><div><div class="n">${esc(n)}</div>${note?`<div class="d">${esc(note)}</div>`:''}${p<100&&m?`<div class="e">About ${fmt(m*(100-p)/100)} left</div>`:''}${y&&p<100?`<div class="y">Needs you: ${esc(y)}</div>`:''}</div><div class="track"><div class="fill" style="width:${p}%;background:${col(p)}"></div></div><div class="pct">${p}%</div></div>`).join('');
  return `<details class="grp"${i===1||i===2?' open':''}><summary><div><h2>${esc(g.t)}</h2><div class="gmeta">${g.p.length} pieces · <span class="eta">${left?fmt(left)+' alone, about '+fmt(par)+' with agents':'nothing left'}</span></div><div class="gstat">${esc(g.s)}</div></div><div class="track gtrack"><div class="fill" style="width:${gp}%;background:${col(gp)}"></div></div><div class="pct">${gp}%</div></summary><div class="pieces">${rows}</div></details>`;
