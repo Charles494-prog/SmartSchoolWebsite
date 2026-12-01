@@ -130,8 +130,29 @@ class Dashboard
     /** Today's daily (gate/adviser) attendance: status => count. */
     public static function todayAttendance(): Collection
     {
-        return AttendanceRecord::whereDate('date', today())->whereNull('class_subject_id')
-            ->selectRaw('status, count(*) c')->groupBy('status')->pluck('c', 'status');
+        // One status per student currently enrolled this school year (Asia/Manila "today").
+        // The daily (gate/adviser) record wins; schools that only take class attendance still count:
+        // a student marked in any class today counts once, with their best class status.
+        // (Before: only daily records were counted, so class-only schools always showed 0, and records
+        // of students from other school years or no longer enrolled were included.)
+        $sy = SchoolYear::current();
+        $rank = ['present' => 0, 'late' => 1, 'excused' => 2, 'absent' => 3];
+        $best = [];
+        AttendanceRecord::query()->whereDate('attendance_records.date', today())
+            ->whereIn('attendance_records.student_id', Enrollment::where('school_year_id', $sy?->id)->where('status', 'enrolled')->select('student_id'))
+            ->get(['attendance_records.student_id', 'attendance_records.class_subject_id', 'attendance_records.status'])
+            ->each(function ($r) use (&$best, $rank) {
+                $daily = $r->class_subject_id === null;
+                $cur = $best[$r->student_id] ?? null;
+                if (! isset($rank[$r->status]) || ($cur && $cur['daily'] && ! $daily)) {
+                    return;
+                }
+                if (! $cur || ($daily && ! $cur['daily']) || $rank[$r->status] < $rank[$cur['status']]) {
+                    $best[$r->student_id] = ['status' => $r->status, 'daily' => $daily];
+                }
+            });
+
+        return collect($best)->countBy('status');
     }
 
     /** Daily attendance rate (present + late over all marked) this month per grade level. */

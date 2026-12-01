@@ -14,6 +14,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
@@ -40,6 +41,25 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+        // Every reported error carries enough to find it from the reference ID on the error page:
+        // URL, method, the first app frame, and both the real and the effective (impersonated) user.
+        $exceptions->context(function () {
+            $request = request();
+            $effective = $request->user()?->id;
+
+            return [
+                'url' => $request->fullUrl(),
+                'method' => $request->method(),
+                'effective_user_id' => $effective,
+                'real_user_id' => $request->hasSession() ? ($request->session()->get('dev_real_user_id') ?? $effective) : $effective,
+            ];
+        });
+        $exceptions->report(function (Throwable $e) {
+            $frame = collect($e->getTrace())->first(fn ($f) => isset($f['file']) && str_starts_with($f['file'], app_path()));
+            if ($frame) {
+                Log::withContext(['origin' => str_replace(base_path().'/', '', $frame['file']).':'.$frame['line']]);
+            }
+        });
         // Never leak internals: JSON errors get a message + request ID only.
         $exceptions->render(function (Throwable $e, Request $request) {
             if (! $request->expectsJson() || config('app.debug')

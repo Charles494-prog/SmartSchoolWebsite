@@ -13,7 +13,7 @@ class Assignment extends Model
 
     protected $guarded = ['id'];
 
-    protected $casts = ['due_at' => 'datetime', 'max_score' => 'float', 'shuffle_questions' => 'boolean', 'shuffle_answers' => 'boolean', 'allow_comments' => 'boolean', 'track_reads' => 'boolean', 'available_from' => 'datetime', 'available_until' => 'datetime', 'access_code' => 'encrypted', 'attempt_cooldown' => 'integer', 'position' => 'integer'];
+    protected $casts = ['due_at' => 'datetime', 'max_score' => 'float', 'shuffle_questions' => 'boolean', 'shuffle_answers' => 'boolean', 'allow_comments' => 'boolean', 'track_reads' => 'boolean', 'available_from' => 'datetime', 'available_until' => 'datetime', 'access_code' => 'encrypted', 'attempt_cooldown' => 'integer', 'time_limit' => 'integer', 'position' => 'integer'];
 
     public const ATTEMPT_GRADING = ['highest' => 'Highest attempt', 'latest' => 'Last attempt', 'first' => 'First attempt', 'average' => 'Average of all attempts'];
 

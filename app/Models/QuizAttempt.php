@@ -25,7 +25,7 @@ class QuizAttempt extends Model
     /** When time runs out (null = no limit). */
     public function deadline(): ?Carbon
     {
-        $m = $this->assignment->time_limit;
+        $m = (int) $this->assignment->time_limit;
 
         return $m ? $this->started_at->copy()->addMinutes($m) : null;
     }

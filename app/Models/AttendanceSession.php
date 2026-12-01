@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -14,7 +15,7 @@ class AttendanceSession extends Model
 
     protected $guarded = ['id'];
 
-    protected $casts = ['date' => 'date', 'started_at' => 'datetime', 'closed_at' => 'datetime'];
+    protected $casts = ['date' => 'date', 'started_at' => 'datetime', 'closed_at' => 'datetime', 'grace_minutes' => 'integer'];
 
     public function classSubject(): BelongsTo
     {
@@ -29,7 +30,7 @@ class AttendanceSession extends Model
     /** Arriving after this moment counts as late. */
     public function lateAfter(): Carbon
     {
-        return $this->started_at->copy()->addMinutes($this->grace_minutes);
+        return $this->started_at->copy()->addMinutes((int) $this->grace_minutes);
     }
 
     public function isOpen(): bool
@@ -37,7 +38,7 @@ class AttendanceSession extends Model
         return $this->closed_at === null;
     }
 
-    public static function openFor(ClassSubject $c, ?Carbon $day = null): ?self
+    public static function openFor(ClassSubject $c, ?CarbonInterface $day = null): ?self
     {
         return static::where('class_subject_id', $c->id)->whereDate('date', ($day ?? now())->toDateString())->whereNull('closed_at')->latest('started_at')->first();
     }

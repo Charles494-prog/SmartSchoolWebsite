@@ -337,7 +337,7 @@ class Quiz
         if (! $a->attempt_cooldown || ! $last) {
             return null;
         }
-        $at = $last->finished_at->copy()->addMinutes($a->attempt_cooldown);
+        $at = $last->finished_at->copy()->addMinutes((int) $a->attempt_cooldown);
 
         return $at->isFuture() ? Carbon::instance($at) : null;
     }

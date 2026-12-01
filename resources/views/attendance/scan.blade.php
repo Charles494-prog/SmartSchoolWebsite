@@ -44,7 +44,8 @@
 
                 {{-- Camera --}}
                 <div x-show="camOpen" x-cloak class="relative flex-1 overflow-hidden bg-black">
-                    <div id="qr-reader" class="absolute inset-0"></div>
+                    <div id="qr-reader" class="absolute inset-0" x-show="!native"></div>
+                    <video x-ref="video" x-show="native" class="absolute inset-0 h-full w-full object-cover" playsinline muted></video>
                     <div x-show="camera" class="pointer-events-none absolute inset-0 flex items-center justify-center">
                         <div class="relative aspect-square w-[min(60%,55vh)] rounded-3xl shadow-[0_0_0_9999px_rgba(0,0,0,.45)]">
                             <span class="absolute -top-1 -left-1 h-10 w-10 rounded-tl-3xl border-t-4 border-l-4 border-white"></span>
@@ -55,7 +56,8 @@
                         </div>
                     </div>
                     <div class="absolute top-3 right-3 flex gap-2">
-                        <button type="button" class="flex h-11 w-11 items-center justify-center rounded-full bg-black/50 backdrop-blur hover:bg-black/70" x-show="cameras.length > 1" x-on:click="switchCam()" aria-label="Switch camera"><x-icon name="repeat" class="h-5 w-5" /></button>
+                        <button type="button" class="flex h-11 w-11 items-center justify-center rounded-full bg-black/50 backdrop-blur hover:bg-black/70" x-show="cameras.length > 1" x-on:click="switchCam()" aria-label="{{ __('attendance.switch_camera') }}" title="{{ __('attendance.switch_camera') }}"><x-icon name="repeat" class="h-5 w-5" /></button>
+                        <button type="button" class="flex h-11 w-11 items-center justify-center rounded-full bg-black/50 backdrop-blur hover:bg-black/70" x-show="torchOk" x-cloak x-on:click="toggleTorch()" :aria-pressed="torch" :aria-label="torch ? @js(__('attendance.torch_off')) : @js(__('attendance.torch_on'))"><x-icon name="sparkles" class="h-5 w-5" /></button>
                         <button type="button" class="flex h-11 items-center gap-2 rounded-full bg-black/50 px-4 text-sm font-medium backdrop-blur hover:bg-black/70" x-on:click="closeCam()" aria-label="Stop camera"><x-icon name="x" class="h-5 w-5" /> Stop</button>
                     </div>
                     <div x-show="!camera && !camError" class="absolute inset-0 flex flex-col items-center justify-center gap-3 text-white/80">
@@ -66,20 +68,15 @@
                         <div role="alert" class="max-h-[80%] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5 text-sm text-slate-700 shadow-2xl dark:bg-slate-900 dark:text-slate-200">
                 <template x-if="camError === 'insecure'">
                     <div>
-                        <p class="font-semibold">The camera is blocked on this address</p>
-                        <p class="mt-1">Browsers only allow the camera on secure (https://) addresses or on the server computer itself. You opened <b x-text="location.origin"></b>.</p>
-                        <p class="mt-2 font-semibold">Ways to fix it</p>
-                        <ol class="mt-1 list-decimal space-y-1 pl-5">
-                            <li><b>Use a USB QR scanner</b> – it works on any address, no camera needed. Just scan into the box above.</li>
-                            <li><b>On the server computer</b>, open <code>http://localhost:8000/attendance/scan</code> instead – the camera is allowed there.</li>
-                            <li><b>On this device (Chrome, Brave, Edge):</b> open <code>chrome://flags/#unsafely-treat-insecure-origin-as-secure</code> (Brave: <code>brave://flags/…</code>), turn it on, type <b x-text="location.origin"></b> in the box, click <b>Relaunch</b>, then try again.</li>
-                            <li><b>When E-Skwela is Online</b> (on a web host with HTTPS) the camera works everywhere.</li>
-                        </ol>
+                        <p class="font-semibold">{{ __('attendance.cam_insecure_title') }}</p>
+                        <p class="mt-1">{{ __('attendance.cam_insecure_body', ['origin' => request()->getSchemeAndHttpHost()]) }}</p>
+                        <p class="mt-2">{{ __('attendance.cam_insecure_fix') }}</p>
                     </div>
                 </template>
-                <p x-show="camError === 'denied'">Camera permission was refused. Click the camera icon in the address bar, choose <b>Allow</b>, then press <b>Use camera</b> again.</p>
-                <p x-show="camError === 'none'">No camera was found on this device. Plug in a webcam or use a USB QR scanner.</p>
-                <p x-show="camError === 'other'">The camera could not start. Close other apps using the camera and try again, or use a USB QR scanner.</p>
+                <p x-show="camError === 'denied'">{{ __('attendance.cam_denied') }}</p>
+                <p x-show="camError === 'none'">{{ __('attendance.cam_none') }}</p>
+                <p x-show="camError === 'busy'">{{ __('attendance.cam_busy') }}</p>
+                <p x-show="camError === 'other'">{{ __('attendance.cam_other') }}</p>
                         </div>
                     </div>
                     <p x-show="camera" class="absolute inset-x-0 bottom-4 text-center text-sm text-white/80">Hold the ID card's QR code inside the frame</p>
@@ -118,6 +115,7 @@
                 <label for="scan-box" class="text-sm font-medium text-slate-600 dark:text-slate-300">Card won't scan? Type the student no. or LRN:</label>
                 <input id="scan-box" x-ref="box" x-model="code" class="input h-10 min-w-40 flex-1" placeholder="e.g. 2026-0001" autocomplete="off" autofocus>
                 <button class="btn h-10">Check in</button>
+                <p class="w-full text-sm font-medium text-amber-700 dark:text-amber-300" x-show="queue.length" x-cloak role="status" x-text="queueLabel()"></p>
                 <p class="w-full text-xs text-slate-400">Using a USB QR scanner? Just scan – it types into this box automatically.</p>
             </form>
         </div>
@@ -191,18 +189,38 @@
                 async enterFull() { this.full = true; try { await document.documentElement.requestFullscreen?.() } catch (e) {} this.$nextTick(() => this.$refs.box.focus()) },
                 async exitFull() { this.full = false; if (document.fullscreenElement) { try { await document.exitFullscreen() } catch (e) {} } },
                 overstay: null, code: '', classId: '{{ $selected ?: '' }}', last: null, recent: [], camera: false, cam: null, busy: false, lastCode: '', lastAt: 0,
-                init() { setInterval(() => { const a = document.activeElement; if (a !== this.$refs.box && !(a && /SELECT|INPUT|TEXTAREA/.test(a.tagName))) this.$refs.box.focus() }, 1500) },
+                queue: [], flushing: false, queueKey: 'ss.scanQueue.{{ auth()->id() }}', labels: @js(__('attendance.result')), queueLabels: @js([__('attendance.queued_count', ['count' => 1]), __('attendance.queued_count', ['count' => 2])]),
+                queueLabel() { const n = this.queue.length; return n === 1 ? this.queueLabels[0] : this.queueLabels[1].replace('2', n) },
+                loadQueue() { try { this.queue = JSON.parse(localStorage.getItem(this.queueKey) || '[]').filter((q) => q.day === new Date().toDateString()) } catch (e) { this.queue = [] } },
+                saveQueue() { try { localStorage.setItem(this.queueKey, JSON.stringify(this.queue)) } catch (e) {} },
+                // One queued scan per code + class: a repeat while offline is not stored twice.
+                enqueue(code, classId) { const key = code + '|' + (classId || ''); if (!this.queue.some((q) => q.key === key)) { this.queue.push({ key, code, class_id: classId || null, scanned_at: new Date().toISOString(), day: new Date().toDateString() }); this.saveQueue() } },
+                async flush() {
+                    if (this.flushing || !this.queue.length || !navigator.onLine) return; this.flushing = true;
+                    for (const q of [...this.queue]) {
+                        try { const r = await this.post('{{ route('attendance.checkin') }}', { code: q.code, class_id: q.class_id, scanned_at: q.scanned_at }); if (r.status >= 500 || r.status === 429) break; const j = await r.json().catch(() => ({ ok: false, status: 'invalid' })); this.queue = this.queue.filter((x) => x.key !== q.key); this.saveQueue(); this.record(j) } catch (e) { break }
+                    }
+                    this.flushing = false;
+                },
+                post(url, body) { return fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' }, body: JSON.stringify(body) }) },
+                record(j) { this.recent.unshift({ ...j, time: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }), key: Date.now() + Math.random() }); this.recent = this.recent.slice(0, 30); this.tally(j) },
+                init() { this.loadQueue(); window.addEventListener('online', () => this.flush()); setInterval(() => this.flush(), 15000); this.flush(); setInterval(() => { const a = document.activeElement; if (a !== this.$refs.box && !(a && /SELECT|INPUT|TEXTAREA/.test(a.tagName))) this.$refs.box.focus() }, 1500) },
                 beep(ok) { try { const a = new AudioContext(), o = a.createOscillator(); o.frequency.value = ok ? 880 : 220; o.connect(a.destination); o.start(); o.stop(a.currentTime + 0.15) } catch (e) {} },
                 async send(code) {
                     code = (code || '').trim(); if (!code || this.busy) return;
+                    // Debounce: the camera sees the same card many times per second.
                     if (code === this.lastCode && Date.now() - this.lastAt < 4000) return;
                     this.lastCode = code; this.lastAt = Date.now(); this.busy = true;
+                    const visitor = code.startsWith('VP-') && {{ $gate || $canGate ? 'true' : 'false' }} && !this.classId; // visitor passes go to the gate logbook
                     try {
-                        const visitor = code.startsWith('VP-') && {{ $gate || $canGate ? 'true' : 'false' }} && !this.classId; // visitor passes go to the gate logbook
-                        const r = await fetch(visitor ? '{{ Route::has('gate.passes.scan') && \App\Support\School::module('gate') ? route('gate.passes.scan') : '' }}' : '{{ route('attendance.checkin') }}', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': '{{ csrf_token() }}' }, body: JSON.stringify(visitor ? { code } : { code, class_id: this.classId || null }) });
-                        this.last = await r.json();
-                    } catch (e) { this.last = { ok: false, message: 'Connection problem – try again.' } }
-                    this.flash = true; clearTimeout(this.flashTimer); this.flashTimer = setTimeout(() => this.flash = false, 3500); this.beep(this.last.ok); this.recent.unshift({ ...this.last, time: new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' }), key: Date.now() + Math.random() }); this.recent = this.recent.slice(0, 30); this.tally(this.last); if (this.last.status === 'overstayed_out') { this.overstay = this.last; this.$nextTick(() => this.$refs.overstayOk && this.$refs.overstayOk.focus()); }
+                        const r = await this.post(visitor ? '{{ Route::has('gate.passes.scan') && \App\Support\School::module('gate') ? route('gate.passes.scan') : '' }}' : '{{ route('attendance.checkin') }}', visitor ? { code } : { code, class_id: this.classId || null });
+                        if (r.status === 422) { this.last = { ok: false, status: 'invalid', message: this.labels.invalid } }
+                        else { this.last = await r.json() }
+                    } catch (e) {
+                        if (visitor) { this.last = { ok: false, status: 'network', message: this.labels.network } }
+                        else { this.enqueue(code, this.classId); this.last = { ok: true, status: 'queued', message: this.labels.queued, name: code } }
+                    }
+                    this.flash = true; clearTimeout(this.flashTimer); this.flashTimer = setTimeout(() => this.flash = false, 3500); this.beep(this.last.ok); this.record(this.last); if (this.last.status === 'overstayed_out') { this.overstay = this.last; this.$nextTick(() => this.$refs.overstayOk && this.$refs.overstayOk.focus()); }
                     this.code = ''; this.busy = false;
                 },
                 counts: { in: 0, late: 0, out: 0, err: 0 },
@@ -210,12 +228,17 @@
                 initials(n) { return (n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() },
                 tone(r) {
                     if (!r) return {};
-                    if (!r.ok) return { label: r.status === 'inactive' ? 'Not active' : (r.status === 'expired' ? 'Pass expired' : (r.status === 'used' ? 'Pass used up' : (r.status === 'revoked' ? 'Pass cancelled' : 'Not recognized'))), short: 'Problem', solid: 'bg-rose-600', pill: 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300', card: 'border-rose-300 bg-rose-50 dark:border-rose-500/40 dark:bg-rose-500/10' };
-                    if (r.status === 'late') return { label: 'Checked IN – late', short: 'Late', solid: 'bg-amber-500', pill: 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300', card: 'border-amber-300 bg-amber-50 dark:border-amber-500/40 dark:bg-amber-500/10' };
+                    if (!r.ok) {
+                        const pass = { expired: 'Pass expired', used: 'Pass used up', revoked: 'Pass cancelled' }[r.status];
+                        const warn = r.status === 'wrong_class' || r.status === 'inactive';
+                        return { label: pass || this.labels[r.status] || this.labels.unknown, short: this.labels[r.status] || 'Problem', solid: warn ? 'bg-orange-700' : 'bg-rose-600', pill: 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300', card: 'border-rose-300 bg-rose-50 dark:border-rose-500/40 dark:bg-rose-500/10' };
+                    }
+                    if (r.status === 'queued') return { label: this.labels.queued, short: 'Queued', solid: 'bg-slate-700', pill: 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200', card: 'border-slate-300 bg-slate-50 dark:border-slate-600 dark:bg-slate-800' };
+                    if (r.status === 'late') return { label: this.labels.late, short: 'Late', solid: 'bg-amber-500', pill: 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300', card: 'border-amber-300 bg-amber-50 dark:border-amber-500/40 dark:bg-amber-500/10' };
                     if (r.status === 'overstayed_out') return { label: 'Guest overstayed – checked OUT', short: 'Overstayed', solid: 'bg-amber-600', pill: 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300', card: 'border-amber-300 bg-amber-50 dark:border-amber-500/40 dark:bg-amber-500/10' };
-                    if (r.status === 'out') return { label: 'Checked OUT', short: 'Out', solid: 'bg-slate-700', pill: 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200', card: 'border-slate-300 bg-slate-50 dark:border-slate-600 dark:bg-slate-800' };
-                    if (r.status === 'already') return { label: 'Already scanned', short: 'Repeat', solid: 'bg-blue-600', pill: 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300', card: 'border-blue-300 bg-blue-50 dark:border-blue-500/40 dark:bg-blue-500/10' };
-                    return { label: 'Checked IN', short: 'In', solid: 'bg-emerald-600', pill: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300', card: 'border-emerald-300 bg-emerald-50 dark:border-emerald-500/40 dark:bg-emerald-500/10' };
+                    if (r.status === 'out') return { label: this.labels.out, short: 'Out', solid: 'bg-slate-700', pill: 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200', card: 'border-slate-300 bg-slate-50 dark:border-slate-600 dark:bg-slate-800' };
+                    if (r.status === 'already') return { label: this.labels.already, short: 'Repeat', solid: 'bg-blue-600', pill: 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300', card: 'border-blue-300 bg-blue-50 dark:border-blue-500/40 dark:bg-blue-500/10' };
+                    return { label: this.labels.present, short: 'In', solid: 'bg-emerald-600', pill: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300', card: 'border-emerald-300 bg-emerald-50 dark:border-emerald-500/40 dark:bg-emerald-500/10' };
                 },
                 camError: '', camOpen: false, cameras: [], camIndex: 0, flash: false, flashTimer: null,
                 async openCam() {
@@ -226,26 +249,55 @@
                     await this.stopCam(); this.camOpen = false; this.camError = '';
                     this.$nextTick(() => this.$refs.box.focus());
                 },
+                native: false, stream: null, torch: false, torchOk: false, detector: null,
+                async listCams() { try { return (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === 'videoinput' && d.deviceId).map((d) => ({ id: d.deviceId, label: d.label })) } catch (e) { return [] } },
                 async startCam() {
-                    // Browsers only allow the camera on https:// or localhost.
+                    // Browsers only allow the camera on https:// or localhost (a LAN http:// address is not a secure context).
                     if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) { this.camError = 'insecure'; return }
                     await this.$nextTick();
                     try {
-                        if (!this.cameras.length) { try { this.cameras = await Html5Qrcode.getCameras() } catch (e) { this.cameras = [] } }
-                        if (this.cameras.length && !this.camPicked) { const saved = localStorage.getItem('ss.scanCam'); const i = this.cameras.findIndex((c) => c.id === saved); if (i >= 0) this.camIndex = i; this.camPicked = true }
-                        this.cam = new Html5Qrcode('qr-reader');
-                        const source = this.cameras[this.camIndex]?.id || { facingMode: 'environment' };
-                        await this.cam.start(source, { fps: 12, qrbox: (w, h) => { const m = Math.floor(Math.min(w, h) * 0.7); return { width: m, height: m } } }, (t) => this.send(t));
-                        this.camera = true;
+                        if (!this.cameras.length) this.cameras = await this.listCams();
+                        if (this.cameras.length && !this.camPicked) { let saved = null; try { saved = localStorage.getItem('ss.scanCam') } catch (e) {} const i = this.cameras.findIndex((c) => c.id === saved); if (i >= 0) this.camIndex = i; this.camPicked = true }
+                        const id = this.cameras[this.camIndex]?.id;
+                        let formats = [];
+                        try { formats = 'BarcodeDetector' in window ? await BarcodeDetector.getSupportedFormats() : [] } catch (e) {}
+                        if (formats.includes('qr_code')) {
+                            // Native detector: faster and lighter; html5-qrcode stays as the fallback.
+                            this.native = true; this.detector = new BarcodeDetector({ formats: ['qr_code'] });
+                            this.stream = await navigator.mediaDevices.getUserMedia({ video: id ? { deviceId: { exact: id } } : { facingMode: 'environment' } });
+                            this.$refs.video.srcObject = this.stream; await this.$refs.video.play();
+                            if (!this.cameras.some((c) => c.label)) this.cameras = await this.listCams(); // labels appear only after permission
+                            this.camera = true; this.loop();
+                        } else {
+                            this.native = false;
+                            this.cam = new Html5Qrcode('qr-reader');
+                            await this.cam.start(id || { facingMode: 'environment' }, { fps: 12, qrbox: (w, h) => { const m = Math.floor(Math.min(w, h) * 0.7); return { width: m, height: m } } }, (t) => this.send(t));
+                            if (!this.cameras.some((c) => c.label)) this.cameras = await this.listCams();
+                            this.camera = true;
+                        }
+                        try { this.torchOk = !!this.track()?.getCapabilities?.().torch } catch (e) { this.torchOk = false }
                     } catch (e) {
-                        this.camera = false; this.cam = null;
-                        this.camError = /NotAllowed|Permission/i.test(String(e)) ? 'denied' : /NotFound|no camera|Requested device/i.test(String(e)) ? 'none' : 'other';
+                        await this.stopCam();
+                        const n = (e && e.name) || String(e);
+                        this.camError = /NotAllowed|Permission|Security/i.test(n) ? 'denied' : /NotFound|Overconstrained|no camera|Requested device/i.test(n) ? 'none' : /NotReadable|TrackStart|in use/i.test(n) ? 'busy' : 'other';
                     }
                 },
+                async loop() {
+                    while (this.native && this.stream) {
+                        try { const codes = await this.detector.detect(this.$refs.video); if (codes[0]?.rawValue) this.send(codes[0].rawValue) } catch (e) {}
+                        await new Promise((r) => setTimeout(r, 120));
+                    }
+                },
+                track() { return this.stream ? this.stream.getVideoTracks()[0] : (this.cam?.getRunningTrackCapabilities ? { getCapabilities: () => this.cam.getRunningTrackCapabilities(), applyConstraints: (c) => this.cam.applyVideoConstraints(c) } : null) },
+                async toggleTorch() { try { await this.track().applyConstraints({ advanced: [{ torch: !this.torch }] }); this.torch = !this.torch } catch (e) { this.torchOk = false } },
                 async switchCam() { this.camIndex = (this.camIndex + 1) % this.cameras.length; await this.pickCam() },
                 camPicked: false,
-                async pickCam() { if (this.cameras[this.camIndex]) localStorage.setItem('ss.scanCam', this.cameras[this.camIndex].id); this.camError = ''; await this.stopCam(); await this.startCam() },
-                async stopCam() { if (this.cam) { try { await this.cam.stop(); this.cam.clear() } catch (e) {} } this.cam = null; this.camera = false }
+                async pickCam() { try { if (this.cameras[this.camIndex]) localStorage.setItem('ss.scanCam', this.cameras[this.camIndex].id) } catch (e) {} this.camError = ''; await this.stopCam(); await this.startCam() },
+                async stopCam() {
+                    if (this.stream) { this.stream.getTracks().forEach((t) => t.stop()); this.stream = null }
+                    if (this.cam) { try { await this.cam.stop(); this.cam.clear() } catch (e) {} }
+                    this.cam = null; this.camera = false; this.native = false; this.torch = false; this.torchOk = false;
+                }
             }
         }
     </script>

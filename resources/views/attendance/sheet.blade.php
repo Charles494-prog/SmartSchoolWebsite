@@ -31,7 +31,7 @@
     @elseif($students->isEmpty())
         <div class="card"><x-empty icon="users" title="No students in {{ $section->label() }} yet" text="The registrar adds students to this section in Classes & sections." /></div>
     @else
-    <form method="post" action="{{ route('attendance.save') }}" data-offline-queue="Daily attendance" x-data="sheet(@js($rows))">
+    <form method="post" action="{{ route('attendance.save') }}" data-offline-queue="Daily attendance" x-data="sheet(@js($rows))" x-on:submit="if (busy) { $event.preventDefault(); return } busy = true">
         @csrf
         <input type="hidden" name="section_id" value="{{ $section->id }}"><input type="hidden" name="date" value="{{ $date->toDateString() }}">
 
@@ -47,18 +47,19 @@
 
         <div class="card p-0">
             <div class="flex flex-wrap items-center gap-2 border-b border-slate-100 px-5 py-3 dark:border-white/10">
-                <span class="flex-1 text-sm text-slate-500"><span x-text="students.length"></span> students</span>
+                <span class="text-sm text-slate-500"><span x-text="students.length"></span> students</span>
+                <label class="flex-1 min-w-48"><span class="sr-only">{{ __('attendance.search') }}</span><input type="search" x-model="q" class="input min-h-11 py-1.5 text-sm" placeholder="{{ __('attendance.search') }}"></label>
                 <label class="flex cursor-pointer items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
                     <button type="button" role="switch" :aria-checked="showAll" @click="showAll=!showAll" :class="showAll ? 'bg-slate-900 dark:bg-white' : 'bg-slate-300 dark:bg-white/20'" class="relative inline-flex h-5 w-9 rounded-full transition">
                         <span :class="showAll ? 'translate-x-4 dark:bg-slate-900' : 'translate-x-0.5'" class="mt-0.5 inline-block h-4 w-4 rounded-full bg-white shadow transition"></span>
                     </button>
                     Show every day
                 </label>
-                <div class="flex flex-wrap gap-2"><button type="button" @click="all('present')" class="btn btn-sm">Mark blank as present</button><button type="button" @click="all('absent')" class="btn btn-sm">Mark blank as absent</button></div>
+                <div class="flex flex-wrap gap-2"><button type="button" @click="all('present')" class="btn min-h-11">Mark blank as present</button><button type="button" @click="all('absent')" class="btn min-h-11">Mark blank as absent</button></div>
             </div>
             <ul class="divide-y divide-slate-100 dark:divide-white/5">
                 <template x-for="(s, i) in students" :key="s.id">
-                    <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3">
+                    <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3" x-show="match(s)">
                         <input type="hidden" :name="`status[${s.id}]`" :value="s.status" :disabled="!s.status">
                         <div class="flex min-w-0 flex-1 items-center gap-3" style="min-width: 14rem">
                             <template x-if="s.photo"><img :src="s.photo" class="h-9 w-9 rounded-full object-cover" alt=""></template>
@@ -80,7 +81,7 @@
                             <template x-for="opt in opts" :key="opt.k">
                                 <button type="button" role="radio" :aria-checked="s.status === opt.k" @click="s.status = opt.k"
                                         :class="s.status === opt.k ? opt.on : 'text-slate-500 hover:text-slate-800 dark:hover:text-slate-200'"
-                                        class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition"><span x-show="s.status === opt.k" class="h-1.5 w-1.5 rounded-full" :class="opt.dot"></span><span x-text="opt.l"></span></button>
+                                        class="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition"><span x-show="s.status === opt.k" class="h-1.5 w-1.5 rounded-full" :class="opt.dot"></span><span x-text="opt.l"></span></button>
                             </template>
                         </div>
 
@@ -102,8 +103,9 @@
 
         <div class="sticky bottom-0 z-20 mt-6 -mx-4 border-t border-slate-200 bg-white/90 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 dark:border-white/10 dark:bg-slate-900/90">
             <div class="flex flex-wrap items-center justify-end gap-3">
+                <span class="mr-auto text-sm font-medium text-amber-700 dark:text-amber-300" x-show="changed()" x-cloak role="status" x-text="unsavedLabel()"></span>
                 <span class="text-sm text-slate-500">Parents are notified for absent and late students.</span>
-                <button class="btn btn-primary">Save attendance</button>
+                <button class="btn btn-primary min-h-11" :disabled="busy" :aria-busy="busy"><span x-text="busy ? @js(__('attendance.saving')) : @js(__('attendance.save'))">{{ __('attendance.save') }}</span></button>
             </div>
         </div>
     </form>
@@ -116,8 +118,12 @@
                 excused: ['E', 'Excused', 'bg-sky-100 text-sky-800 dark:bg-sky-500/20 dark:text-sky-200'],
             };
             return {
-                students, days: @js($days), today: '{{ $date->toDateString() }}', showAll: localStorage.attHistory === '1',
-                init() { this.$watch('showAll', v => localStorage.attHistory = v ? '1' : '0') },
+                q: '', busy: false, orig: Object.fromEntries(students.map(s => [s.id, s.status])), unsavedLabels: @js([__('attendance.unsaved', ['count' => 1]), __('attendance.unsaved', ['count' => 2])]),
+                match(s) { const q = this.q.trim().toLowerCase(); return !q || s.name.toLowerCase().includes(q) },
+                changed() { return this.students.filter(s => s.status !== this.orig[s.id]).length },
+                unsavedLabel() { const n = this.changed(); return n === 1 ? this.unsavedLabels[0] : this.unsavedLabels[1].replace('2', n) },
+                students, days: @js($days), today: '{{ $date->toDateString() }}', showAll: (() => { try { return localStorage.attHistory === '1' } catch (e) { return false } })(),
+                init() { this.$watch('showAll', v => { try { localStorage.attHistory = v ? '1' : '0' } catch (e) {} }); window.addEventListener('beforeunload', (e) => { if (this.changed() && !this.busy) e.preventDefault() }) },
                 cell(s, d) {
                     const st = d === this.today ? s.status : (s.history[d] || null);
                     if (!st) return { short: '', name: 'No record', cls: 'bg-slate-100 dark:bg-white/5' };

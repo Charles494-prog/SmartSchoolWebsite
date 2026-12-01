@@ -23,34 +23,70 @@
             <button class="btn btn-primary mt-5 min-h-11" :disabled="busy">Start now</button>
         </form>
     @else
-        <form method="post" action="{{ route('class-attendance.save', $class) }}" class="card p-0" data-offline-queue="Class attendance" x-data="{ busy: false }" x-on:submit="busy = true">@csrf
+@php
+            $rows = $students->map(fn ($st) => ['id' => $st->id, 'name' => $st->full_name, 'status' => old('status.'.$st->id, $records[$st->id]->status ?? null),
+                'scanned' => ($records[$st->id]->method ?? null) === 'qr' ? ampm(substr((string) $records[$st->id]->time_in, 0, 5)) : null])->values();
+        @endphp
+        <form method="post" action="{{ route('class-attendance.save', $class) }}" class="card p-0" data-offline-queue="Class attendance" x-data="checklist(@js($rows))" x-on:submit="if (busy) { $event.preventDefault(); return } busy = true">@csrf
             <input type="hidden" name="taken_on" value="{{ today()->toDateString() }}">
-            <div class="flex flex-wrap items-center gap-3 border-b border-slate-200 px-6 py-4 dark:border-white/10">
+            <div class="flex flex-wrap items-center gap-3 border-b border-slate-200 px-4 py-4 sm:px-6 dark:border-white/10">
                 <p class="flex-1 text-sm">Started {{ ampm($session->started_at->format('H:i')) }} · late after <b>{{ ampm($session->lateAfter()->format('H:i')) }}</b> ({{ $session->grace_minutes }} min grace)</p>
                 <a href="{{ route('attendance.scan', ['class' => $class->id]) }}" class="btn min-h-11"><x-icon name="qr" class="h-4 w-4" /> Open QR scanner</a>
             </div>
-            <table class="table">
-                <thead><tr><th>Student</th>@foreach($statuses as $l)<th class="text-center">{{ $l }}</th>@endforeach</tr></thead>
-                <tbody>
-                    @forelse($students as $st)
-                        @php $cur = old('status.'.$st->id, $records[$st->id]->status ?? null); @endphp
-                        <tr>
-                            <td><span class="font-medium">{{ $st->full_name }}</span>@if(($records[$st->id]->method ?? null) === 'qr')<span class="ml-2 text-xs text-slate-500">scanned {{ ampm(substr($records[$st->id]->time_in, 0, 5)) }}</span>@endif</td>
-                            @foreach($statuses as $v => $l)
-                                <td class="text-center"><label class="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center"><span class="sr-only">{{ $l }}: {{ $st->full_name }}</span><input type="radio" name="status[{{ $st->id }}]" value="{{ $v }}" @checked($cur === $v) class="h-5 w-5"></label></td>
-                            @endforeach
-                        </tr>
-                    @empty
-                        <tr><td colspan="5"><x-empty icon="users" title="No students in this section yet" text="Students appear here once they are enrolled in {{ $class->section->label() }}." /></td></tr>
-                    @endforelse
-                </tbody>
-            </table>
-            <div class="flex flex-wrap items-center gap-4 border-t border-slate-200 px-6 py-4 dark:border-white/10">
+            @error('status')<p class="field-error px-4 pt-3 sm:px-6" role="alert">{{ $message }}</p>@enderror
+            @if($students->isEmpty())
+                <x-empty icon="users" title="No students in this section yet" text="Students appear here once they are enrolled in {{ $class->section->label() }}." />
+            @else
+                <div class="flex flex-wrap items-center gap-2 border-b border-slate-200 px-4 py-3 sm:px-6 dark:border-white/10">
+                    <label class="min-w-48 flex-1"><span class="sr-only">{{ __('attendance.search') }}</span><input type="search" x-model="q" class="input min-h-11 text-sm" placeholder="{{ __('attendance.search') }}"></label>
+                    <label><span class="sr-only">Filter</span><select x-model="filter" class="input min-h-11 w-auto text-sm">
+                        <option value="">{{ __('attendance.filter_all') }}</option>
+                        @foreach(['none', 'present', 'late', 'absent', 'excused'] as $k)<option value="{{ $k }}">{{ __('attendance.status.'.$k) }}</option>@endforeach
+                    </select></label>
+                    <button type="button" class="btn min-h-11" x-on:click="allPresent()">{{ __('attendance.mark_all_present') }}</button>
+                </div>
+                <p class="px-4 pt-3 text-xs text-slate-500 sm:px-6">{{ __('attendance.tap_to_change') }}: {{ collect(['present', 'late', 'absent', 'excused'])->map(fn ($k) => __('attendance.status.'.$k))->join(' → ') }}</p>
+                <ul class="divide-y divide-slate-100 dark:divide-white/5">
+                    <template x-for="s in rows" :key="s.id">
+                        <li class="flex items-center gap-3 px-4 py-2 sm:px-6" x-show="visible(s)">
+                            <input type="hidden" :name="`status[${s.id}]`" :value="s.status" :disabled="!s.status || s.status === orig[s.id]">
+                            <div class="min-w-0 flex-1">
+                                <div class="truncate font-medium" x-text="s.name"></div>
+                                <div class="text-xs text-slate-500" x-show="s.scanned" x-text="'scanned ' + s.scanned"></div>
+                            </div>
+                            <span class="text-xs font-medium text-amber-700 dark:text-amber-300" x-show="s.status !== orig[s.id]" x-cloak>•<span class="sr-only">unsaved</span></span>
+                            <button type="button" class="inline-flex min-h-11 min-w-28 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-semibold" :class="tone[s.status || 'none']" x-on:click="cycle(s)" :aria-label="s.name + ': ' + labels[s.status || 'none'] + '. ' + @js(__('attendance.tap_to_change'))">
+                                <span class="h-2 w-2 rounded-full bg-current" aria-hidden="true"></span><span x-text="labels[s.status || 'none']"></span>
+                            </button>
+                        </li>
+                    </template>
+                </ul>
+                <p class="px-6 py-6 text-center text-sm text-slate-500" x-show="!rows.some((s) => visible(s))" x-cloak>{{ __('attendance.no_match') }}</p>
+            @endif
+            <div class="flex flex-wrap items-center gap-4 border-t border-slate-200 px-4 py-4 sm:px-6 dark:border-white/10">
                 <x-field name="blank_absent" type="checkbox" label="Mark students left blank as absent" />
                 <x-field name="close" type="checkbox" label="Close the session" />
-                <button class="btn btn-primary ml-auto min-h-11" :disabled="busy"><span x-text="busy ? 'Saving…' : 'Save attendance'">Save attendance</span></button>
+                <span class="text-sm font-medium text-amber-700 dark:text-amber-300" x-show="changed()" x-cloak role="status" x-text="unsavedLabel()"></span>
+                <button class="btn btn-primary ml-auto min-h-11" :disabled="busy" :aria-busy="busy"><span x-text="busy ? @js(__('attendance.saving')) : @js(__('attendance.save'))">{{ __('attendance.save') }}</span></button>
             </div>
         </form>
+        <script nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">
+            function checklist(rows) {
+                const order = [null, 'present', 'late', 'absent', 'excused'];
+                return {
+                    rows, q: '', filter: '', busy: false, labels: @js(__('attendance.status')),
+                    orig: Object.fromEntries(rows.map((s) => [s.id, s.status])),
+                    unsavedLabels: @js([__('attendance.unsaved', ['count' => 1]), __('attendance.unsaved', ['count' => 2])]),
+                    tone: { none: 'border-slate-300 text-slate-600 dark:border-white/20 dark:text-slate-300', present: 'border-emerald-600 text-emerald-800 dark:text-emerald-300', late: 'border-amber-600 text-amber-800 dark:text-amber-300', absent: 'border-rose-600 text-rose-700 dark:text-rose-300', excused: 'border-sky-600 text-sky-800 dark:text-sky-300' },
+                    init() { window.addEventListener('beforeunload', (e) => { if (this.changed() && !this.busy) e.preventDefault() }) },
+                    cycle(s) { const i = order.indexOf(s.status); s.status = order[(i + 1) % order.length] || 'present' },
+                    allPresent() { this.rows.forEach((s) => { if (!s.status) s.status = 'present' }) },
+                    visible(s) { const q = this.q.trim().toLowerCase(); return (!q || s.name.toLowerCase().includes(q)) && (!this.filter || (s.status || 'none') === this.filter) },
+                    changed() { return this.rows.filter((s) => s.status !== this.orig[s.id]).length },
+                    unsavedLabel() { const n = this.changed(); return n === 1 ? this.unsavedLabels[0] : this.unsavedLabels[1].replace('2', n) },
+                }
+            }
+        </script>
     @endif
 
     @if($recent->isNotEmpty())

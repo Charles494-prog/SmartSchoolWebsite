@@ -36,15 +36,15 @@ class ConferenceController extends Controller
         $u = $request->user();
         $first = Carbon::parse($d['date'].' '.$d['start']);
         abort_if($first->isPast(), 422, 'That time has already passed.');
-        $last = $first->copy()->addMinutes($d['minutes'] * $d['count']);
+        $last = $first->copy()->addMinutes((int) $d['minutes'] * $d['count']);
         $clash = ConferenceSlot::where('teacher_id', $u->id)->where('starts_at', '<', $last)->where('ends_at', '>', $first)->exists();
         if ($clash) {
             return back()->withInput()->withErrors(['start' => 'You already have conference times in that range.']);
         }
         DB::transaction(function () use ($d, $u, $first) {
             for ($i = 0; $i < $d['count']; $i++) {
-                $s = $first->copy()->addMinutes($d['minutes'] * $i);
-                ConferenceSlot::create(['teacher_id' => $u->id, 'starts_at' => $s, 'ends_at' => $s->copy()->addMinutes($d['minutes']), 'location' => $d['location'] ?? null]);
+                $s = $first->copy()->addMinutes((int) $d['minutes'] * $i);
+                ConferenceSlot::create(['teacher_id' => $u->id, 'starts_at' => $s, 'ends_at' => $s->copy()->addMinutes((int) $d['minutes']), 'location' => $d['location'] ?? null]);
             }
         });
 

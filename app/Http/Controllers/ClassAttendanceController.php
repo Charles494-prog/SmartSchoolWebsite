@@ -27,7 +27,7 @@ class ClassAttendanceController extends Controller
     {
         $u = auth()->user();
         // A substitute assigned to this class today may take its attendance (Phase 12).
-        abort_unless($u->hasRole(Role::ADMIN, Role::REGISTRAR) || $class->teacher_id === $u->id || (School::allows('substitution') && Substitution::covers($u, $class)), 403);
+        abort_unless($u->hasRole(Role::ADMIN, Role::REGISTRAR) || $class->teacher_id === $u->id || (School::allows('substitution') && Substitution::covers($u, $class)), 403, __('attendance.not_your_class'));
     }
 
     public function show(ClassSubject $class)
@@ -47,39 +47,54 @@ class ClassAttendanceController extends Controller
     {
         $this->authorizeClass($class);
         $d = $request->validate(['grace_minutes' => 'required|integer|min:0|max:60', 'mode' => 'required|in:manual,qr']);
-        abort_if(AttendanceSession::openFor($class), 409, 'A session is already open for this class today.');
+        // Request input stays a string after validation; Carbon::addMinutes() needs an int (ref c5ed7823).
+        $d['grace_minutes'] = (int) $d['grace_minutes'];
+        if ($open = AttendanceSession::openFor($class)) {
+            // Already started (double tap, second device): continue it instead of failing.
+            return ($open->mode === 'qr'
+                ? redirect()->route('attendance.scan', ['class' => $class->id])
+                : redirect()->route('class-attendance.show', $class))->with('ok', __('attendance.already_started'));
+        }
         if ($off = AcademicCalendar::noClassOn(today())) {
-            return back()->withErrors(['mode' => 'No classes today ('.$off->title.'). Attendance sessions cannot be started.']);
+            return back()->withErrors(['mode' => __('attendance.no_class_today', ['reason' => $off->title])]);
         }
         $s = AttendanceSession::create(['class_subject_id' => $class->id, 'teacher_id' => auth()->id(), 'date' => today(), 'started_at' => now()] + $d);
+        $late = ampm($s->lateAfter()->format('H:i'));
 
         return $d['mode'] === 'qr'
-            ? redirect()->route('attendance.scan', ['class' => $class->id])->with('ok', 'QR session started. Late after '.ampm($s->lateAfter()->format('H:i')).'.')
-            : redirect()->route('class-attendance.show', $class)->with('ok', 'Session started. Late after '.ampm($s->lateAfter()->format('H:i')).'.');
+            ? redirect()->route('attendance.scan', ['class' => $class->id])->with('ok', __('attendance.started_qr', ['time' => $late]))
+            : redirect()->route('class-attendance.show', $class)->with('ok', __('attendance.started', ['time' => $late]));
     }
 
     public function save(Request $request, ClassSubject $class)
     {
         $this->authorizeClass($class);
         $session = AttendanceSession::openFor($class);
-        abort_unless($session, 409, 'Start a session first.');
+        if (! $session) {
+            return redirect()->route('class-attendance.show', $class)->withErrors(['status' => __('attendance.start_first')]);
+        }
         $ids = $class->section->enrollments()->pluck('student_id')->all();
         $d = $request->validate(['status' => 'array', 'status.*' => 'nullable|in:present,late,absent,excused', 'blank_absent' => 'boolean', 'close' => 'boolean', 'taken_on' => 'nullable|date']);
         // A draft queued offline and sent on a later day must not land on the wrong date.
-        abort_if(isset($d['taken_on']) && $d['taken_on'] !== today()->toDateString(), 422, 'This attendance was taken on another day and was not saved.');
+        // 422 (not a redirect) so the offline outbox knows the draft was refused and drops it.
+        abort_if(isset($d['taken_on']) && $d['taken_on'] !== today()->toDateString(), 422, __('attendance.other_day'));
         DB::transaction(function () use ($d, $ids, $class, $session) {
+            // Rows already recorded (e.g. a QR scan that came in while the checklist was open) are never
+            // turned absent by "mark blanks absent"; only statuses the teacher actually sent change them.
+            $recorded = AttendanceRecord::where('class_subject_id', $class->id)->whereDate('date', today())->lockForUpdate()->pluck('student_id')->flip();
             foreach ($ids as $sid) {
                 $st = $d['status'][$sid] ?? null;
-                if (! $st && ! empty($d['blank_absent'])) {
+                if (! $st && ! empty($d['blank_absent']) && ! $recorded->has($sid)) {
                     $st = 'absent';
                 }
                 if (! $st) {
                     continue;
                 }
-                $rec = AttendanceRecord::updateOrCreate(
-                    ['student_id' => $sid, 'date' => today()->toDateString(), 'class_subject_id' => $class->id],
-                    ['section_id' => $class->section_id, 'attendance_session_id' => $session->id, 'status' => $st, 'recorded_by' => auth()->id()]
-                );
+                // whereDate(): the stored value may carry a time part (SQLite / date cast), so an exact
+                // match on '2026-12-02' could miss today's row and a correction would never update it.
+                $rec = AttendanceRecord::where('student_id', $sid)->where('class_subject_id', $class->id)->whereDate('date', today())->first()
+                    ?? new AttendanceRecord(['student_id' => $sid, 'date' => today(), 'class_subject_id' => $class->id]);
+                $rec->fill(['section_id' => $class->section_id, 'attendance_session_id' => $session->id, 'status' => $st, 'recorded_by' => auth()->id()])->save();
                 if ($rec->wasChanged('status') || $rec->wasRecentlyCreated) {
                     Attendance::notifyParents($rec);
                 }
@@ -89,7 +104,7 @@ class ClassAttendanceController extends Controller
             }
         });
 
-        return back()->with('ok', ! empty($d['close']) ? 'Attendance saved and the session is closed.' : 'Attendance saved.');
+        return back()->with('ok', ! empty($d['close']) ? __('attendance.saved_closed') : __('attendance.saved'));
     }
 
     /** Read-only: the adviser's students, absences and lates per subject over the last 30 days. */
