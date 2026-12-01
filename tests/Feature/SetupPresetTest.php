@@ -138,15 +138,29 @@ class SetupPresetTest extends TestCase
     {
         $n = count(SetupWizardController::parts());
         $this->assertGreaterThan(5, $n);
+        $first = explode(' ', $this->admin->name)[0];
         $this->actingAs($this->admin)->get('/setup-wizard')->assertOk()
-            ->assertSee("{$n} parts", false)->assertSee('one-time setup')->assertSee('minutes')
-            ->assertSee('Saved as you go')->assertSee('change all of it later in Settings')
-            ->assertSee('Your school')->assertSee('Classes and grading')->assertSee('Families and fees')
-            ->assertSee('Have a preset file?');
+            ->assertSee('data-testid="wizard-welcome"', false)
+            ->assertSee('Hi! This will be quick, promise. You only do this once.')
+            ->assertSee("Hi, {$first}")->assertSee("{$n} short parts", false)->assertSee('minutes')
+            ->assertSee("Let's start")->assertSee("I'll do this later")
+            ->assertSee('Have a preset file? Load it')->assertSee(route('setup.preset.preview'), false)
+            ->assertDontSee('data-testid="wizard-rail"', false)->assertDontSee('Classes and grading');
 
+        $this->get('/setup-wizard/'.SetupWizardController::parts()[0])->assertOk()
+            ->assertSee('data-testid="wizard-rail"', false)->assertDontSee('data-testid="wizard-welcome"', false);
         $this->get('/setup-wizard/year')->assertOk()->assertSee('Part '.(array_search('year', SetupWizardController::parts(), true) + 1).' of '.$n);
         $this->get('/setup-wizard/done')->assertOk()->assertSee('Your school is set up')->assertSee('What to do next')->assertSee('Save my setup as a preset file');
         $this->get('/settings')->assertOk()->assertSee('Import a preset file');
+    }
+
+    public function test_welcome_speaks_taglish_when_filipino_is_chosen(): void
+    {
+        app()->setLocale('fil');
+        $this->actingAs($this->admin);
+        $this->assertSame('Simulan na', __('wizard.lets_start'));
+        $this->assertSame('Mamaya na lang', __('wizard.later'));
+        $this->assertStringContainsString('Kamusta!', __('wizard.greeting.0'));
     }
 
     public function test_saving_a_part_marks_it_done_and_offers_to_resume(): void

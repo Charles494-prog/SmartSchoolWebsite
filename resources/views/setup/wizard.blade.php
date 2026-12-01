@@ -647,9 +647,6 @@
                         <a href="{{ route('setup.preset.export') }}" class="btn mt-3"><x-icon name="download" class="h-4 w-4" /> Save my setup as a preset file</a>
                     </div>
                 @endif
-                        </div>
-                    </div>
-                @endif
                 </div>
             </div>
             </div>
@@ -678,9 +675,6 @@
                         <form method="post" action="{{ route('setup.finish') }}">@csrf<button class="btn btn-primary">Finish and go to Home</button></form>
                     @elseif(in_array($step, ['students', 'mobile', 'review']))
                         <a href="{{ $skip }}" class="btn btn-primary">Continue</a>
-                        @else
-                            <a href="{{ $skip }}" class="btn btn-primary">Continue</a>
-                        @endif
                     @elseif($accounts)
                         <a href="{{ $skip }}" class="btn btn-primary">I wrote them down – continue</a>
                     @else
