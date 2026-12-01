@@ -91,7 +91,7 @@ class Nav
                 ])),
                 'Finance' => School::module('finance') ? [$item('Payments', 'portal.account', 'wallet', 'Balance, pay online, receipts', 'rose')] : [],
                 'Registrar' => [
-                    ...(School::module('document_requests') ? [$item('Request documents', 'portal.services', 'file', 'TOR, certificates and other documents', 'sky', 'portal.services*')] : []),
+                    ...(School::module('document_requests') ? [$item('Request documents', 'portal.services', 'file', 'TOR, certificates and other documents', 'sky', 'portal.services*'), $item('My requests', 'portal.requests', 'list', 'Where each requested document is now', 'sky', 'portal.requests')] : []),
                     $item('Print ID card', 'portal.id', 'qr', 'Your QR ID card for the gate and class', 'emerald'),
                     $item('Scholarships', 'portal.scholarships', 'award', 'Apply for a scholarship and see the result', 'amber', 'portal.scholarships*'),
                     ...($r === Role::PARENT && School::allows('conferences') ? [$item('Teacher conferences', 'portal.conferences', 'calendar', 'Book a meeting with a teacher', 'sky', 'portal.conferences*')] : []),
@@ -155,7 +155,7 @@ class Nav
                 $students[] = $crud('Rooms', 'rooms', 'home', 'Classrooms and how many seats each has');
             }
             if (School::module('document_requests')) {
-                $students[] = $item('Document requests', 'services.manage', 'file', 'TOR, certificates – set fees and release', 'sky', 'services.*') + ['badge' => ServiceRequest::whereIn('status', ['requested', 'processing'])->count()];
+                $students[] = $item('Document requests', 'services.manage', 'file', 'TOR, certificates – set fees and release', 'sky', 'services.*') + ['badge' => ServiceRequest::whereIn('status', ['paid', 'processing'])->count()];
             }
             $students[] = $item('Enter learner IDs', 'students.lrn', 'key', 'Type or paste each student\'s learner ID (LRN)', 'indigo');
             $students[] = $item('QR ID cards', 'qr.cards', 'qr', 'Print students\' QR ID cards to hand out', 'emerald');
@@ -235,6 +235,7 @@ class Nav
             $g['Finance'] = [
                 $item('Transactions', 'finance.index', 'wallet', 'Find a student, take a payment, receipts and balances', 'rose', ['finance.index', 'finance.show', 'finance.ledger', 'finance.payments', 'finance.overdue']),
                 ...(School::allows('parent_accounts') && School::module('online_payments') ? [$item('Online payments', 'finance.proofs', 'receipt', 'Check payments families sent online', 'emerald', 'finance.proofs*') + ['badge' => PaymentProof::where('status', 'pending')->count()]] : []),
+                ...(School::module('document_requests') ? [$item('Document requests to pay', 'finance.requests', 'file', 'Confirm document fees so the registrar can start', 'sky', 'finance.requests') + ['badge' => ServiceRequest::where('status', 'requested')->whereNotNull('account_charge_id')->count()]] : []),
                 ...(School::module('bookstore') ? [$item('Bookstore orders to pay', 'finance.bookstore', 'tag', 'Bookstore orders waiting for payment (walk-ins first)', 'amber', 'finance.bookstore') + ['badge' => self::ordersToPay()]] : []),
                 $crud('Fees', 'fee-items', 'tag', 'Tuition and other fees'),
                 $crud('Discounts & scholarships', 'discounts', 'percent', 'Discounts and scholarships'),

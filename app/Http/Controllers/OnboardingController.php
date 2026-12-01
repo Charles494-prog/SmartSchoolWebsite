@@ -13,6 +13,9 @@ class OnboardingController extends Controller
     public function go(Request $request, string $item)
     {
         Onboarding::markDone($request->user(), $item);
+        if (Onboarding::items($request->user())[$item]['inline']) {
+            return redirect()->back(); // done in place (e.g. language), nothing to open
+        }
 
         return redirect()->to(Onboarding::items($request->user())[$item]['url']);
     }
@@ -38,6 +41,9 @@ class OnboardingController extends Controller
         $prefs = $u->preferences ?? [];
         $prefs['locale'] = $d['locale'];
         $u->update(['preferences' => $prefs]);
+        if (array_key_exists('language', Onboarding::items($u))) {
+            Onboarding::markDone($u->fresh(), 'language'); // picking a language anywhere ticks the checklist item
+        }
         app()->setLocale($d['locale']);
 
         return back()->with('ok', __('nav.ui.language_saved'));

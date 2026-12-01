@@ -6,9 +6,11 @@ use App\Models\AccountCharge;
 use App\Models\SchoolService;
 use App\Models\ServiceRequest;
 use App\Models\Student;
+use App\Models\StudentAccount;
 use App\Models\User;
 use App\Notifications\GeneralNotice;
 use App\Services\Billing;
+use App\Services\DocumentRequests;
 use App\Support\ParentAccess;
 use App\Support\Role;
 use Illuminate\Http\Request;
@@ -25,12 +27,12 @@ class ServiceController extends Controller
 
     public function manage(Request $request)
     {
-        $status = in_array($request->query('status'), array_keys(ServiceRequest::STATUSES), true) ? $request->query('status') : 'requested';
+        $status = in_array($request->query('status'), array_keys(ServiceRequest::STATUSES), true) ? $request->query('status') : 'paid';
         $q = trim((string) $request->query('q'));
 
         return view('services.manage', [
             'services' => SchoolService::withCount('requests')->orderBy('name')->get(),
-            'requests' => ServiceRequest::with('service', 'charge')->where('status', $status)
+            'requests' => ServiceRequest::with('service', 'charge', 'student')->where('status', $status)
                 ->when($q !== '', fn ($w) => $w->whereHas('student', fn ($s) => $s->where('last_name', 'like', "%{$q}%")->orWhere('first_name', 'like', "%{$q}%")->orWhere('student_no', 'like', "%{$q}%")))
                 ->latest()->paginate(25)->withQueryString(),
             'q' => $q,
@@ -48,31 +50,33 @@ class ServiceController extends Controller
         return back()->with('ok', 'Saved.');
     }
 
+    /** Registrar steps: start, ready, complete, send back, decline. Order and role are enforced in DocumentRequests. */
     public function update(Request $request, ServiceRequest $req)
     {
-        $d = $request->validate(['status' => 'required|in:processing,ready,released,declined', 'note' => 'nullable|required_if:status,declined|max:255'],
-            ['note.required_if' => 'Tell the student why.']);
-        if ($d['status'] === 'released') {
-            abort_if($req->charge && $req->charge->remaining() > 0, 422, 'Not paid yet – finance must confirm the payment first.');
-        }
-        if ($d['status'] === 'declined') {
-            abort_if($req->charge && $req->charge->paid() > 0, 422, 'Already paid – refund it at finance first.');
-            $req->charge?->update(['is_void' => true]);
-        }
-        $req->update(['status' => $d['status'], 'note' => $d['note'] ?? $req->note]);
-        if ($d['status'] === 'ready') {
-            if ($req->isPaid()) {
-                $n = $req->tellFamilyReady();
+        $d = $request->validate(['action' => 'required|in:start,ready,complete,send_back,decline', 'note' => 'nullable|required_if:action,send_back,decline|max:255'],
+            ['note.required_if' => __('requests.err.reason')]);
 
-                return back()->with('ok', 'Papers ready and paid – told '.$n.' '.str('account')->plural($n).' to come get it. Release it when they pick it up.');
-            }
+        return back()->with('ok', DocumentRequests::apply($req, $request->user(), $d['action'], $d['note'] ?? null));
+    }
 
-            return back()->with('ok', 'Papers ready. Not paid yet – the family is told automatically once finance confirms the payment.');
-        }
-        $msg = ['processing' => 'is being prepared', 'released' => 'was released to you', 'declined' => 'was not accepted: '.($d['note'] ?? '')][$d['status']];
-        $req->requester?->notify(new GeneralNotice('Request update', $req->service->name.' '.$msg, '/portal/services'));
+    // ------------------------------------------------------------ finance
 
-        return back()->with('ok', 'Updated.');
+    /** Requests waiting at the payment step: paid ones first so finance can confirm them. */
+    public function finance(Request $request)
+    {
+        $reqs = ServiceRequest::with('service', 'student', 'charge')->where('status', 'requested')->whereNotNull('account_charge_id')->oldest()->paginate(25);
+
+        $enrollments = StudentAccount::whereIn('id', $reqs->pluck('charge.student_account_id')->filter())->pluck('enrollment_id', 'id');
+
+        return view('services.finance', ['requests' => $reqs, 'enrollments' => $enrollments]);
+    }
+
+    public function financeAct(Request $request, ServiceRequest $req)
+    {
+        $d = $request->validate(['action' => 'required|in:confirm_payment,decline', 'note' => 'nullable|required_if:action,decline|max:255'],
+            ['note.required_if' => __('requests.err.reason')]);
+
+        return back()->with('ok', DocumentRequests::apply($req, $request->user(), $d['action'], $d['note'] ?? null));
     }
 
     /** Tell the student and their parents where the request is: being prepared, or ready (and whether it still needs paying). */
@@ -118,6 +122,17 @@ class ServiceController extends Controller
         ]);
     }
 
+    /** "My requests": every request for this student, with the step tracker and what to do next. */
+    public function mine(Request $request)
+    {
+        $child = $this->kid($request);
+
+        return view('services.mine', [
+            'child' => $child,
+            'requests' => $child ? ServiceRequest::with('service', 'charge')->where('student_id', $child->id)->latest()->paginate(15) : collect(),
+        ]);
+    }
+
     public function request(Request $request, Student $student)
     {
         $u = $request->user();
@@ -129,7 +144,8 @@ class ServiceController extends Controller
         abort_if($total > 0 && ! $en, 422, 'You are not enrolled this school year – ask the registrar.');
         $account = $total > 0 ? Billing::accountFor($en) : $en?->account;
         DB::transaction(function () use ($d, $service, $student, $u, $total, $account) {
-            $req = ServiceRequest::create($d + ['student_id' => $student->id, 'requested_by' => $u->id]);
+            // Free documents skip the payment step and go straight to the registrar.
+            $req = ServiceRequest::create($d + ['student_id' => $student->id, 'requested_by' => $u->id, 'status' => $total > 0 ? 'requested' : 'paid']);
             if ($total > 0) {
                 $c = AccountCharge::create(['student_account_id' => $account->id, 'description' => $service->name.($d['copies'] > 1 ? ' ×'.$d['copies'] : ''), 'amount' => $total]);
                 $req->update(['account_charge_id' => $c->id]);
@@ -138,6 +154,6 @@ class ServiceController extends Controller
         Notification::send(User::whereIn('role', [Role::REGISTRAR, Role::ADMIN])->where('is_active', true)->get(),
             new GeneralNotice('New request: '.$service->name, $student->full_name, route('services.manage', [], false)));
 
-        return back()->with('ok', $total > 0 ? 'Requested. '.Billing::peso($total).' was added to the balance – pay it on Payments, then the registrar releases it.' : 'Requested. The registrar will tell you when it is ready.');
+        return redirect()->route('portal.requests')->with('ok', $total > 0 ? __('requests.created_fee', ['amount' => Billing::peso($total)]) : __('requests.created_free'));
     }
 }
