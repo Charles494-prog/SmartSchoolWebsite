@@ -2,8 +2,11 @@
 
 namespace Tests\Feature;
 
+use App\Models\GradeLevel;
+use App\Models\SessionTemplate;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\SchoolDay;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
@@ -47,5 +50,73 @@ class GroupThreeTest extends TestCase
     {
         $this->assertNotSame(trans('settings.log_heavy', [], 'en'), trans('settings.log_heavy', [], 'fil'));
         $this->assertSame(array_keys(require lang_path('en/settings.php')), array_keys(require lang_path('fil/settings.php')));
+    }
+
+    public function test_old_breaks_are_read_with_durations(): void
+    {
+        $b = SchoolDay::normalizeBreaks([['name' => 'Lunch', 'start' => '11:45', 'end' => '13:00'], ['label' => 'Recess', 'start_time' => '09:30', 'duration_minutes' => 15]]);
+        $this->assertSame(['Recess', 'Lunch'], array_column($b, 'label'));
+        $this->assertSame(75, $b[1]['duration_minutes']);
+        $this->assertSame('09:45', $b[0]['end']);
+    }
+
+    public function test_backfill_migration_converts_old_breaks(): void
+    {
+        $t = SessionTemplate::create(['name' => 'Old', 'day_start' => '07:00', 'day_end' => '12:00', 'period_minutes' => 60]);
+        \DB::table('session_templates')->where('id', $t->id)->update(['breaks' => json_encode([['name' => 'Recess', 'start' => '09:00', 'end' => '09:20']])]);
+        $m = require database_path('migrations/2026_12_01_000100_breaks_with_duration.php');
+        $m->up();
+        $this->assertSame([['label' => 'Recess', 'start_time' => '09:00', 'duration_minutes' => 20]], json_decode(\DB::table('session_templates')->where('id', $t->id)->value('breaks'), true));
+        $m->down();
+        $this->assertSame([['name' => 'Recess', 'start' => '09:00', 'end' => '09:20']], json_decode(\DB::table('session_templates')->where('id', $t->id)->value('breaks'), true));
+    }
+
+    public function test_schedule_editor_creates_validates_duplicates_and_deletes(): void
+    {
+        $a = $this->admin();
+        $this->actingAs($a)->get(route('schedules.edit'))->assertOk()->assertSee('data-testid="schedule-editor"', false);
+        $body = ['name' => 'Half day', 'day_start' => '07:00', 'day_end' => '12:00', 'period_minutes' => 50, 'breaks' => [['label' => 'Recess', 'start_time' => '09:30', 'duration_minutes' => 20]]];
+        $id = $this->actingAs($a)->postJson(route('schedule-templates.store'), $body)->assertOk()->json('id');
+        $this->assertSame(20, SessionTemplate::find($id)->breaks[0]['duration_minutes']);
+
+        $bad = $body;
+        $bad['breaks'][] = ['label' => 'Lunch', 'start_time' => '09:40', 'duration_minutes' => 60];
+        $this->actingAs($a)->putJson(route('schedule-templates.update', $id), $bad)->assertStatus(422)->assertJsonValidationErrors('breaks');
+        $bad['breaks'] = [['label' => 'Late', 'start_time' => '11:50', 'duration_minutes' => 30]];
+        $this->actingAs($a)->putJson(route('schedule-templates.update', $id), $bad)->assertStatus(422);
+
+        $copy = $this->actingAs($a)->postJson(route('schedule-templates.duplicate', $id))->assertOk()->json('id');
+        $this->assertStringContainsString('Half day', SessionTemplate::find($copy)->name);
+        $this->actingAs($a)->deleteJson(route('schedule-templates.destroy', $copy))->assertOk();
+        $this->assertNull(SessionTemplate::find($copy));
+    }
+
+    public function test_used_schedule_cannot_be_deleted_and_can_change_for_one_level(): void
+    {
+        $a = $this->admin();
+        $t = SessionTemplate::create(['name' => 'Shared', 'day_start' => '07:00', 'day_end' => '12:00', 'period_minutes' => 60]);
+        $g1 = GradeLevel::create(['name' => 'G1', 'department' => 'elementary', 'sort_order' => 1, 'session_template_id' => $t->id]);
+        GradeLevel::create(['name' => 'G2', 'department' => 'elementary', 'sort_order' => 2, 'session_template_id' => $t->id]);
+        $this->actingAs($a)->deleteJson(route('schedule-templates.destroy', $t))->assertStatus(422);
+
+        $this->actingAs($a)->putJson(route('schedule-templates.update', $t), ['name' => 'Shared', 'day_start' => '08:00', 'day_end' => '12:00', 'period_minutes' => 60, 'breaks' => [], 'apply_to' => 'level', 'level_id' => $g1->id])->assertOk();
+        $this->assertSame('07:00', $t->fresh()->day_start);
+        $this->assertNotSame($t->id, $g1->fresh()->session_template_id);
+        $this->assertSame('08:00', $g1->fresh()->session_template_id ? SessionTemplate::find($g1->fresh()->session_template_id)->day_start : null);
+    }
+
+    public function test_level_breaks_override_and_inherit(): void
+    {
+        $a = $this->admin();
+        $t = SessionTemplate::create(['name' => 'Day', 'day_start' => '07:00', 'day_end' => '15:00', 'period_minutes' => 60, 'breaks_text' => 'Recess 09:00-09:20']);
+        $g = GradeLevel::create(['name' => 'G3', 'department' => 'elementary', 'sort_order' => 3, 'session_template_id' => $t->id]);
+        $this->actingAs($a)->post(route('schedules.update'), ['template' => [$g->id => $t->id], 'break_mode' => [$g->id => 'override'], 'breaks' => [$g->id => [['label' => 'Lunch', 'start_time' => '12:00', 'duration_minutes' => 60]]]])->assertSessionHasNoErrors();
+        $this->assertSame('Lunch', SchoolDay::breaks($g->fresh())[0]['label']);
+
+        $this->actingAs($a)->post(route('schedules.update'), ['template' => [$g->id => $t->id], 'break_mode' => [$g->id => 'override'], 'breaks' => [$g->id => [['label' => 'Bad', 'start_time' => '16:00', 'duration_minutes' => 30]]]])->assertSessionHasErrors();
+
+        $this->actingAs($a)->post(route('schedules.update'), ['template' => [$g->id => $t->id], 'break_mode' => [$g->id => 'inherit']])->assertSessionHasNoErrors();
+        $this->assertNull($g->fresh()->break_overrides);
+        $this->assertSame('Recess', SchoolDay::breaks($g->fresh())[0]['label']);
     }
 }
