@@ -25,3 +25,12 @@
 - Subjects & grading wizard part: split into tabs (Weights / Periods & honors / Grading scale); honor levels as 5 stage checkboxes with expand; one save for all tabs.
 - System health: buttons instead of terminal commands ("Start it" for scheduler + queue worker, "Back up now"); auto-start scheduler/queue with the app on LAN installs; admin-only, logged, throttled.
 - Live chat delivery choice in the setup wizard (and Settings): (1) Simple refresh every 2 s (current, nothing to run), (2) Reverb (built-in instant chat server, auto-started), (3) Your own WebSocket service (Pusher-compatible host/key/secret, secret encrypted, Test connection). Show advantages/disadvantages for each; fall back to refresh if the live server is down.
+
+## Audit 2026-12-01 (end of session, 95% limit)
+- BUG: resources/views/college/{builder,enrollment,settings,students}.blade.php are missing; CollegeController pages return 500. Check git history (`git log --all -- resources/views/college`) to restore, else rebuild.
+- BUG (from guides agent): Nav shows "Sign Mode" and "Grade approvals" to every head account, but the pages 403 unless the head has a department. Fix Nav or controllers.
+- Not browser-checked yet: chat live mode (Reverb/Echo, typing, drag, badge), "Show me" spotlight, conference live preview, System health Start buttons.
+- Full suite not run since Group 3 merge; run first.
+- WIP branches pushed to origin: payments (worktree-agent-aa52d89f533fab1e1), college enrollment (aa56a85c251551938), data migration (aea851842831af7fe), mobile QR (aafcfd10131e22124). Finish, test, merge.
+- English-only leftovers: System health "seconds ago", conferences form labels, journey Quiz/Project/Exam labels, session-template labels, roles tree, school-setup heading.
+- 404 for unknown routes may render in English for Filipino users (locale middleware not run).
