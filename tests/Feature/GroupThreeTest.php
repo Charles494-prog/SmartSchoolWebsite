@@ -5,11 +5,13 @@ namespace Tests\Feature;
 use App\Models\AuditLog;
 use App\Models\Department;
 use App\Models\GradeLevel;
+use App\Models\SavedPreset;
 use App\Models\SessionTemplate;
 use App\Models\Setting;
 use App\Models\Subject;
 use App\Models\User;
 use App\Services\SchoolDay;
+use App\Services\SetupPreset;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
@@ -204,5 +206,56 @@ class GroupThreeTest extends TestCase
         $g = GradeLevel::create(['name' => 'G4', 'department' => 'elementary', 'sort_order' => 4]);
         $this->actingAs($a)->post(route('setup.save', 'schedule'), ['template' => [$g->id => null]])->assertSessionHasNoErrors();
         $this->assertTrue(AuditLog::where('action', 'setup_part_saved')->exists());
+    }
+
+    public function test_named_presets_save_list_rename_download_load_delete(): void
+    {
+        $a = $this->admin();
+        Setting::put('school_name', 'Rizal High');
+        Setting::put('mail_password', 'secret-pass');
+        $this->actingAs($a)->post(route('presets.store'), ['name' => 'Main campus'])->assertSessionHasNoErrors();
+        $p = SavedPreset::firstOrFail();
+        $this->assertStringNotContainsString('secret-pass', $p->content);
+        $this->assertSame(64, strlen($p->checksum));
+        $this->actingAs($a)->get(route('settings.edit'))->assertOk()->assertSee('Main campus');
+
+        $this->actingAs($a)->put(route('presets.rename', $p), ['name' => 'North campus'])->assertSessionHasNoErrors();
+        $this->assertSame('North campus', $p->fresh()->name);
+        $dl = $this->actingAs($a)->get(route('presets.download', $p))->assertOk();
+        $this->assertStringContainsString('Rizal High', $dl->streamedContent());
+        $this->actingAs($a)->post(route('presets.load', $p))->assertOk()->assertSee('North campus');
+        $this->assertNotNull(session('preset_pending'));
+
+        $this->actingAs($a)->delete(route('presets.destroy', $p))->assertRedirect();
+        $this->assertSame(0, SavedPreset::count());
+        $this->assertFalse(AuditLog::where('auditable_type', SavedPreset::class)->where('new_values', 'like', '%content%')->exists());
+    }
+
+    public function test_named_presets_are_limited_and_admin_only(): void
+    {
+        $a = $this->admin();
+        for ($i = 0; $i < SavedPreset::MAX; $i++) {
+            SavedPreset::create(['name' => "P$i", 'checksum' => str_repeat('a', 64), 'size_bytes' => 2, 'content' => '{}']);
+        }
+        $this->actingAs($a)->post(route('presets.store'), ['name' => 'One more'])->assertSessionHasErrors('name');
+        $r = User::factory()->create(['role' => 'registrar', 'is_active' => true, 'onboarded_at' => now()]);
+        $this->actingAs($r)->get(route('presets.download', SavedPreset::first()))->assertForbidden();
+    }
+
+    public function test_presets_with_old_break_shape_still_load(): void
+    {
+        $this->admin();
+        SessionTemplate::create(['name' => 'Day', 'day_start' => '07:00', 'day_end' => '15:00', 'period_minutes' => 60, 'breaks_text' => 'Recess 09:00-09:20']);
+        $svc = app(SetupPreset::class);
+        $file = $svc->export();
+        $this->assertSame(20, collect($file['data']['session_templates'])->firstWhere('name', 'Day')['breaks'][0]['duration_minutes']);
+        foreach ($file['data']['session_templates'] as &$t) {
+            $t['breaks'] = array_map(fn ($b) => ['name' => $b['label'], 'start' => $b['start_time'], 'end' => SchoolDay::hm(SchoolDay::min($b['start_time']) + $b['duration_minutes'])], $t['breaks']);
+        }
+        unset($t);
+        $file['checksum'] = SetupPreset::checksum($file);
+        $data = $svc->parse(SetupPreset::encode($file));
+        $svc->apply($data, $file['checksum']);
+        $this->assertSame(20, SchoolDay::normalizeBreaks(SessionTemplate::where('name', 'Day')->first()->breaks)[0]['duration_minutes']);
     }
 }

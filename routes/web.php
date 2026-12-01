@@ -529,6 +529,13 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::get('/setup-preset/export', [SetupPresetController::class, 'export'])->middleware('throttle:20,1')->name('setup.preset.export');
         Route::post('/setup-preset/preview', [SetupPresetController::class, 'preview'])->middleware('throttle:10,1')->name('setup.preset.preview');
         Route::post('/setup-preset/apply', [SetupPresetController::class, 'apply'])->middleware('throttle:10,1')->name('setup.preset.apply');
+        Route::middleware('throttle:20,1')->prefix('saved-presets')->name('presets.')->group(function () {
+            Route::post('/', [SetupPresetController::class, 'saveNamed'])->name('store');
+            Route::put('/{preset}', [SetupPresetController::class, 'rename'])->name('rename');
+            Route::delete('/{preset}', [SetupPresetController::class, 'destroy'])->name('destroy');
+            Route::get('/{preset}/download', [SetupPresetController::class, 'download'])->name('download');
+            Route::post('/{preset}/load', [SetupPresetController::class, 'load'])->name('load');
+        });
         Route::post('/setup-preset/cancel', [SetupPresetController::class, 'cancel'])->middleware('throttle:30,1')->name('setup.preset.cancel');
         Route::get('/setup-wizard/{step?}', [SetupWizardController::class, 'show'])->name('setup.wizard');
         Route::post('/setup-wizard/run-again', [SetupWizardController::class, 'rerun'])->middleware('throttle:10,1')->name('setup.rerun');
