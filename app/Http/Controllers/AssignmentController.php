@@ -289,6 +289,8 @@ class AssignmentController extends Controller
         if ($student) {
             ClassCards::ensureVisibleTo($assignment, $student);
         }
+        // No file attached (or it was removed from disk): a plain "not found", never a server error.
+        abort_unless($assignment->attachment_path && Storage::disk('local')->exists($assignment->attachment_path), 404);
 
         // Pictures and videos show inside the post (like a social feed); other files download.
         return request()->boolean('inline') && preg_match('/\.(jpe?g|png|gif|webp|mp4|webm|mov)$/i', $assignment->attachment_path)
@@ -299,6 +301,7 @@ class AssignmentController extends Controller
     public function file(Submission $submission)
     {
         $this->own($submission->assignment);
+        abort_unless($submission->file_path && Storage::disk('local')->exists($submission->file_path), 404);
 
         return Storage::disk('local')->download($submission->file_path);
     }

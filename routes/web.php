@@ -301,6 +301,13 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::get('/sign', [SignModeController::class, 'index'])->name('sign.index');
     });
 
+    // Read-only school-wide views: principals and deans see them in their Leadership menu.
+    Route::middleware('role:admin,registrar,teacher,principal,dean')->group(function () {
+        Route::get('/timetable', [SectionController::class, 'timetable'])->name('timetable');
+        Route::get('/honors', [GradebookController::class, 'honors'])->name('honors');
+        Route::get('/honors/student/{student}', [GradebookController::class, 'journey'])->name('honors.journey');
+    });
+
     // QR scanning: guard at the gate, teachers in their own classes, admin/registrar both
     Route::middleware('role:admin,registrar,teacher,guard')->group(function () {
         Route::get('/attendance/scan', [AttendanceController::class, 'scan'])->name('attendance.scan');
@@ -321,7 +328,6 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
 
     // Teaching
     Route::middleware('role:admin,registrar,teacher')->group(function () {
-        Route::get('/timetable', [SectionController::class, 'timetable'])->name('timetable');
         Route::get('/gradebook', [GradebookController::class, 'index'])->name('gradebook.index');
         Route::get('/gradebook/{class}', [GradebookController::class, 'show'])->name('gradebook.show');
         Route::post('/gradebook/{class}/assessments', [GradebookController::class, 'addAssessment'])->name('gradebook.assessments.store');
@@ -331,8 +337,6 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::post('/gradebook/{class}/weights', [GradebookController::class, 'requestWeights'])->name('gradebook.weights');
         Route::post('/grading-requests/{gradingRequest}', [GradebookController::class, 'reviewWeights'])->name('gradebook.weights.review');
         Route::delete('/gradebook/{class}/weights', [GradebookController::class, 'resetWeights'])->name('gradebook.weights.reset');
-        Route::get('/honors', [GradebookController::class, 'honors'])->name('honors');
-        Route::get('/honors/student/{student}', [GradebookController::class, 'journey'])->name('honors.journey');
         Route::post('/honors/awards', [GradebookController::class, 'saveAward'])->name('honors.awards.store');
         Route::post('/honors/sections/{section}/top', [GradebookController::class, 'setTopN'])->name('honors.top');
         Route::post('/honors/awards/{award}/toggle', [GradebookController::class, 'toggleAward'])->name('honors.awards.toggle');
