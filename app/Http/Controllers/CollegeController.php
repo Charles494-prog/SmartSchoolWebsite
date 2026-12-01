@@ -108,12 +108,13 @@ class CollegeController extends Controller
         $this->guard();
         $years = max(1, (int) $curriculum->program->years);
         $d = $r->validate([
-            'items' => 'present|array|max:400',
+            'items' => 'sometimes|array|max:400',
             'items.*.course_id' => 'required|integer|exists:courses,id',
             'items.*.year' => 'required|integer|min:1|max:'.$years,
             'items.*.term' => ['required', 'integer', Rule::in(array_keys(Tertiary::terms()))],
             'items.*.block' => ['nullable', 'integer', Rule::exists('program_majors', 'id')->where(fn ($q) => $q->where('kind', 'minor')->orWhere('program_id', $curriculum->program_id))],
         ]);
+        $d['items'] ??= [];
         $seen = [];
         foreach ($d['items'] as $i) {
             $k = $i['course_id'].'-'.($i['block'] ?? 0);
