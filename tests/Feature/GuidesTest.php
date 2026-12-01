@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\Department;
 use App\Models\User;
 use App\Support\Guides;
 use App\Support\Nav;
@@ -51,7 +52,7 @@ class GuidesTest extends TestCase
                 $labels = collect(Nav::for($u))->flatten(1)->pluck('label')->all();
                 foreach (Guides::for($u) as $g) {
                     $this->assertContains($g['nav'], $labels, "$role {$g['key']}");
-                    $this->assertSame(200, $this->actingAs($u)->get($g["url"])->status(), "$role {$g['key']}");
+                    $this->assertSame(200, $this->actingAs($u)->get($g['url'])->status(), "$role {$g['key']}");
                 }
             }
         }
@@ -86,7 +87,7 @@ class GuidesTest extends TestCase
     public function test_head_teacher_gets_both_guides(): void
     {
         $t = $this->userFor(Role::TEACHER);
-        \App\Models\Department::query()->firstOrCreate(['name' => 'Science Dept'])->update(['head_id' => $t->id]);
+        Department::query()->firstOrCreate(['name' => 'Science Dept'])->update(['head_id' => $t->id]);
         $this->assertEqualsCanonicalizing(['teacher', 'leader'], Guides::rolesFor($t));
     }
 
