@@ -55,6 +55,24 @@ class ClassAttendanceTest extends TestCase
         $this->assertNull(AttendanceSession::openFor($this->class));
     }
 
+    public function test_each_tap_autosaves_as_json_and_keeps_session_open(): void
+    {
+        $this->actingAs($this->teacher)->post(route('class-attendance.start', $this->class), ['grace_minutes' => 5, 'mode' => 'manual']);
+        $this->actingAs($this->teacher)->get(route('class-attendance.show', $this->class))->assertOk()->assertSee('role="radiogroup"', false)->assertSee(__('attendance.end'));
+        $first = $this->class->section->enrollments()->value('student_id');
+        $this->actingAs($this->teacher)->postJson(route('class-attendance.save', $this->class), ['status' => [$first => 'late'], 'taken_on' => today()->toDateString()])
+            ->assertOk()->assertJson(['ok' => true]);
+        $this->assertSame('late', AttendanceRecord::where('student_id', $first)->where('class_subject_id', $this->class->id)->value('status'));
+        $this->assertSame(1, AttendanceRecord::where('class_subject_id', $this->class->id)->count());
+        $this->assertNotNull(AttendanceSession::openFor($this->class));
+    }
+
+    public function test_autosave_without_open_session_returns_json_error(): void
+    {
+        $first = $this->class->section->enrollments()->value('student_id');
+        $this->actingAs($this->teacher)->postJson(route('class-attendance.save', $this->class), ['status' => [$first => 'present']])->assertStatus(409);
+    }
+
     public function test_other_teachers_cannot_take_this_class(): void
     {
         $other = User::factory()->create(['role' => 'teacher', 'is_active' => true, 'onboarded_at' => now()]);

@@ -114,4 +114,5 @@ export function initOutbox(Alpine) {
     window.addEventListener('online', () => setTimeout(flush, 1000));
     setInterval(refresh, 60 * 1000);
     store.flush = flush;
+    store.queue = queue;
 }

@@ -71,6 +71,10 @@ class ClassAttendanceController extends Controller
         $this->authorizeClass($class);
         $session = AttendanceSession::openFor($class);
         if (! $session) {
+            if ($request->expectsJson()) {
+                return response()->json(['message' => __('attendance.start_first')], 409);
+            }
+
             return redirect()->route('class-attendance.show', $class)->withErrors(['status' => __('attendance.start_first')]);
         }
         $ids = $class->section->enrollments()->pluck('student_id')->all();
@@ -103,6 +107,10 @@ class ClassAttendanceController extends Controller
                 $session->update(['closed_at' => now()]);
             }
         });
+
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true, 'message' => __('attendance.autosaved')]);
+        }
 
         return back()->with('ok', ! empty($d['close']) ? __('attendance.saved_closed') : __('attendance.saved'));
     }
