@@ -8,6 +8,7 @@ import { initAjaxForms } from './ajax-forms';
 import { initConnection } from './connection';
 import { initIdempotency } from './idempotency';
 import { initOutbox } from './outbox';
+import { initSetupWizard } from './setup-wizard';
 
 window.Alpine = Alpine;
 window.Html5Qrcode = Html5Qrcode;
@@ -28,6 +29,7 @@ initIdempotency();
 initOutbox(Alpine);
 Alpine.data('bookstore', bookstore);
 Alpine.data('cardOutline', cardOutline);
+initSetupWizard(Alpine);
 Alpine.start();
 // After Alpine renders x-for rows, long dropdowns get type-to-filter.
 queueMicrotask(() => initCombobox());
