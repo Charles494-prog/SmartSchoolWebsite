@@ -3,7 +3,7 @@
     <x-page-header :title="'How would you like to pay for '.$child->first_name.'?'" subtitle="Pick a plan once. To change it later, talk to the cashier." />
 
     <form method="post" action="{{ route('portal.plan.choose') }}" class="max-w-2xl space-y-3" x-data="{ busy: false, pick: null }"
-          x-on:submit="if (!confirm('Use this payment plan? Only the cashier can change it afterwards.')) { $event.preventDefault(); return } busy = true">
+          x-on:submit="confirmEvent($event, { body: 'Use this payment plan? Only the cashier can change it afterwards.', verb: 'Use this plan', tone: 'neutral' }) && (busy = true)">
         @csrf
         <fieldset class="space-y-3">
             <legend class="sr-only">Payment plans</legend>

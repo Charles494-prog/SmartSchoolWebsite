@@ -26,7 +26,7 @@
                     <td>{{ number_format($y['count']) }}</td>
                     <td class="text-right">
                         <form method="post" action="{{ route('db-health.archive', $y['year']) }}" class="inline-flex flex-wrap items-center justify-end gap-2"
-                              x-data="{ busy: false }" x-on:submit="if (!confirm('Archive {{ $y['year']->name }}? Its attendance and activity log move to archive tables. You can restore them later.')) { $event.preventDefault() } else { busy = true }">@csrf
+                              x-data="{ busy: false }" data-confirm="Archive {{ $y['year']->name }}? Its attendance and activity log move to archive tables. You can restore them later." data-confirm-verb="Archive year" x-on:submit="busy = true">@csrf
                             <label class="sr-only" for="confirm-{{ $y['year']->id }}">Type {{ $y['year']->name }} to confirm</label>
                             <input id="confirm-{{ $y['year']->id }}" name="confirm" class="input min-h-11 w-36" placeholder="Type {{ $y['year']->name }}" required autocomplete="off">
                             <button class="btn btn-sm min-h-11" x-bind:disabled="busy">Archive</button>
@@ -55,7 +55,7 @@
                             @if($run->restored_at)
                                 Restored {{ $run->restored_at->format('M j, Y') }}
                             @else
-                                <form method="post" action="{{ route('db-health.restore', $run) }}" class="inline" x-data x-on:submit="if (!confirm('Bring these rows back into the live tables?')) $event.preventDefault()">@csrf
+                                <form method="post" action="{{ route('db-health.restore', $run) }}" class="inline" x-data data-confirm="Bring these rows back into the live tables?" data-confirm-verb="Restore">@csrf
                                     <button class="btn btn-sm min-h-11">Restore</button>
                                 </form>
                             @endif

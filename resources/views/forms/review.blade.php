@@ -53,7 +53,7 @@
                             <button type="button" class="btn min-h-11" x-on:click="open = ! open" x-bind:aria-expanded="open">Unlock</button>
                         </div>
                         <form method="post" action="{{ route('forms.unlock', $g) }}" class="mt-3 flex flex-col gap-2 sm:flex-row" x-show="open" x-cloak
-                            x-on:submit="if (! confirm('Unlock this approved form? The reason is kept in the audit log.')) $event.preventDefault()">
+                            data-confirm="Unlock this approved form? The reason is kept in the audit log." data-confirm-verb="Unlock">
                             @csrf
                             <label class="sr-only" for="reason-{{ $g->id }}">Reason for unlocking</label>
                             <input id="reason-{{ $g->id }}" name="reason" required minlength="5" maxlength="300" class="input min-h-11 flex-1" placeholder="Why does it need to change?">

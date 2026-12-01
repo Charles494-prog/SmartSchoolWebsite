@@ -26,12 +26,12 @@
             <label class="relative min-w-0 flex-1 basis-56"><span class="sr-only">Search employees</span><x-icon name="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" /><input type="search" x-model="q" class="input min-h-11 pl-9" placeholder="Search name, ID, position or department"></label>
             @include('payroll._chip', ['status' => $p->status])
             @if($p->status === 'draft')
-                <form method="post" action="{{ route('payroll.destroy', $p) }}" x-data x-on:submit="if (!confirm('Delete this draft payroll? This cannot be undone.')) $event.preventDefault()">@csrf @method('delete')<button class="btn min-h-11 text-rose-700">Delete draft</button></form>
-                <form method="post" action="{{ route('payroll.finalize', $p) }}" x-data x-on:submit="if (!confirm('Approve this payroll? Amounts can no longer be edited.')) $event.preventDefault()">@csrf<button class="btn btn-primary min-h-11">Approve payroll</button></form>
+                <form method="post" action="{{ route('payroll.destroy', $p) }}" x-data data-confirm="Delete this draft payroll? This cannot be undone." data-confirm-verb="Delete draft">@csrf @method('delete')<button class="btn min-h-11 text-rose-700">Delete draft</button></form>
+                <form method="post" action="{{ route('payroll.finalize', $p) }}" x-data data-confirm="Approve this payroll? Amounts can no longer be edited." data-confirm-verb="Approve payroll">@csrf<button class="btn btn-primary min-h-11">Approve payroll</button></form>
             @else
                 <a href="{{ route('payroll.payslips', $p) }}" target="_blank" class="btn {{ $p->status === 'finalized' ? '' : 'btn-primary' }} min-h-11"><x-icon name="download" class="h-4 w-4" /> Generate all payslips (PDF)</a>
                 @if($p->status === 'finalized')
-                    <form method="post" action="{{ route('payroll.paid', $p) }}" x-data x-on:submit="if (!confirm('Mark this payroll as paid?')) $event.preventDefault()">@csrf<button class="btn btn-primary min-h-11">Mark as paid</button></form>
+                    <form method="post" action="{{ route('payroll.paid', $p) }}" x-data data-confirm="Mark this payroll as paid?" data-confirm-verb="Mark as paid">@csrf<button class="btn btn-primary min-h-11">Mark as paid</button></form>
                 @endif
             @endif
         </div>

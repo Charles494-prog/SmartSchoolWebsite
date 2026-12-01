@@ -37,7 +37,7 @@
                 <button class="btn btn-primary min-h-11" x-bind:disabled="busy"><span x-show="!busy">Check the rows</span><span x-show="busy" x-cloak>Checking…</span></button>
             </div>
         </form>
-        <form method="post" action="{{ route('imports.destroy', $batch) }}" class="mt-4" x-data x-on:submit="if (!confirm('Discard this upload? Nothing has been saved yet.')) $event.preventDefault()">@csrf @method('DELETE')
+        <form method="post" action="{{ route('imports.destroy', $batch) }}" class="mt-4" x-data data-confirm="Discard this upload? Nothing has been saved yet." data-confirm-verb="Discard upload">@csrf @method('DELETE')
             <button class="btn min-h-11 text-rose-700 dark:text-rose-300">Discard upload</button>
         </form>
     @elseif($batch->status === 'mapped' && $preview)
@@ -89,11 +89,11 @@
         @endif
 
         <div class="mt-6 flex flex-wrap gap-2">
-            <form method="post" action="{{ route('imports.commit', $batch) }}" x-data="{ busy: false }" x-on:submit="if (!confirm(@js("Save $ok record(s)? You can undo this import later."))) { $event.preventDefault() } else { busy = true }">@csrf
+            <form method="post" action="{{ route('imports.commit', $batch) }}" x-data="{ busy: false }" data-confirm="{{ "Save $ok record(s)? You can undo this import later." }}" data-confirm-verb="Save records" data-confirm-tone="neutral" x-on:submit="busy = true">@csrf
                 <button class="btn btn-primary min-h-11" @disabled($ok === 0) x-bind:disabled="busy || {{ $ok === 0 ? 'true' : 'false' }}">Save {{ $ok }} record(s)</button>
             </form>
             <form method="post" action="{{ route('imports.remap', $batch) }}">@csrf<button class="btn min-h-11">Change column matching</button></form>
-            <form method="post" action="{{ route('imports.destroy', $batch) }}" x-data x-on:submit="if (!confirm('Discard this upload? Nothing has been saved yet.')) $event.preventDefault()">@csrf @method('DELETE')
+            <form method="post" action="{{ route('imports.destroy', $batch) }}" x-data data-confirm="Discard this upload? Nothing has been saved yet." data-confirm-verb="Discard">@csrf @method('DELETE')
                 <button class="btn min-h-11 text-rose-700 dark:text-rose-300">Discard</button>
             </form>
         </div>

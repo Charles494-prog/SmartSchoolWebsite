@@ -124,7 +124,7 @@
                     this.msgs.push(m); this.draft = '';
                     this.$nextTick(() => this.$refs.scroll.scrollTop = this.$refs.scroll.scrollHeight);
                     this.refreshList();
-                } catch (e) { alert('Message not sent. Please try again.') }
+                } catch (e) { window.feedback.error(@js(__('ui.message_not_sent')), { retry: () => this.send() }) }
                 this.sending = false;
             },
         }

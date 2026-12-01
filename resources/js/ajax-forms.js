@@ -6,6 +6,7 @@
  * we simply go there. Opt a form out with data-no-ajax.
  */
 import { enhanceAll } from './combobox';
+import { feedback, showFlash } from './dialog';
 
 const REGIONS = ['app-main', 'app-nav'];
 
@@ -24,6 +25,9 @@ async function send(form, submitter) {
     form.setAttribute('aria-busy', 'true');
     try {
         const res = await fetch(action, { method: 'POST', body, credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'text/html' } });
+        const reference = res.headers.get('X-Request-Id') || '';
+        // 422 comes back as a redirect to the form page (field errors render inline), so any error status here is real.
+        if (!res.ok) { feedback.http(res.status, { retry: res.status >= 500 || res.status === 429 ? () => send(form, submitter) : null, reference }); return; }
         const type = res.headers.get('content-type') || '';
         const landed = new URL(res.url, location.href);
         if (!type.includes('text/html')) { location.assign(res.url); return; }
@@ -34,10 +38,11 @@ async function send(form, submitter) {
             const next = doc.getElementById(id);
             if (now && next) window.Alpine.morph(now, next, { key: (el) => el.id || el.dataset?.key });
         }
-        // Toasts are replaced, not morphed: a morph would keep the old toast's hidden state.
+        // The trash undo bar is replaced, not morphed: a morph would keep the old bar's hidden state.
         const toasts = document.getElementById('app-toasts');
         const newToasts = doc.getElementById('app-toasts');
         if (toasts && newToasts) toasts.innerHTML = newToasts.innerHTML;
+        showFlash(doc);
         enhanceAll();
         // Forms that showed a "Saving…" state get their buttons back.
         document.querySelectorAll('[x-data]').forEach((el) => {
@@ -48,7 +53,8 @@ async function send(form, submitter) {
         window.dispatchEvent(new CustomEvent('ajax-done', { detail: { doc } }));
         if (landed.search !== location.search) history.replaceState(history.state, '', landed.href);
     } catch {
-        form.submit(); // network hiccup: fall back to a normal submit
+        // Network hiccup: nothing was saved. Say so in plain words and offer to send it again.
+        feedback.http(0, { retry: () => send(form, submitter) });
         return;
     } finally {
         form.removeAttribute('aria-busy');
@@ -57,7 +63,7 @@ async function send(form, submitter) {
 }
 
 export function initAjaxForms() {
-    // Bubble phase, so x-on:submit confirm() dialogs that call preventDefault() win.
+    // Bubble phase, so confirm dialogs (x-on:submit / data-confirm) that call preventDefault() win.
     document.addEventListener('submit', (e) => {
         if (e.defaultPrevented || !eligible(e.target, e.submitter)) return;
         e.preventDefault();

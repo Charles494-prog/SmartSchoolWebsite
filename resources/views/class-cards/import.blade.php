@@ -22,7 +22,7 @@
         <aside>
             @if($canReview)
                 <form method="post" action="{{ route('card-imports.decide', $import) }}" class="card space-y-3" x-data="{ decision: 'approve' }"
-                      x-on:submit="if (decision === 'approve' && !confirm(@js('Copy '.$import->item_count.' posts into '.$import->classSubject->label().'?'))) $event.preventDefault()">@csrf
+                      x-on:submit="decision === 'approve' && confirmEvent($event, { body: @js('Copy '.$import->item_count.' posts into '.$import->classSubject->label().'?'), verb: 'Copy posts', tone: 'neutral' })">@csrf
                     <h2 class="font-semibold">Your decision</h2>
                     <label class="flex min-h-11 items-center gap-2 text-sm"><input type="radio" name="decision" value="approve" x-model="decision"> Approve and copy it in</label>
                     <label class="flex min-h-11 items-center gap-2 text-sm"><input type="radio" name="decision" value="reject" x-model="decision"> Return to the teacher</label>

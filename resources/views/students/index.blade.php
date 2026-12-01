@@ -9,7 +9,7 @@
     @if($canReset)
     <form id="bulk" method="post" action="{{ route('students.bulk-reset') }}" target="_blank" class="mb-3 flex flex-wrap items-center gap-3"
           x-data="{ n: 0 }" x-on:change="n = document.querySelectorAll('input[form=bulk][name=\'student_ids[]\']:checked').length"
-          x-on:submit="if (n === 0) { $event.preventDefault(); alert('Select at least one student.'); } else if (!confirm('Reset the passwords of ' + n + ' selected student(s)? They will be signed out everywhere. A slip sheet with temporary passwords opens once; it is not saved.')) $event.preventDefault()">
+          x-on:submit="if (n === 0) { $event.preventDefault(); feedback.error('Select at least one student.'); } else confirmEvent($event, { body: 'Reset the passwords of ' + n + ' selected student(s)? They will be signed out everywhere. A slip sheet with temporary passwords opens once; it is not saved.', verb: 'Reset passwords' })">
         @csrf
         <label class="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" name="include_guardians" value="1"> Include parent logins</label>
         <button class="btn min-h-11"><x-icon name="key" class="h-4 w-4" /> Reset passwords &amp; print slips (<span x-text="n">0</span>)</button>

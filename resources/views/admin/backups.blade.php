@@ -18,7 +18,7 @@
                     <td>@if($b->status === 'ok') @if($b->intact())<span class="text-emerald-700">Intact</span>@else<span class="font-semibold text-rose-700">Damaged or missing</span>@endif @endif</td>
                     <td class="whitespace-nowrap text-right">
                         @if($b->status === 'ok')<a class="link inline-flex min-h-11 items-center px-2" href="{{ route('backups.download', $b) }}">Download</a>@endif
-                        <form class="inline" method="post" action="{{ route('backups.destroy', $b) }}" x-data x-on:submit="if (!confirm('Delete this backup? The file cannot be recovered.')) $event.preventDefault()">@csrf @method('delete')
+                        <form class="inline" method="post" action="{{ route('backups.destroy', $b) }}" x-data data-confirm="Delete this backup? The file cannot be recovered." data-confirm-verb="Delete">@csrf @method('delete')
                             <button class="btn btn-danger btn-sm min-h-11">Delete</button>
                         </form>
                     </td>

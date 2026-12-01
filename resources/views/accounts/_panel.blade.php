@@ -20,12 +20,12 @@
     @if($account->must_change_password)<p class="muted text-sm">Must choose a new password at next sign-in.</p>@endif
 
     <div class="grid gap-2 sm:grid-cols-2">
-        <form method="post" action="{{ route('accounts.reset', $account) }}" x-on:submit="if (!confirm('Reset this password? They will be signed out everywhere and must choose a new one.')) $event.preventDefault()">
+        <form method="post" action="{{ route('accounts.reset', $account) }}" data-confirm="Reset this password? They will be signed out everywhere and must choose a new one." data-confirm-verb="Reset password">
             @csrf
             @if($canEmail)<label class="mb-1 flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" name="email" value="1"> Email it instead of showing it</label>@endif
             <button class="btn w-full min-h-11">Reset password</button>
         </form>
-        <form method="post" action="{{ route('accounts.signout', $account) }}" x-on:submit="if (!confirm('Sign this person out of all devices and the mobile app?')) $event.preventDefault()">
+        <form method="post" action="{{ route('accounts.signout', $account) }}" data-confirm="Sign this person out of all devices and the mobile app?" data-confirm-verb="Sign out all devices">
             @csrf
             <button class="btn w-full min-h-11" @disabled($sum['sessions'] + $sum['tokens'] === 0 && ! $account->last_login_at)>Sign out all devices</button>
         </form>
@@ -33,7 +33,7 @@
 
     <details>
         <summary class="cursor-pointer text-sm font-semibold">Change login email</summary>
-        <form method="post" action="{{ route('accounts.email', $account) }}" class="mt-2 space-y-2" x-on:submit="if (!confirm('Change the login email? They will be signed out everywhere.')) $event.preventDefault()">
+        <form method="post" action="{{ route('accounts.email', $account) }}" class="mt-2 space-y-2" data-confirm="Change the login email? They will be signed out everywhere." data-confirm-verb="Save email">
             @csrf @method('put')
             <x-field name="email" label="New login email" type="email" :value="$account->email" required />
             <button class="btn w-full min-h-11">Save email</button>
@@ -43,7 +43,7 @@
     <details>
         <summary class="cursor-pointer text-sm font-semibold {{ $account->is_active ? 'text-red-700' : '' }}">{{ $account->is_active ? 'Revoke access' : 'Restore access' }}</summary>
         <form method="post" action="{{ route($account->is_active ? 'accounts.deactivate' : 'accounts.restore', $account) }}" class="mt-2 space-y-2"
-              x-on:submit="if (!confirm('{{ $account->is_active ? 'Revoke access? They will be signed out everywhere and cannot sign in.' : 'Restore access for this account?' }}')) $event.preventDefault()">
+              data-confirm="{{ $account->is_active ? 'Revoke access? They will be signed out everywhere and cannot sign in.' : 'Restore access for this account?' }}" data-confirm-verb="{{ $account->is_active ? 'Revoke access' : 'Restore access' }}">
             @csrf
             <x-field name="reason" label="Reason (kept in the activity log)" required />
             <button class="btn {{ $account->is_active ? 'btn-danger' : 'btn-primary' }} w-full min-h-11">{{ $account->is_active ? 'Revoke access' : 'Restore access' }}</button>

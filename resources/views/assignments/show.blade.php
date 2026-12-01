@@ -28,7 +28,7 @@
                 <div class="flex gap-2">
                     @if($a->type === 'quiz')<a href="{{ route('quiz.edit', $a) }}" class="btn">Edit questions</a>@endif
                     <button type="button" class="btn" x-on:click="edit = !edit" x-text="edit ? 'Close' : 'Edit'">Edit</button>
-                    <form method="post" action="{{ route('assignments.destroy', $a) }}" x-on:submit="if (!confirm(@js('Delete “'.$a->title.'”?'.($a->assessment_id ? ' Its gradebook column and scores are deleted too.' : '')))) $event.preventDefault()">@csrf @method('DELETE')
+                    <form method="post" action="{{ route('assignments.destroy', $a) }}" data-confirm="{{ 'Delete “'.$a->title.'”?'.($a->assessment_id ? ' Its gradebook column and scores are deleted too.' : '') }}" data-confirm-verb="Delete">@csrf @method('DELETE')
                         <button class="btn text-rose-600">Delete</button>
                     </form>
                 </div>

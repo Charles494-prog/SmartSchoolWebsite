@@ -26,7 +26,7 @@
                 @foreach($preview['new_identifiers'] as $l)<li>Add the ID type <b>{{ $l }}</b></li>@endforeach
                 <li>Keep every ID number, student and record already saved</li>
             </ul>
-            <form method="post" action="{{ route('country-pack.apply') }}" class="mt-3" x-data x-on:submit="if (! confirm('Switch the country preset? You can switch back later.')) $event.preventDefault()">@csrf
+            <form method="post" action="{{ route('country-pack.apply') }}" class="mt-3" x-data data-confirm="Switch the country preset? You can switch back later." data-confirm-verb="Switch preset" data-confirm-tone="neutral">@csrf
                 <input type="hidden" name="pack" value="{{ request('pack') }}">
                 <button class="btn btn-primary min-h-11">Switch to {{ $preview['pack']['name'] }}</button>
             </form>

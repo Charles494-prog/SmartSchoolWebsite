@@ -90,7 +90,7 @@
                     <div class="mb-4 flex items-center gap-3"><h2 class="h2 flex-1">Fees</h2>
                         <button @click="change=!change" class="btn btn-sm" x-text="change ? 'Cancel' : 'Change plan or discounts'"></button>
                         @if($isAdmin || auth()->user()->hasRole('cashier'))<a href="{{ route('crud.index', ['fee-items', 'grade_level_id' => $e->grade_level_id]) }}" class="text-xs font-medium text-slate-600 underline-offset-2 hover:underline dark:text-slate-300"
-                           x-on:click="if (!confirm(@js('This changes the fees for ALL '.$e->gradeLevel->name.' students assessed from now on. Students already assessed (like this one) keep what they were charged. Continue?'))) $event.preventDefault()">Edit fees for all {{ $e->gradeLevel->name }}</a>@endif</div>
+                           data-confirm="{{ 'This changes the fees for ALL '.$e->gradeLevel->name.' students assessed from now on. Students already assessed (like this one) keep what they were charged. Continue?' }}" data-confirm-verb="Edit fees for all" data-confirm-tone="neutral">Edit fees for all {{ $e->gradeLevel->name }}</a>@endif</div>
                     <div x-show="change" x-cloak class="mb-5 rounded-xl bg-slate-50 p-4 dark:bg-white/5">@include('finance._assess-form')</div>
                     <dl class="divide-y divide-slate-100 text-sm dark:divide-white/5">
                         @foreach($fees as $f)<div class="flex justify-between py-2.5"><dt>{{ $f->name }}@if($f->category && ! str_contains(strtolower($f->name), strtolower($f->category))) <span class="ml-1 rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600 dark:bg-slate-800 dark:text-slate-300">{{ $f->category }}</span>@endif</dt><dd>{{ $peso($f->amount) }}</dd></div>@endforeach
@@ -113,7 +113,7 @@
                                 <td>{{ \App\Models\Payment::METHODS[$p->method] }} <span class="text-slate-400">{{ $p->reference }}</span></td>
                                 <td class="text-right font-semibold {{ $p->is_void ? 'line-through' : '' }}">{{ $peso($p->amount) }}</td>
                                 <td class="text-right">@if(! $p->is_void && $isAdmin)
-                                    <form x-data method="post" action="{{ route('finance.void', $p) }}" x-on:submit="const r=prompt('Void OR {{ $p->or_number }}? The receipt stays on record and a reversal is added to the history. This cannot be undone. Why is it being voided?'); if(!r){ $event.preventDefault(); return } $el.void_reason.value=r;">@csrf<input type="hidden" name="void_reason"><button class="min-h-11 px-2 text-xs text-slate-500 hover:text-rose-700">Void</button></form>@endif</td>
+                                    <form x-data method="post" action="{{ route('finance.void', $p) }}" data-confirm="Void OR {{ $p->or_number }}? The receipt stays on record and a reversal is added to the history. This cannot be undone." data-confirm-verb="Void receipt" data-confirm-input="Why is it being voided?" data-confirm-input-name="void_reason">@csrf<input type="hidden" name="void_reason"><button class="min-h-11 px-2 text-xs text-slate-500 hover:text-rose-700">Void</button></form>@endif</td>
                             </tr>
                         @empty
                             <tr><td colspan="5" class="py-8 text-center text-slate-500">No payments yet.</td></tr>
@@ -150,7 +150,7 @@
                                         get ok() { return this.amount > 0 && this.amount <= this.bal + 0.001 && !this.otherError && (!this.refNeeded || this.ref.trim() !== '') },
                                         peso(v) { return '₱' + Number(v).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) },
                                         submit() { if (!this.ok || this.busy) return; const m = { cash: 'Cash', gcash: 'GCash', bank: 'Bank transfer', check: 'Check' }[this.method] || this.method;
-                                            if (!confirm('Record ' + this.peso(this.amount) + ' by ' + m + ' for {{ addslashes($e->student->full_name) }}?')) return; this.busy = true; $refs.pay.submit() } }"
+                                            confirmDialog({ body: 'Record ' + this.peso(this.amount) + ' by ' + m + ' for ' + @js($e->student->full_name) + '?', verb: 'Record payment', tone: 'neutral' }).then(ok => { if (!ok) return; this.busy = true; $refs.pay.submit() }) } }"
                               x-on:submit.prevent="submit()">
                             @csrf
                             <input type="hidden" name="amount" :value="amount.toFixed(2)"><input type="hidden" name="purpose" :value="purpose"><input type="hidden" name="pay_key" :value="pick">

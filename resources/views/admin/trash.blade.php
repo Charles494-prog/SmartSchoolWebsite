@@ -33,7 +33,7 @@
                                     <button class="btn min-h-11" x-bind:disabled="busy">Restore</button>
                                 </form>
                                 <form method="post" action="{{ route('trash.destroy', [$row['type'], $m->id]) }}" x-data="{ busy: false }"
-                                      x-on:submit="if (!confirm('Delete this {{ strtolower($kind) }} for good? This cannot be undone.')) { $event.preventDefault() } else { busy = true }">@csrf @method('delete')
+                                      data-confirm="Delete this {{ strtolower($kind) }} for good? This cannot be undone." data-confirm-verb="Delete for good" x-on:submit="busy = true">@csrf @method('delete')
                                     <button class="btn min-h-11 text-rose-700 dark:text-rose-400" x-bind:disabled="busy">Delete for good</button>
                                 </form>
                             </div>

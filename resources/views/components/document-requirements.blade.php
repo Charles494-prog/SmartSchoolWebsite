@@ -13,7 +13,7 @@
                 <input type="hidden" :name="'docs[' + i + '][required]'" value="0">
                 <input type="checkbox" class="h-4 w-4 rounded" :name="'docs[' + i + '][required]'" value="1" x-model="r.required"> Required
             </label>
-            <button type="button" class="flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600" x-on:click="if (confirm('Remove this document from the list?')) rows.splice(i, 1)" aria-label="Remove document"><x-icon name="trash" class="h-4 w-4" /></button>
+            <button type="button" class="flex h-11 w-11 items-center justify-center rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600" x-on:click="confirmDialog({ body: 'Remove this document from the list?', verb: 'Remove document' }).then(ok => ok && rows.splice(i, 1))" aria-label="Remove document"><x-icon name="trash" class="h-4 w-4" /></button>
         </div>
     </template>
     <p x-show="!rows.length" x-cloak class="muted">No documents asked. Families will not see an upload section.</p>

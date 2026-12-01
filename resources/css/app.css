@@ -78,6 +78,9 @@ a { text-underline-offset: 3px; }
 
 html { scroll-behavior: smooth; }
 
+/* Numbers line up in tables and totals (tabular figures) and zeros stay plain (no slash/dot). */
+html { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1, "zero" 0; }
+
 /* Motion tokens: one calm easing for the whole app (macOS-like). */
 :root {
     --ease-smooth: cubic-bezier(.22, 1, .36, 1);
@@ -272,3 +275,12 @@ html { scroll-behavior: smooth; }
 /* Tabular figures for data */
 kbd, code { font-variant-numeric: tabular-nums; }
 .table td, .table th { font-variant-numeric: tabular-nums; }
+
+/* Saving state: the clicked button shows a small spinner; the form is marked busy (double submits are blocked in idempotency.js). */
+form[aria-busy='true'] { cursor: progress; }
+button[data-loading]::after { content: ''; width: 1em; height: 1em; border-radius: 9999px; border: 2px solid currentColor; border-right-color: transparent; animation: spin .7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+/* Centered success message: a short, calm pop. Reduced motion = no animation (dialog.js skips the class). */
+.feedback-anim { animation: feedback-in var(--dur-base) var(--ease-spring); }
+@keyframes feedback-in { from { opacity: 0; transform: scale(.94); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { button[data-loading]::after { animation: none; } .feedback-anim { animation: none; } }

@@ -170,17 +170,8 @@
         </div>
     </header>
 
-    {{-- Toast messages --}}
+    {{-- Trash undo bar (success/error messages are centered: see x-feedback) --}}
     <div id="app-toasts" class="pointer-events-none fixed inset-x-0 top-20 z-50 flex flex-col items-center gap-2 px-4">
-        @foreach(['ok' => ['bg-emerald-600', 'check'], 'error' => ['bg-rose-600', 'alert']] as $key => [$bg, $icon])
-            @if(session($key))
-                <div x-data="{ show: true }" x-show="show" x-init="setTimeout(() => show = false, {{ strlen(session($key)) > 90 ? 15000 : 5000 }})" x-transition
-                     class="pointer-events-auto flex max-w-xl items-start gap-3 rounded-2xl {{ $bg }} px-4 py-3 text-sm text-white shadow-lg">
-                    <x-icon :name="$icon" class="mt-0.5 h-5 w-5 shrink-0" /><span class="flex-1">{{ session($key) }}</span>
-                    <button @click="show=false" class="opacity-70 hover:opacity-100"><x-icon name="x" class="h-4 w-4" /></button>
-                </div>
-            @endif
-        @endforeach
         @if(is_array(session('undo')) && ! empty(session('undo')['ids']))
             <form method="post" action="{{ route('trash.undo') }}" x-data="{ show: true, busy: false }" x-show="show" x-init="setTimeout(() => show = false, 15000)" x-on:submit="busy = true" x-transition
                   class="pointer-events-auto flex max-w-xl items-center gap-3 rounded-2xl bg-slate-800 px-4 py-2 text-sm text-white shadow-lg" data-undo-toast>
@@ -196,7 +187,10 @@
 
     <main id="app-main" @if($ajaxForms ?? false) data-ajax-forms @endif class="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 {{ $isPortal ? 'pb-28 lg:pb-8' : '' }}">
         @if($errors->any() && ! ($hideErrorSummary ?? false))
-            <div class="mb-6 flex items-center gap-3 rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-800 ring-1 ring-rose-200"><x-icon name="alert" class="h-5 w-5" /> Some fields need your attention – they are marked in red below.</div>
+            <div id="error-summary" tabindex="-1" role="alert" class="mb-6 rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-800 ring-1 ring-rose-200 dark:bg-rose-500/10 dark:text-rose-200 dark:ring-rose-500/30" x-data x-init="$el.focus({ preventScroll: false })">
+                <p class="flex items-center gap-2 font-semibold"><x-icon name="alert" class="h-5 w-5" /> {{ __('ui.errors_title') }}</p>
+                <ul class="mt-1 list-disc pl-9">@foreach(array_slice($errors->all(), 0, 8) as $msg)<li>{{ $msg }}</li>@endforeach</ul>
+            </div>
         @endif
         <x-outbox />
         {{ $slot }}
@@ -270,5 +264,6 @@
         <button type="button" class="btn min-h-11" x-on:click="$store.net.retry()">{{ __('ui.try_again') }}</button>
     </div>
 </div>
+<x-feedback />
 </body>
 </html>

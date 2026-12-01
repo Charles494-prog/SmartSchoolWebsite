@@ -109,7 +109,7 @@
                                 @endif
                             </td>
                             <td>{{ round($cs->slots->sum(fn ($s) => \Carbon\Carbon::parse($s->starts_at)->diffInMinutes(\Carbon\Carbon::parse($s->ends_at))) / 60, 1) }}</td>
-                            <td class="text-right"><form x-data method="post" action="{{ route('classes.destroy', $cs) }}" x-on:submit="if (!confirm('Remove {{ $cs->subject->name }} from this section?')) $event.preventDefault()">@csrf @method('delete')<button class="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" title="Remove"><x-icon name="x" class="h-4 w-4" /></button></form></td>
+                            <td class="text-right"><form x-data method="post" action="{{ route('classes.destroy', $cs) }}" data-confirm="Remove {{ $cs->subject->name }} from this section?" data-confirm-verb="Remove subject">@csrf @method('delete')<button class="rounded-lg p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600" title="Remove"><x-icon name="x" class="h-4 w-4" /></button></form></td>
                         </tr>
                     @empty
                         <tr><td colspan="4">
@@ -218,7 +218,7 @@
                 </div>
                 <div class="flex gap-2 sm:col-span-2"><button class="btn btn-primary">Save</button></div>
             </form>
-            <form x-data method="post" action="{{ route('sections.destroy', $section) }}" class="mt-6 border-t border-slate-100 pt-4" x-on:submit="if (!confirm('Delete this section?')) $event.preventDefault()">@csrf @method('delete')<button class="btn btn-danger btn-sm">Delete section</button></form>
+            <form x-data method="post" action="{{ route('sections.destroy', $section) }}" class="mt-6 border-t border-slate-100 pt-4" data-confirm="Delete this section?" data-confirm-verb="Delete section">@csrf @method('delete')<button class="btn btn-danger btn-sm">Delete section</button></form>
         </div>
     </div>
 

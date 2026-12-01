@@ -62,7 +62,7 @@
             <section class="mt-8 rounded-2xl p-5 ring-1 ring-rose-200 dark:ring-rose-500/30">
                 <div class="flex flex-wrap items-center gap-4">
                     <div class="flex-1"><h2 class="text-sm font-semibold text-slate-900">Delete this {{ $r['singular'] }}</h2><p class="text-sm text-slate-500">This cannot be undone. It is recorded in the activity log.</p></div>
-                    <form method="post" action="{{ route('crud.destroy', [$slug, $model->id]) }}" x-data x-on:submit="if (!confirm('Delete this {{ $r['singular'] }}? This cannot be undone.')) $event.preventDefault()">
+                    <form method="post" action="{{ route('crud.destroy', [$slug, $model->id]) }}" x-data data-confirm="Delete this {{ $r['singular'] }}? This cannot be undone." data-confirm-verb="Delete {{ $r['singular'] }}">
                         @csrf @method('delete')
                         <button class="btn min-h-11 text-rose-600 ring-rose-200 hover:bg-rose-50"><x-icon name="trash" class="h-4 w-4" /> Delete</button>
                     </form>

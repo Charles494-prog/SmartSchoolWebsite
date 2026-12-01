@@ -11,7 +11,7 @@
                             <div class="font-medium">{{ $b->room->name }} · {{ $b->date->format('M j, Y') }} · {{ ampm(substr($b->starts_at, 0, 5)) }}–{{ ampm(substr($b->ends_at, 0, 5)) }}</div>
                             <div class="text-xs text-slate-500">{{ $b->purpose }} · {{ $b->user->name }}{{ $b->attendees ? ' · '.$b->attendees.' people' : '' }}</div>
                         </div>
-                        <form method="post" action="{{ route('rooms.bookings.decide', $b) }}" class="flex gap-2" x-data="{ s: '' }" x-on:submit="if (s === 'rejected' && !confirm('Turn down this reservation?')) $event.preventDefault()">@csrf
+                        <form method="post" action="{{ route('rooms.bookings.decide', $b) }}" class="flex gap-2" x-data="{ s: '' }" x-on:submit="s === 'rejected' && confirmEvent($event, { body: 'Turn down this reservation?', verb: 'Turn down' })">@csrf
                             <button name="status" value="approved" class="btn btn-primary btn-sm min-h-11" x-on:click="s = 'approved'">Approve</button>
                             <button name="status" value="rejected" class="btn btn-sm min-h-11" x-on:click="s = 'rejected'">Not approve</button>
                         </form>
@@ -79,7 +79,7 @@
                     </div>
                     <x-status :value="$b->status" />
                     @if(in_array($b->status, ['pending', 'approved']) && $b->date->gte(today()))
-                        <form method="post" action="{{ route('rooms.bookings.cancel', $b) }}" x-data x-on:submit="if (!confirm('Cancel this reservation?')) $event.preventDefault()">@csrf
+                        <form method="post" action="{{ route('rooms.bookings.cancel', $b) }}" x-data data-confirm="Cancel this reservation?" data-confirm-verb="Cancel">@csrf
                             <button class="btn btn-sm min-h-11">Cancel</button></form>
                     @endif
                 </li>

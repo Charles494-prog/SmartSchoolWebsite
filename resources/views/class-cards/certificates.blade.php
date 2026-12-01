@@ -17,7 +17,7 @@
                         </td>
                         <td class="p-3 text-right">
                             @if($c && ! $c->revoked_at)
-                                <form method="post" action="{{ route('class-cards.certificates.revoke', $c) }}" x-data x-on:submit="if (!confirm(@js('Revoke certificate '.$c->serial.' for '.$s->full_name.'? The verify page will show it as not valid.'))) $event.preventDefault()">@csrf
+                                <form method="post" action="{{ route('class-cards.certificates.revoke', $c) }}" x-data data-confirm="{{ 'Revoke certificate '.$c->serial.' for '.$s->full_name.'? The verify page will show it as not valid.' }}" data-confirm-verb="Revoke">@csrf
                                     <button class="btn btn-sm min-h-11 text-rose-600">Revoke</button>
                                 </form>
                             @endif

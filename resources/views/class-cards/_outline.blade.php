@@ -31,7 +31,7 @@
                             </div>
                             @if($sec)
                                 <button type="button" class="btn btn-sm min-h-11" x-on:click="edit = !edit" x-bind:aria-expanded="edit">Edit</button>
-                                <form method="post" action="{{ route('class-cards.sections.destroy', $sec) }}" x-on:submit="if (!confirm(@js('Remove the section "'.$sec->title.'"? Its posts stay, under "Not in a section".'))) $event.preventDefault()">@csrf @method('DELETE')
+                                <form method="post" action="{{ route('class-cards.sections.destroy', $sec) }}" data-confirm="{{ 'Remove the section "'.$sec->title.'"? Its posts stay, under "Not in a section".' }}" data-confirm-verb="Remove">@csrf @method('DELETE')
                                     <button class="btn btn-sm min-h-11 text-rose-600">Remove</button>
                                 </form>
                             @endif

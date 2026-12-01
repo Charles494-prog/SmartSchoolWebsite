@@ -34,7 +34,7 @@
     </div>
 
     @if(! $qr && $pass->state() === 'expected')
-        <form method="post" action="{{ route('gate.passes.reissue', $pass) }}" class="mt-4 text-center print:hidden" x-data x-on:submit="if (!confirm('Make a new QR? The old printed pass will stop working.')) $event.preventDefault()">@csrf
+        <form method="post" action="{{ route('gate.passes.reissue', $pass) }}" class="mt-4 text-center print:hidden" x-data data-confirm="Make a new QR? The old printed pass will stop working." data-confirm-verb="Make a new QR">@csrf
             <button class="btn min-h-11"><x-icon name="repeat" class="h-4 w-4" /> Make a new QR</button>
         </form>
     @endif

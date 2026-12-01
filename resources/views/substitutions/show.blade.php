@@ -1,6 +1,6 @@
 <x-layouts.app title="Assign substitutes">
     <x-page-header :title="$absence->teacher->name.' – absent'" :subtitle="$absence->date->format('D, M j, Y').($absence->reason ? ' · '.$absence->reason : '')" :back="route('substitutions.index', ['date' => $absence->date->toDateString()])" backLabel="All absences">
-        <form method="post" action="{{ route('substitutions.destroy', $absence) }}" x-data x-on:submit="if (!confirm('Remove this absence and all its substitutes?')) $event.preventDefault()">
+        <form method="post" action="{{ route('substitutions.destroy', $absence) }}" x-data data-confirm="Remove this absence and all its substitutes?" data-confirm-verb="Remove absence">
             @csrf @method('DELETE')
             <button class="btn min-h-11"><x-icon name="trash" class="h-4 w-4" /> Remove absence</button>
         </form>
@@ -22,7 +22,7 @@
                     @if($cur)
                         <div class="flex items-center gap-2">
                             <span class="badge bg-green-100 text-green-800">Covered by {{ $cur->substitute->name }}</span>
-                            <form method="post" action="{{ route('substitutions.unassign', $cur) }}" x-data x-on:submit="if (!confirm(@js('Remove '.$cur->substitute->name.' as substitute?'))) $event.preventDefault()">
+                            <form method="post" action="{{ route('substitutions.unassign', $cur) }}" x-data data-confirm="{{ 'Remove '.$cur->substitute->name.' as substitute?' }}" data-confirm-verb="Remove">
                                 @csrf @method('DELETE')
                                 <button class="btn btn-sm min-h-11">Remove</button>
                             </form>

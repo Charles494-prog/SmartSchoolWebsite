@@ -19,7 +19,7 @@
         </aside>
         @if($app->status === 'pending')
             <form method="post" action="{{ route('scholarships.decide', $app) }}" class="card lg:col-span-2" x-data="{ status: '' }"
-                  x-on:submit="if (status === 'rejected' && !confirm('Mark this application as not approved? The family will be told.')) $event.preventDefault()">
+                  x-on:submit="status === 'rejected' && confirmEvent($event, { body: 'Mark this application as not approved? The family will be told.', verb: 'Mark not approved' })">
                 @csrf
                 <h2 class="h2">Decision</h2>
                 <x-field name="note" label="Note to the family (optional)" type="textarea" class="mt-3" />

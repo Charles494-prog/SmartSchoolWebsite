@@ -30,7 +30,7 @@
             <input type="hidden" :name="`custom[${i}][id]`" :value="c.id || ''">
             <input class="input" :name="`custom[${i}][label]`" x-model="c.label" maxlength="60" placeholder="e.g. Culminating activity" aria-label="Category name">
             <div class="relative"><input class="input pr-8" type="number" min="0" max="100" :name="`custom[${i}][weight]`" x-model.number="c.weight" aria-label="Percent"><span class="absolute top-1/2 right-3 -translate-y-1/2 text-sm text-slate-400">%</span></div>
-            <button type="button" class="btn btn-ghost h-11 w-11 p-0" x-on:click="if (!c.id || confirm('Remove this category? If scores already use it, it is kept at 0% instead.')) custom.splice(i, 1)" aria-label="Remove category"><x-icon name="x" class="h-4 w-4" /></button>
+            <button type="button" class="btn btn-ghost h-11 w-11 p-0" x-on:click="!c.id ? custom.splice(i, 1) : confirmDialog({ body: 'Remove this category? If scores already use it, it is kept at 0% instead.', verb: 'Remove category' }).then(ok => ok && custom.splice(i, 1))" aria-label="Remove category"><x-icon name="x" class="h-4 w-4" /></button>
         </div>
     </template>
     <button type="button" class="btn btn-sm" x-on:click="custom.push({ id: null, label: '', weight: 0 })" :disabled="custom.length >= 10"><x-icon name="plus" class="h-4 w-4" /> Add a category</button>

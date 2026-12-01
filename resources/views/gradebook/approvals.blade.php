@@ -29,7 +29,7 @@
     @if($sections->isEmpty())
         <div class="card"><x-empty icon="check-circle" :title="$tab === 'submitted' ? 'Nothing waiting for approval' : 'Nothing here'" :text="$tab === 'submitted' ? 'When teachers submit '.$period.' '.$term.' grades, they show up here.' : 'Try another tab or '.strtolower($period).'.'" /></div>
     @else
-        <form method="post" action="{{ route('approvals.bulk') }}" x-data="{ ids: [], busy: false }" x-on:ajax-done.window="ids = []" x-on:submit="if (!confirm('Approve ' + ids.length + ' classes?')) { $event.preventDefault(); return } busy = true">@csrf
+        <form method="post" action="{{ route('approvals.bulk') }}" x-data="{ ids: [], busy: false }" x-on:ajax-done.window="ids = []" x-on:submit="confirmEvent($event, { body: 'Approve ' + ids.length + ' classes?', verb: 'Approve classes', tone: 'neutral' }) && (busy = true)">@csrf
             <div class="space-y-3">
                 @foreach($sections as $sec)
                     @php $pct = $sec['total'] ? round($sec['approved'] / $sec['total'] * 100) : 0; @endphp

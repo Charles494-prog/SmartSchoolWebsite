@@ -10,7 +10,7 @@
                         <div class="min-w-0 flex-1"><div class="font-medium">{{ $a->scholarship->name }}</div><div class="text-xs text-slate-500">{{ $a->student->full_name }} · sent {{ $a->created_at->format('M j, Y') }}@if($a->decision_note) · {{ $a->decision_note }}@endif</div></div>
                         <x-status :value="$a->status" />
                         @if($a->status === 'pending')
-                            <form method="post" action="{{ route('portal.scholarships.withdraw', $a) }}" x-data x-on:submit="if (!confirm('Withdraw this application?')) $event.preventDefault()">@csrf
+                            <form method="post" action="{{ route('portal.scholarships.withdraw', $a) }}" x-data data-confirm="Withdraw this application?" data-confirm-verb="Withdraw">@csrf
                                 <button class="btn btn-sm min-h-11">Withdraw</button></form>
                         @endif
                     </li>

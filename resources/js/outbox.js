@@ -6,6 +6,8 @@
 // Privacy (RA 10173, student data of minors): every draft records the teacher who made it and
 // is sent only while that teacher is signed in. Drafts are deleted from the device after 24 hours,
 // and the teacher is reminded on every page (and before logging out) while drafts are waiting.
+import { confirmEvent } from './dialog';
+
 const KEY = 'eschool.outbox';
 export const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const WARN_MS = 2 * 60 * 60 * 1000;
@@ -99,8 +101,11 @@ export function initOutbox(Alpine) {
         if (!(form instanceof HTMLFormElement)) return;
         // Reminder before logging out with unsent attendance.
         if (form.matches('[data-logout]') && store.count) {
-            const ok = window.confirm(`You have ${store.count} unsent attendance ${store.count === 1 ? 'record' : 'records'} on this device. They can only be sent by you, and will be deleted after ${store.deadline}. Log out anyway?`);
-            if (!ok) { e.preventDefault(); e.stopImmediatePropagation(); }
+            confirmEvent(e, {
+                title: 'Log out with unsent attendance?',
+                body: `You have ${store.count} unsent attendance ${store.count === 1 ? 'record' : 'records'} on this device. They can only be sent by you, and will be deleted after ${store.deadline}.`,
+                verb: 'Log out anyway',
+            });
             return;
         }
         if (!form.hasAttribute('data-offline-queue') || !offline()) return;

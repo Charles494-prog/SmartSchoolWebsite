@@ -75,7 +75,7 @@ document.addEventListener('alpine:init', () => {
             } catch (e) { this.error = e.message; } finally { this.busy = false; }
         },
         async approveAll() {
-            if (!confirm('Approve all ' + this.items.length + ' items?')) return;
+            if (!(await window.confirmDialog({ body: 'Approve all ' + this.items.length + ' items?', verb: 'Approve all', tone: 'neutral' }))) return;
             while (this.items.length && !this.error) { this.i = 0; await this.decide('approve'); }
         },
         key(e) {
@@ -90,5 +90,6 @@ document.addEventListener('alpine:init', () => {
     }));
 });
 </script>
+<x-feedback />
 </body>
 </html>

@@ -29,7 +29,6 @@
         </div>
     </header>
     <main class="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
-        @if(session('ok'))<div class="mb-6 rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm">{{ session('ok') }}</div>@endif
         {{ $slot }}
     </main>
     <footer class="border-t border-slate-200 bg-slate-100">
@@ -38,5 +37,6 @@
             <a href="{{ route('privacy') }}" class="hover:text-slate-900">Privacy notice</a>
         </div>
     </footer>
+<x-feedback />
 </body>
 </html>
