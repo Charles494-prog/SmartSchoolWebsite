@@ -128,6 +128,7 @@ class SetupWizardController extends Controller
         if (in_array($step, ['students', 'mobile'], true)) {
             SetupPreset::markDone([$step]); // nothing to fill in, reading it is enough
         }
+        session(['wizard_seen' => true]); // the Home pop-up should not reopen what the admin just closed
         $visited = array_values(array_unique([...session('wizard_visited', []), $step]));
         session(['wizard_visited' => $visited]);
 

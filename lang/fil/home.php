@@ -20,6 +20,8 @@ return [
     'portal_short' => 'Ang iyong portal, sa madaling salita',
     'setup_school' => 'I-set up ang iyong paaralan',
     'continue_setup' => 'Ituloy ang setup',
+    'resume_setup' => 'Ituloy ang school setup',
+    'resume_setup_body' => 'Naka-save na ang mga sagot mo. Ituloy mo lang kung saan ka huminto.',
     'classwork_check' => 'Gawaing susuriin',
     'my_classes' => 'Aking mga klase',
     'academic_overview' => 'Pangkalahatang-tanaw sa akademiko',

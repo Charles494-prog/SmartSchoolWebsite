@@ -9,6 +9,17 @@
         </div>
     </div>
 
+    @if($u->isAdmin() && ($resumeStep = \App\Http\Controllers\SetupWizardController::resumeStep()))
+        <div class="mb-6 flex flex-wrap items-center gap-3 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 dark:border-brand-500/30 dark:bg-brand-500/10" data-testid="resume-setup">
+            <x-icon name="sparkles" class="h-5 w-5 shrink-0 text-brand-700 dark:text-brand-100" />
+            <div class="min-w-0 flex-1">
+                <p class="text-sm font-semibold text-slate-900 dark:text-white">{{ __('home.resume_setup') }}</p>
+                <p class="text-sm text-slate-600 dark:text-slate-300">{{ __('home.resume_setup_body') }}</p>
+            </div>
+            <a href="{{ route('setup.wizard', $resumeStep) }}" class="btn btn-primary min-h-11">{{ __('home.resume_setup') }}</a>
+        </div>
+    @endif
+
     @include('partials.onboarding')
 
     {{-- Setup checklist (admins, until done) --}}
