@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Jobs\ProcessGatewayEvent;
 use App\Models\GatewayEvent;
-use App\Models\OnlineCheckout;
 use App\Models\PaymentGateway;
 use App\Models\Student;
 use App\Services\Billing;
@@ -166,11 +165,5 @@ class PayMongoController extends Controller
         ProcessGatewayEvent::dispatch($event->id);
 
         return response()->json(['ok' => true]);
-    }
-
-    /** Families come back here; the payment counts only when the signed webhook arrives. */
-    public static function pendingFor(int $accountId)
-    {
-        return OnlineCheckout::where('student_account_id', $accountId)->where('status', 'pending')->where('created_at', '>', now()->subDay())->exists();
     }
 }

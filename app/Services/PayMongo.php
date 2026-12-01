@@ -23,7 +23,7 @@ class PayMongo
     /** Webhook timestamps older than this (seconds) are rejected as replays. */
     public const TOLERANCE = 300;
 
-    public const EVENTS = ['checkout_session.payment.paid'];
+    public const EVENTS = ['checkout_session.payment.paid', 'payment.failed'];
 
     public function __construct(public PaymentGateway $gateway) {}
 
@@ -144,12 +144,27 @@ class PayMongo
         if ($event->status === 'processed') {
             return;
         }
+        $data = $event->payload['data']['attributes']['data'] ?? [];
+        if ($event->type === 'payment.failed') {
+            // A failed attempt inside a checkout: the family can retry on the same page, so the checkout stays open.
+            $event->update(['status' => 'processed', 'message' => 'Payment attempt failed', 'processed_at' => now()]);
+
+            return;
+        }
+        if ($event->type === 'checkout_session.expired') {
+            // Expired without paying: the item is free to pay again. Never undoes a paid checkout.
+            $checkout = OnlineCheckout::where('checkout_id', (string) ($data['id'] ?? ''))->first();
+            $changed = $checkout ? OnlineCheckout::whereKey($checkout->id)->where('status', 'pending')->update(['status' => 'expired']) : 0;
+            $event->update(['status' => $checkout ? 'processed' : 'ignored', 'processed_at' => now(),
+                'message' => ! $checkout ? 'Unknown checkout' : ($changed ? null : 'Already '.$checkout->status)]);
+
+            return;
+        }
         if ($event->type !== 'checkout_session.payment.paid') {
             $event->update(['status' => 'ignored', 'processed_at' => now()]);
 
             return;
         }
-        $data = $event->payload['data']['attributes']['data'] ?? [];
         $checkout = OnlineCheckout::where('checkout_id', $data['id'] ?? '')->first();
         if (! $checkout) {
             $event->update(['status' => 'ignored', 'message' => 'Unknown checkout', 'processed_at' => now()]);
