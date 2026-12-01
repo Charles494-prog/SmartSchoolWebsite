@@ -107,4 +107,26 @@ class PaymentChannelsTest extends TestCase
         $this->assertSame('processed', $e3->fresh()->status);
         $this->assertContains('payment.failed', PayMongo::EVENTS);
     }
+
+    public function test_channels_page_is_translated_to_filipino(): void
+    {
+        $u = $this->admin();
+        $u->update(['preferences' => array_merge($u->preferences ?? [], ['locale' => 'fil'])]);
+        PaymentChannel::create(['name' => 'GCash', 'kind' => 'gcash', 'provider' => 'gcash', 'is_active' => true]);
+        $this->actingAs($u)->get('/payment-methods')->assertOk()
+            ->assertSee('Mga paraan ng pagbayad')->assertSee('Magdagdag ng paraan ng pagbayad')->assertSee('Nakikita ng pamilya')
+            ->assertDontSee('Add a payment method')->assertDontSee('Shown to families');
+    }
+
+    public function test_only_admins_manage_channels_and_removal_deletes_qr(): void
+    {
+        $cashier = User::where('role', 'cashier')->first();
+        $this->actingAs($cashier)->post('/payment-methods', ['kind' => 'bank', 'provider' => 'bdo'])->assertForbidden();
+        $this->actingAs($this->admin())->post('/payment-methods', ['kind' => 'gcash', 'provider' => 'gcash', 'qr' => $this->png()]);
+        $c = PaymentChannel::latest('id')->first();
+        $this->actingAs($cashier)->delete("/payment-methods/{$c->id}")->assertForbidden();
+        $this->actingAs($this->admin())->delete("/payment-methods/{$c->id}")->assertSessionHas('ok');
+        $this->assertNull(PaymentChannel::find($c->id));
+        Storage::disk('local')->assertMissing($c->qr_path);
+    }
 }
