@@ -144,7 +144,7 @@ final class Guides
 
     private static function present(array $g, string $label, ?string $route, array $params, ?string $group): array
     {
-        $t = 'guides.items.'.$g['key'];
+        $t = 'guides.items.'.str_replace('.', '_', $g['key']);
         $steps = trans($t.'.steps');
 
         return [
