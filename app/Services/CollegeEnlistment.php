@@ -133,7 +133,7 @@ class CollegeEnlistment
     public static function blockOfferings(Enrollment $e, string $code, int $term): Collection
     {
         return CourseOffering::with('course.requisites')->where('block_code', $code)->where('term', $term)
-            ->where('school_year_id', $e->school_year_id)->orderBy('id')->get();
+            ->where('school_year_id', $e->school_year_id)->where('program_id', $e->program_id)->orderBy('id')->get();
     }
 
     /**
