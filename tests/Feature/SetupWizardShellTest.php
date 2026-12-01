@@ -27,8 +27,10 @@ class SetupWizardShellTest extends TestCase
     {
         $this->actingAs($this->admin)->get('/setup-wizard')->assertOk()
             ->assertSee('data-testid="wizard-sheet"', false)
-            ->assertSee('data-testid="wizard-rail"', false)
             ->assertSee('Hi! This will be quick, promise. You only do this once.')
+            ->assertDontSee('data-testid="wizard-rail"', false); // the welcome is a calm page without the step rail
+        $this->actingAs($this->admin)->get('/setup-wizard/connect')->assertOk()
+            ->assertSee('data-testid="wizard-rail"', false)
             ->assertSee('How E-Skwela runs')->assertSee('Mobile apps');
 
         foreach (['teacher', 'registrar', 'cashier', 'parent', 'student'] as $role) {
