@@ -29,6 +29,6 @@ class ElectiveGroup extends Model
     /** Member course codes, comma separated – used by the edit form. */
     public function getCourseCodesAttribute(): string
     {
-        return $this->exists ? $this->items()->with('course')->get()->pluck('course.code')->filter()->unique()->sort()->implode(', ') : '';
+        return $this->exists ? ($this->relationLoaded('items') ? $this->items : $this->items()->with('course')->get())->pluck('course.code')->filter()->unique()->sort()->implode(', ') : '';
     }
 }

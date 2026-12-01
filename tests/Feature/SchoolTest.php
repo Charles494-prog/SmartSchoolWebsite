@@ -461,7 +461,7 @@ class SchoolTest extends TestCase
     public function test_setup_wizard_steps_save_and_can_be_skipped(): void
     {
         $this->as('admin@school.test');
-        foreach (array_keys(SetupWizardController::STEPS) as $step) {
+        foreach (array_keys(SetupWizardController::steps()) as $step) {
             $this->get("/setup-wizard/{$step}")->assertOk();
         }
         $this->post('/setup-wizard/year', ['name' => '2027-2028', 'enrollment_opens_on' => '2027-05-01', 'starts_on' => '2027-06-14', 'ends_on' => '2028-04-10'])->assertRedirect('/setup-wizard/levels');

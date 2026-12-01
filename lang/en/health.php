@@ -27,4 +27,9 @@ return [
     'checked' => 'Checked :when.',
     'no_db_check' => 'No database check yet.',
     'open_db' => 'Open database health',
+    'what_label' => 'What it does:',
+    'what_scheduler' => 'Runs timed jobs on its own: nightly backups, clean-up of old records, reminders and absence alerts. Without it, these only happen when someone does them by hand.',
+    'what_queue' => 'Does slow work in the background so pages stay fast: sending emails and texts, making PDFs and exports, importing files.',
+    'what_reverb' => 'Delivers chat messages and notifications instantly. Without it, chat still works but refreshes every few seconds.',
+    'what_backup' => 'Saves a copy of the whole school database so you can restore it if something goes wrong.',
 ];

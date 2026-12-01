@@ -140,7 +140,7 @@ class Resources
             ],
             'elective-groups' => [
                 'model' => Models\ElectiveGroup::class, 'title' => 'Elective groups', 'singular' => 'elective group', 'division' => 'tertiary',
-                'roles' => [Role::ADMIN, Role::REGISTRAR, Role::DEAN], 'order' => ['name', 'asc'], 'search' => ['name'], 'with' => ['curriculum.program'],
+                'roles' => [Role::ADMIN, Role::REGISTRAR, Role::DEAN], 'order' => ['name', 'asc'], 'search' => ['name'], 'with' => ['curriculum.program', 'items.course'],
                 'help' => 'Courses a student chooses from, such as "Professional electives – pick 2". The courses must already be in the curriculum.',
                 'columns' => ['name' => 'Group', 'curriculum.name' => 'Curriculum', 'pick' => 'Pick', 'course_codes' => 'Courses'],
                 'fields' => [

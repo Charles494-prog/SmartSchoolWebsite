@@ -11,6 +11,10 @@
                 <div class="min-w-0 flex-1">
                     <div class="font-semibold">{{ $c['label'] }}: {{ $c['ok'] ? __('setup.health_ok') : __('setup.health_attention') }}</div>
                     <p class="text-sm text-slate-600 dark:text-slate-400">{{ $c['detail'] }}</p>
+                    @php $what = isset($c['worker']) ? 'health.what_'.$c['worker'] : (($c['action'] ?? null) === 'backup' ? 'health.what_backup' : null); @endphp
+                    @if($what && \Illuminate\Support\Facades\Lang::has($what))
+                        <p class="mt-1 text-sm text-slate-500 dark:text-slate-400" data-testid="health-what"><span class="font-medium">{{ __('health.what_label') }}</span> {{ __($what) }}</p>
+                    @endif
                     @php
                         $isBackup = ($c['action'] ?? null) === 'backup';
                         $url = isset($c['worker']) ? route('system-health.start', $c['worker']) : ($isBackup ? route('system-health.backup') : null);

@@ -617,7 +617,6 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::get('/curricula/{curriculum}/builder', [CollegeController::class, 'builder'])->name('builder');
         Route::post('/curricula/{curriculum}/builder', [CollegeController::class, 'saveBuilder'])->middleware('throttle:60,1')->name('builder.save');
         Route::get('/students', [CollegeController::class, 'students'])->name('students');
-        Route::get('/enrollments/{enrollment}', [CollegeController::class, 'enrollment'])->name('enrollment');
         Route::post('/enrollments/{enrollment}/program', [CollegeController::class, 'saveProgram'])->middleware('throttle:60,1')->name('enrollment.program');
         Route::post('/enrollments/{enrollment}/enlist', [CollegeController::class, 'enlist'])->middleware('throttle:60,1')->name('enrollment.enlist');
         Route::delete('/enrollments/{enrollment}/enlist/{enlistment}', [CollegeController::class, 'drop'])->middleware('throttle:60,1')->name('enrollment.drop');
@@ -630,6 +629,7 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
     });
     // A program adviser (often a teacher) approves class choices too; the controller checks who may approve which step.
     Route::middleware('role:admin,registrar,dean,teacher')->prefix('college')->name('college.')->group(function () {
+        Route::get('/enrollments/{enrollment}', [CollegeController::class, 'enrollment'])->name('enrollment');
         Route::post('/enrollments/{enrollment}/enlist/{enlistment}/approve', [CollegeController::class, 'approve'])->middleware('throttle:60,1')->name('enrollment.approve');
     });
 

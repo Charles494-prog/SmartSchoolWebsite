@@ -44,8 +44,26 @@ class BackgroundWorkers
             }
         }
         $pid = $this->pid($name);
+        if ($pid !== null && $this->starter->isRunning($pid)) {
+            return true;
+        }
 
-        return $pid !== null && $this->starter->isRunning($pid);
+        // Reverb has no heartbeat: if something already answers on its port (started outside the app), it is running.
+        return $name === 'reverb' && self::reverbAnswers();
+    }
+
+    public static function reverbAnswers(): bool
+    {
+        $host = (string) config('reverb.servers.reverb.host', '0.0.0.0');
+        $host = in_array($host, ['0.0.0.0', '::', ''], true) ? '127.0.0.1' : $host;
+        $sock = @fsockopen($host, (int) config('reverb.servers.reverb.port', 8080), $errno, $errstr, 0.5);
+        if ($sock) {
+            fclose($sock);
+
+            return true;
+        }
+
+        return false;
     }
 
     /** @return 'started'|'running'|'failed' */

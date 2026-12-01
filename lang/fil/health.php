@@ -27,4 +27,9 @@ return [
     'checked' => 'Na-check noong :when.',
     'no_db_check' => 'Wala pang database check.',
     'open_db' => 'Buksan ang database health',
+    'what_label' => 'Para saan ito:',
+    'what_scheduler' => 'Kusang pinapatakbo ang mga naka-schedule na gawain: backup gabi-gabi, paglilinis ng lumang records, paalala at abiso sa absent. Kung wala ito, mangyayari lang ang mga ito kapag ginawa nang mano-mano.',
+    'what_queue' => 'Ginagawa sa likod ang mabibigat na trabaho para mabilis ang mga page: pagpapadala ng email at text, paggawa ng PDF at export, pag-import ng file.',
+    'what_reverb' => 'Agad na naihahatid ang chat at mga abiso. Kung wala ito, gumagana pa rin ang chat pero nagre-refresh tuwing ilang segundo.',
+    'what_backup' => 'Nagse-save ng kopya ng buong database ng paaralan para maibalik kung may magkaproblema.',
 ];

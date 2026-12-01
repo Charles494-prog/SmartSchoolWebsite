@@ -86,9 +86,13 @@ class CollegeController extends Controller
 
     public static function syncElectives(ElectiveGroup $g): void
     {
-        $ids = Course::whereIn('code', self::codes(self::$pendingElectives))->pluck('id');
-        CurriculumCourse::where('elective_group_id', $g->id)->update(['elective_group_id' => null]);
-        CurriculumCourse::where('curriculum_id', $g->curriculum_id)->whereIn('course_id', $ids)->update(['elective_group_id' => $g->id]);
+        $want = array_map(fn ($c) => strtoupper(trim($c)), self::codes(self::$pendingElectives));
+        $ids = CurriculumCourse::where('curriculum_id', $g->curriculum_id)->with('course')->get()
+            ->filter(fn ($i) => in_array(strtoupper((string) $i->course?->code), $want, true))->pluck('course_id');
+        DB::transaction(function () use ($g, $ids) {
+            CurriculumCourse::where('elective_group_id', $g->id)->update(['elective_group_id' => null]);
+            CurriculumCourse::where('curriculum_id', $g->curriculum_id)->whereIn('course_id', $ids)->update(['elective_group_id' => $g->id]);
+        });
         self::$pendingElectives = '';
     }
 
@@ -215,6 +219,8 @@ class CollegeController extends Controller
     public function enrollment(Enrollment $enrollment)
     {
         $e = $this->collegeEnrollment($enrollment);
+        $u = auth()->user();
+        abort_unless($u->hasRole('admin', 'registrar', 'dean') || ($e->program?->adviser_id !== null && $e->program->adviser_id === $u->id), 403);
         $e->load(['student', 'program', 'major', 'minor', 'curriculum', 'enlistments.course', 'enlistments.enrollment', 'enlistments.offering', 'account']);
         $all = Enlistment::with(['course', 'enrollment'])->whereHas('enrollment', fn ($q) => $q->where('student_id', $e->student_id))->get();
 
