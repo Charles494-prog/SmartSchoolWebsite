@@ -111,7 +111,7 @@ class SetupPreset
             'honors_titles_levels' => collect(explode(',', (string) Setting::get('honors_titles_levels')))->filter()->map(fn ($id) => $levelName[(int) $id] ?? null)->filter()->values()->all(),
             'session_templates' => $templates->map(fn ($t) => [
                 'name' => $t->name, 'day_start' => $t->day_start, 'day_end' => $t->day_end, 'period_minutes' => (int) $t->period_minutes,
-                'breaks' => array_values($t->breaks ?? []), 'is_default' => (bool) $t->is_default,
+                'breaks' => SchoolDay::storeBreaks($t->breaks ?? []), 'is_default' => (bool) $t->is_default,
             ])->all(),
             'grade_levels' => $levels->map(function ($l) use ($templates, $tuition, $weights, $components) {
                 $w = $weights[$l->id] ?? null;
@@ -250,8 +250,11 @@ class SetupPreset
             'application_documents' => 'sometimes|array|max:20', 'application_documents.*' => 'array:key,label,required', 'application_documents.*.key' => 'nullable|string|max:40', 'application_documents.*.label' => 'required|string|max:80', 'application_documents.*.required' => 'boolean',
             'honors_titles_levels' => 'sometimes|array|max:200', 'honors_titles_levels.*' => 'string|max:60',
             'session_templates' => 'sometimes|array|max:20', 'session_templates.*.name' => 'required|string|max:60', 'session_templates.*.day_start' => 'required|date_format:H:i', 'session_templates.*.day_end' => 'required|date_format:H:i',
-            'session_templates.*.period_minutes' => 'required|integer|between:10,240', 'session_templates.*.breaks' => 'nullable|array|max:10', 'session_templates.*.breaks.*' => 'array:name,start,end',
-            'session_templates.*.breaks.*.name' => 'required|string|max:40', 'session_templates.*.breaks.*.start' => 'required|date_format:H:i', 'session_templates.*.breaks.*.end' => 'required|date_format:H:i', 'session_templates.*.is_default' => 'boolean',
+            'session_templates.*.period_minutes' => 'required|integer|between:10,240', 'session_templates.*.breaks' => 'nullable|array|max:10', 'session_templates.*.breaks.*' => 'array:label,start_time,duration_minutes,name,start,end',
+            // New files: {label, start_time, duration_minutes}; files from before Dec 2026: {name, start, end}.
+            'session_templates.*.breaks.*.label' => 'required_without:session_templates.*.breaks.*.name|string|max:40', 'session_templates.*.breaks.*.start_time' => 'required_without:session_templates.*.breaks.*.start|date_format:H:i',
+            'session_templates.*.breaks.*.duration_minutes' => 'required_without:session_templates.*.breaks.*.end|integer|between:5,240',
+            'session_templates.*.breaks.*.name' => 'sometimes|string|max:40', 'session_templates.*.breaks.*.start' => 'sometimes|date_format:H:i', 'session_templates.*.breaks.*.end' => 'sometimes|date_format:H:i', 'session_templates.*.is_default' => 'boolean',
             'grade_levels' => 'sometimes|array|max:200', 'grade_levels.*.name' => 'required|string|max:40|distinct', 'grade_levels.*.department' => 'required|in:'.implode(',', array_keys(GradeLevel::DEPARTMENTS)),
             'grade_levels.*.sort_order' => 'required|integer|between:0,65535', 'grade_levels.*.terms' => 'required|integer|between:1,6', 'grade_levels.*.numeric_grades' => 'boolean',
             'grade_levels.*.grade_scale' => 'nullable|array|max:20', 'grade_levels.*.grade_scale.*' => 'array:min,label,desc', 'grade_levels.*.grade_scale.*.min' => 'required|numeric|between:0,100', 'grade_levels.*.grade_scale.*.label' => 'nullable|string|max:12', 'grade_levels.*.grade_scale.*.desc' => 'nullable|string|max:40',
@@ -356,7 +359,7 @@ class SetupPreset
             $templates = [];
             foreach ($data['session_templates'] ?? [] as $t) {
                 $templates[$t['name']] = SessionTemplate::updateOrCreate(['name' => $t['name']], [
-                    'day_start' => $t['day_start'], 'day_end' => $t['day_end'], 'period_minutes' => $t['period_minutes'], 'breaks' => $t['breaks'] ?? [], 'is_default' => (bool) ($t['is_default'] ?? false),
+                    'day_start' => $t['day_start'], 'day_end' => $t['day_end'], 'period_minutes' => $t['period_minutes'], 'breaks' => SchoolDay::storeBreaks($t['breaks'] ?? []), 'is_default' => (bool) ($t['is_default'] ?? false),
                 ])->id;
             }
             if (collect($data['session_templates'] ?? [])->contains('is_default', true)) {

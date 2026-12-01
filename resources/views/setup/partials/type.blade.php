@@ -25,13 +25,20 @@
                 <label class="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-slate-200 px-4 has-[:checked]:border-brand-600 dark:border-white/10"><input type="radio" name="sector" value="{{ $v }}" x-model="sector" :disabled="multi"> <span class="text-sm">{{ $l }}</span></label>
             @endforeach
         </fieldset>
-        <p class="text-xs text-slate-500">Recommended: one E-Skwela per division. A school with both basic education and a college runs a separate install for each, so each office manages only its own levels, grading and forms.</p>
+        <p class="text-xs text-slate-500">{{ __('settings.div_recommend') }}</p>
     </div>
 
     <details class="rounded-xl border border-slate-200 p-4 dark:border-white/10" @if($multi) open @endif>
-        <summary class="min-h-11 cursor-pointer text-sm font-semibold text-slate-900">Advanced: this install runs more than one division</summary>
+        <summary class="min-h-11 cursor-pointer text-sm font-semibold text-slate-900">{{ __('settings.div_advanced') }}</summary>
         <div class="mt-3 space-y-3">
-            <label class="flex min-h-11 cursor-pointer items-center gap-3"><input type="checkbox" x-model="multi" class="h-5 w-5 rounded border-slate-300"> <span class="text-sm">Yes, run several divisions in this one install</span></label>
+            <label class="flex min-h-11 cursor-pointer items-center gap-3"><input type="checkbox" x-model="multi" class="h-5 w-5 rounded border-slate-300"> <span class="text-sm">{{ __('settings.div_multi') }}</span></label>
+            <div x-show="multi" x-cloak class="rounded-md bg-slate-50 p-3 text-sm text-slate-700 dark:bg-white/5 dark:text-slate-300" data-testid="division-scope">
+                <p class="font-semibold">{{ __('settings.div_scope_title') }}</p>
+                <ul class="mt-1 list-disc space-y-1 pl-5">
+                    <li>{{ __('settings.div_scope_own') }}</li>
+                    <li>{{ __('settings.div_scope_shared') }}</li>
+                </ul>
+            </div>
             <div x-show="multi" x-cloak class="space-y-2">
                 @foreach(\App\Support\School::DIVISIONS as $v => [$t])
                     <div class="grid gap-2 rounded-lg border border-slate-200 p-3 sm:grid-cols-[1fr_12rem] sm:items-center dark:border-white/10">
