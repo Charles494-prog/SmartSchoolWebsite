@@ -15,3 +15,8 @@
 - Raw SQL: only one selectRaw with a bound parameter (DbHealthService). OK.
 - Full suite 418/418 green after Group 2 merges.
 - Still to audit next time: rate limits on new endpoints (setup draft, attendance JSON autosave), access logging for sensitive records, CSP on new dialog/feedback JS in a real browser.
+
+## Session 2026-12-01 (evening) — user request
+- Wizard welcome: ONLY the first page ("Kamusta! Mabilis lang 'to, pramis…") shown full screen, short and calm; the dense parts list / 3 info columns / step rail are gone from the welcome. App behind the wizard is blurred (backdrop blur) while in the setup wizard.
+- Filipino labels are too deep ("Pamamahala ng mag-aaral", "Talaorasan", "Akyat sa susunod na grade"…). Switch to everyday Taglish; keep English for common terms. Fewer details per screen.
+- Then the rest of TODO above + Group 3 of MASTER-TASK. Agents: max 2 (machine limits), commit every sub-step.
