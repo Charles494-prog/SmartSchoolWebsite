@@ -1,0 +1,174 @@
+<title>E-School Progress</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work report
+   IDEA audit report: overall figure + ETA first, then each group as a block of small bars
+   PICTURE stacked group bars; each group opens into its 10-30 min pieces
+   COLOUR white / ink, yellow slab behind key figure, teal done, amber running
+   TYPE Manrope
+   LAYOUT figure + counts on top; group sections below, pieces in rows */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#e8eaed);--mute:light-dark(#5b6470,#9aa3ad);--rule:light-dark(#e4e7ea,#262c33);--done:light-dark(#2f6f62,#5fb3a1);--wip:light-dark(#c98a00,#ffd84a);--todo:light-dark(#d5d9dd,#3a424b);--slab:light-dark(#ffd84a,#3b3312);--you:light-dark(#8a3ffc,#c3a6ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(24px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 8px;font-weight:800}
+h2{font-size:21px;margin:0;letter-spacing:-.01em}
+.top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:28px;align-items:center;margin:20px 0 8px}
+.big{background:var(--slab);padding:18px 26px;border-radius:6px;font-size:clamp(56px,9vw,88px);font-weight:800;line-height:1;white-space:nowrap}
+.big small{display:block;font-size:14px;font-weight:600;margin-top:6px}
+.counts{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:12px}
+.counts div{border-top:2px solid var(--rule);padding-top:8px}
+.counts b{font-size:26px;display:block;white-space:nowrap}
+.counts span{color:var(--mute);font-size:14px}
+.legend{display:flex;gap:18px;flex-wrap:wrap;color:var(--mute);font-size:14px;margin:18px 0 6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+details.grp{border-top:2px solid var(--ink);margin-top:26px;padding-top:12px}
+details.grp>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1.6fr) 3.2em;gap:14px;align-items:center;min-height:44px}
+details.grp>summary::-webkit-details-marker{display:none}
+details.grp>summary:focus-visible{outline:2px solid var(--done);outline-offset:4px}
+.gmeta{color:var(--mute);font-size:13px;margin-top:2px}
+.gstat{font-size:12px;font-weight:700;color:var(--wip)}
+.row{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1.6fr) 3.2em;gap:14px;align-items:center;padding:8px 0;border-bottom:1px solid var(--rule)}
+.row .n{font-weight:600;font-size:15px}
+.row .d{color:var(--mute);font-size:13px}
+.row .e{font-size:12px;color:var(--mute);font-weight:600}
+.row .y{font-size:12px;color:var(--you);font-weight:700}
+.track{height:12px;background:var(--todo);border-radius:3px;overflow:hidden}
+.gtrack{height:18px}
+.fill{height:100%}
+.pct{text-align:right;font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.pieces{margin:6px 0 0 0}
+p.note{color:var(--mute);font-size:14px;margin:6px 0}
+.eta{font-variant-numeric:tabular-nums}
+@media(max-width:600px){.top{grid-template-columns:1fr}.row,details.grp>summary{grid-template-columns:minmax(0,1fr) 3em}.row .track,details.grp>summary .track{grid-column:1/-1;grid-row:2}}
+</style>
+<div class="band">
+<h1 id="h">E-School progress</h1>
+<p class="note" id="upd"></p>
+<div class="top">
+<div class="big" id="overall">0%<small>overall</small></div>
+<div class="counts" id="counts"></div>
+</div>
+<div class="legend"><span><i style="background:var(--done)"></i>Done</span><span><i style="background:var(--wip)"></i>In progress</span><span><i style="background:var(--todo)"></i>Not started</span><span style="color:var(--you)">Purple text = needs you</span></div>
+<p class="note">Each group opens into its pieces. Minutes are rough agent working time per piece. "With agents" assumes 4 agents in parallel plus about 15 min per group for merging and the full test run. Time waiting for you is not counted.</p>
+<div id="groups"></div>
+</div>
+<script>
+{
+// [piece, minutes, percent done, note, needs-you]
+const UPDATED='Dec 2, 2026';
+const G=[
+{t:'Done earlier · Roadmap phases 0–10, 13 and extras',s:'Merged',p:[
+['Phases 0–9, 13 (setup, roles, timetable, gate, students, finance ledger, class cards, dashboards, indexing)',0,100],
+['Phase 10 backups, health, mobile API + Expo skeleton',30,90,'Expo app not yet run on a phone','Install it on a device and check it by hand'],
+['Phase 11 official forms engine (more forms to map)',60,50,'SF engine, templates, review flow done'],
+['Phase 12 optional modules (import, calendar, substitution, conferences, discipline, early warning, trash, health, EN/FIL, onboarding)',0,100],
+['Account access, visitor pass modes, per-level grading, transmutation, wizard v1 + presets v1',0,100],
+['Assign teachers screen, substitute QR scan, no-class days on timetable',0,100],
+['Google sign-in flow',30,0],
+['Phase 14 final security hardening (runs last)',90,0],
+['Installation website screenshots',20,75,'','Waiting for your storyboard and the final look'],
+]},
+{t:'Group 1 · Attendance, finance, bookstore, requests',s:'Running (stops for your check)',p:[
+['Attendance 500 fix (text minutes value) + regression test',15,60,'Agent running'],
+['Every 500 logs reference, user and impersonation',15,40,'Agent running'],
+['QR scanner: camera checks, switcher, torch, debounce, manual entry, offline queue',30,30,'Agent running'],
+['Checklist: one-tap status, mark all present, unsaved state, timezone',30,30,'Agent running'],
+['"Present today" fix',15,30,'Agent running'],
+['Finance/cashier bugs (reproduce every screen)',30,40,'Agent running'],
+['Bookstore quantity + checkout fix',20,40,'Agent running'],
+['Bookstore order steps (Ordered → Approved → Payment → Preparing → Ready → Completed)',25,40,'Agent running'],
+['Document request steps + My requests page',0,100,'Merged'],
+['Language pick in first-login checklist',0,100,'Merged'],
+['Your check in EN and FIL',0,0,'','Open the pages and say "continue"'],
+]},
+{t:'Group 2 · Wizard, Taglish, dialogs',s:'Running early (merged after Group 1 check)',p:[
+['1 Bigger wizard workspace (1280px, pinned header/footer)',10,20,'Agent running'],
+['1 Left step rail with chapters and states',20,20,'Agent running'],
+['2 In-wizard links open in a new tab',10,20,'Agent running'],
+['2 Save drafts + unsaved-changes dialog',25,10,'Agent running'],
+['2 "Resume school setup" banner',10,10,'Agent running'],
+['4 Language choice on first screen (school default + per user)',15,15,'Agent running'],
+['4 All wizard text in English + Taglish',30,10,'Agent running'],
+['4 Taglish glossary + test',15,10,'Agent running'],
+['4 Font/theme preview page (3 options)',20,10,'Agent running','Pick one of the three'],
+['4 Plain zeros, tabular numbers app-wide',10,10,'Agent running'],
+['4 Typewriter greeting',15,0,'On hold','Tell me if you still want it'],
+['7 One ConfirmDialog replaces every browser pop-up',30,10,'Agent running'],
+['7 Toasts, inline errors, error summary, network errors',25,10,'Agent running'],
+['7 Undo after "Reset to DepEd default"',10,10,'Agent running'],
+]},
+{t:'Group 3 · Re-run wizard, presets, schedules, log, departments, divisions',s:'Waiting for Group 2',p:[
+['3 Run setup wizard again (admin, non-destructive)',20,0],
+['5 Preset scopes (config / staff / students) + no secrets',25,30,'v1 done'],
+['5 Named presets on the server',15,0],
+['5 Drop zone + preview with diff + conflicts',30,0],
+['6 Schedule data model + migrate old breaks',20,0],
+['6 Break editor with live timeline',30,0],
+['6 Per-level overrides, new/duplicate schedule',20,0],
+['9 Activity log retention explained + estimate + cleanup job',20,0],
+['10 Departments explained + preview',15,0],
+['10 Head combobox (remove drag-and-drop)',20,0],
+['10 Subject → department mapping',15,0],
+['11 Division wording + per-division scoping',30,30,'Divisions exist'],
+]},
+{t:'Group 4 · Payments and data migration',s:'Waiting for Group 3',p:[
+['8 Cash, bank and e-wallet methods + safe QR upload',30,0],
+['8 PayMongo keys, test connection, payment methods',30,0,'','PayMongo test keys'],
+['8 PayMongo webhook register + signature check + events',30,0],
+['8 Test payment, then go live',15,0,'','Run one test payment'],
+['14 Scoped .sql export (no secrets, re-auth, background job)',30,0],
+['14 Safe import: parse, whitelist, dry run, conflicts, rollback',35,0],
+]},
+{t:'Group 5 · Tertiary enrollment and mobile apps',s:'Waiting for Group 4',p:[
+['12 Enrollment mode per program',15,15,'College tables exist'],
+['12 Block sections + generator',25,0],
+['12 Self-enlistment window, units, prerequisites, conflicts',30,0],
+['12 Atomic seats + wait-list',25,0],
+['12 Majors',20,0],
+['12 Electives + groups + registrar dashboard',30,0],
+['13 Server URL + reachability checks',20,15,'API exists'],
+['13 Public school-info endpoint',10,0],
+['13 Signed QR/invite links + A4 handout',25,0],
+['13 One-time linking codes',20,0],
+['13 Tokens, devices, revoke',25,15,'Sanctum exists'],
+['13 Push relay interface + health panel',25,0,'','Test on a real phone'],
+]},
+{t:'Group 6 · How it works, honors, error pages, polish',s:'Waiting for Group 5',p:[
+['16 Guides as data + role resolution',20,0],
+['16 Admin school map with live status',30,0],
+['16 Teacher, registrar and other role guides + "Show me"',30,0],
+['16 Search, Start here card, first-week checklist',20,0],
+['17 Honors "Year so far" fix + shared function',25,0],
+['17 Expanded subject card layout fix',10,0],
+['18 Error pages 403/404/419/429/500/503',25,0],
+['19 Parent conferences slot preview + app-wide polish',20,0],
+]},
+{t:'Portfolio (separate site)',s:'Waiting for your storyboard',p:[
+['Original theme, interactive demos, favicon, layout fixes',0,100,'Live'],
+['Remove year slider',10,0],
+['3D storytelling with Three.js',120,0,'','Send the storyboard first'],
+]},
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const col=p=>p>=100?'var(--done)':p>0?'var(--wip)':'var(--todo)';
+const fmt=m=>m<=0?'0 min':m<60?Math.round(m)+' min':(Math.round(m/6)/10)+' h';
+let allW=0,allD=0,leftSeq=0,leftPar=0,done=0,wip=0,todo=0,you=0;
+const html=G.map((g,i)=>{
+ let w=0,d=0,left=0;
+ g.p.forEach(([n,m,p,,y])=>{const wt=Math.max(m,10);w+=wt;d+=wt*p/100;left+=m*(100-p)/100;if(p>=100)done++;else if(p>0)wip++;else todo++;if(y&&p<100)you++});
+ const gp=Math.round(d/w*100), par=left>0?left/4+15:0;
+ allW+=w;allD+=d;leftSeq+=left;leftPar+=par;
+ const rows=g.p.map(([n,m,p,note,y])=>`<div class="row"><div><div class="n">${esc(n)}</div>${note?`<div class="d">${esc(note)}</div>`:''}${p<100&&m?`<div class="e">About ${fmt(m*(100-p)/100)} left</div>`:''}${y&&p<100?`<div class="y">Needs you: ${esc(y)}</div>`:''}</div><div class="track"><div class="fill" style="width:${p}%;background:${col(p)}"></div></div><div class="pct">${p}%</div></div>`).join('');
+ return `<details class="grp"${i===1||i===2?' open':''}><summary><div><h2>${esc(g.t)}</h2><div class="gmeta">${g.p.length} pieces · <span class="eta">${left?fmt(left)+' alone, about '+fmt(par)+' with agents':'nothing left'}</span></div><div class="gstat">${esc(g.s)}</div></div><div class="track gtrack"><div class="fill" style="width:${gp}%;background:${col(gp)}"></div></div><div class="pct">${gp}%</div></summary><div class="pieces">${rows}</div></details>`;
+}).join('');
+document.getElementById('groups').innerHTML=html;
+const ov=Math.round(allD/allW*100);
+document.getElementById('overall').innerHTML=ov+'%<small>overall</small>';
+document.getElementById('h').textContent='E-School is about '+ov+'% done';
+document.getElementById('upd').textContent='Updated '+UPDATED+'. Overall is weighted by each piece\'s size, so big pieces count more.';
+document.getElementById('counts').innerHTML=[[fmt(leftPar),'total ETA with agents'],[fmt(leftSeq),'total if one agent'],[done,'pieces done'],[wip,'in progress'],[todo,'not started'],[you,'need you']].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
+}
+</script>
