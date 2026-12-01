@@ -20,6 +20,9 @@ bold() { printf '\033[1m%s\033[0m\n' "$*"; }
 ok()   { printf '  \033[32m✔\033[0m %s\n' "$*"; }
 warn() { printf '  \033[33m!\033[0m %s\n' "$*"; }
 fail() { printf '\n\033[31mSetup stopped:\033[0m %s\n' "$*" >&2; exit 1; }
+SUDO=sudo; [ "$(id -u)" = 0 ] && SUDO=
+# Root needs no sudo; otherwise ask for the password once (works with curl | bash: sudo reads /dev/tty).
+can_sudo() { [ -z "$SUDO" ] || { command -v sudo >/dev/null && sudo -v </dev/tty; }; }
 ask()  { local a; read -r -p "$1" a </dev/tty || true; echo "${a:-$2}"; }
 
 bold "SmartSchool installer"
@@ -41,28 +44,28 @@ command -v unzip >/dev/null || need_pkg+=(unzip)
 
 PREBUILT=0
 if [ ${#need_pkg[@]} -gt 0 ]; then
-  if command -v apt-get >/dev/null && command -v sudo >/dev/null && sudo -v 2>/dev/null; then
+  if command -v apt-get >/dev/null && can_sudo; then
     bold "1/4  Installing what SmartSchool needs: ${need_pkg[*]}"
-    sudo apt-get update -qq
-    sudo apt-get install -y -qq "${need_pkg[@]}" >/dev/null
-  elif command -v pacman >/dev/null && command -v sudo >/dev/null && sudo -v 2>/dev/null; then
+    $SUDO apt-get update -qq
+    $SUDO apt-get install -y -qq "${need_pkg[@]}" >/dev/null
+  elif command -v pacman >/dev/null && can_sudo; then
     # Arch Linux / Manjaro / EndeavourOS: different package names, and PHP extensions ship disabled.
     bold "1/4  Installing what SmartSchool needs (pacman)"
-    sudo pacman -Sy --needed --noconfirm php php-sqlite php-gd php-intl composer nodejs npm git unzip >/dev/null
+    $SUDO pacman -Sy --needed --noconfirm php php-sqlite php-gd php-intl composer nodejs npm git unzip >/dev/null
     for ext in pdo_mysql mysqli pdo_sqlite sqlite3 gd intl zip iconv bcmath exif; do
-      sudo sed -i "s/^;extension=${ext}\$/extension=${ext}/" /etc/php/php.ini
+      $SUDO sed -i "s/^;extension=${ext}\$/extension=${ext}/" /etc/php/php.ini
     done
     ok "Turned on the PHP extensions SmartSchool uses in /etc/php/php.ini"
-  elif command -v dnf >/dev/null && command -v sudo >/dev/null && sudo -v 2>/dev/null; then
+  elif command -v dnf >/dev/null && can_sudo; then
     # Fedora / RHEL / Rocky
     bold "1/4  Installing what SmartSchool needs (dnf)"
-    sudo dnf install -y -q php-cli php-pdo php-mysqlnd php-mbstring php-xml php-gd php-zip php-intl composer nodejs npm git unzip >/dev/null
+    $SUDO dnf install -y -q php-cli php-pdo php-mysqlnd php-mbstring php-xml php-gd php-zip php-intl composer nodejs npm git unzip >/dev/null
   elif $php_ok; then
     # Shared hosting (e.g. Hostinger): no sudo, but PHP is there – use the ready-made package.
     PREBUILT=1
     warn "Can't install system packages here (shared hosting?) – using the ready-made SmartSchool package instead."
   else
-    fail "PHP 8.3 or newer is needed. On your own computer, install PHP 8.3+ first (Arch: sudo pacman -S php; Ubuntu/Debian: sudo apt install php-cli; Fedora: sudo dnf install php-cli) or run this as a user who can use sudo. On shared hosting, choose PHP 8.3+ in your hosting panel (Hostinger: hPanel > Advanced > PHP Configuration), then run this again."
+    fail "PHP 8.3 or newer is needed. On your own computer, install PHP 8.3+ first (Arch: $SUDO pacman -S php; Ubuntu/Debian: $SUDO apt install php-cli; Fedora: $SUDO dnf install php-cli) or run this as a user who can use sudo. On shared hosting, choose PHP 8.3+ in your hosting panel (Hostinger: hPanel > Advanced > PHP Configuration), then run this again."
   fi
 fi
 php -r 'exit(version_compare(PHP_VERSION, "8.3.0", ">=") ? 0 : 1);' || fail "PHP 8.3 or newer is needed (found $(php -r 'echo PHP_VERSION;')). On older Ubuntu, add the ondrej/php PPA first."
@@ -128,11 +131,11 @@ else
     DOMAIN=$(ask "     Your website domain (e.g. school.example.edu.ph): " "")
     [ -n "$DOMAIN" ] || fail "a domain is needed. Point the domain's A record to this server's IP first, then run the installer again."
     CERT_EMAIL=$(ask "     Email for the free HTTPS certificate (Let's Encrypt): " "")
-    command -v apt-get >/dev/null || fail "automatic server setup currently supports Ubuntu/Debian servers. On Arch or Fedora, choose option 2 and create a MariaDB database yourself (Arch: sudo pacman -S mariadb), or use the local LAN mode."
+    command -v apt-get >/dev/null || fail "automatic server setup currently supports Ubuntu/Debian servers. On Arch or Fedora, choose option 2 and create a MariaDB database yourself (Arch: $SUDO pacman -S mariadb), or use the local LAN mode."
     bold "     Installing the web server and database (Nginx, MariaDB, PHP-FPM)…"
-    sudo apt-get install -y -qq nginx mariadb-server php-fpm php-mysql certbot python3-certbot-nginx >/dev/null
+    $SUDO apt-get install -y -qq nginx mariadb-server php-fpm php-mysql certbot python3-certbot-nginx >/dev/null
     DB_PASS=$(head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 24)
-    sudo mysql -e "CREATE DATABASE IF NOT EXISTS smartschool CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+    $SUDO mysql -e "CREATE DATABASE IF NOT EXISTS smartschool CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
       CREATE USER IF NOT EXISTS 'smartschool'@'localhost' IDENTIFIED BY '$DB_PASS';
       ALTER USER 'smartschool'@'localhost' IDENTIFIED BY '$DB_PASS';
       GRANT ALL PRIVILEGES ON smartschool.* TO 'smartschool'@'localhost'; FLUSH PRIVILEGES;"
@@ -168,11 +171,11 @@ ok "Database ready"
 if [ "$MODE" = hosted ] && [ "${AUTO:-0}" = 1 ]; then
   bold "     Setting up the website…"
   sock=$(ls /run/php/php*-fpm.sock 2>/dev/null | sort -V | tail -1)
-  [ -n "$sock" ] || fail "PHP-FPM is not running. Try: sudo systemctl start php*-fpm"
+  [ -n "$sock" ] || fail "PHP-FPM is not running. Try: $SUDO systemctl start php*-fpm"
   chmod o+x "$HOME"
-  sudo chgrp -R www-data "$DIR/storage" "$DIR/bootstrap/cache"
-  sudo chmod -R g+rwX "$DIR/storage" "$DIR/bootstrap/cache"
-  sudo tee /etc/nginx/sites-available/smartschool >/dev/null <<EON
+  $SUDO chgrp -R www-data "$DIR/storage" "$DIR/bootstrap/cache"
+  $SUDO chmod -R g+rwX "$DIR/storage" "$DIR/bootstrap/cache"
+  $SUDO tee /etc/nginx/sites-available/smartschool >/dev/null <<EON
 server {
     listen 80;
     server_name $DOMAIN;
@@ -184,15 +187,15 @@ server {
     location ~ /\.(?!well-known) { deny all; }
 }
 EON
-  sudo ln -sf /etc/nginx/sites-available/smartschool /etc/nginx/sites-enabled/smartschool
-  sudo rm -f /etc/nginx/sites-enabled/default
-  sudo nginx -t -q && sudo systemctl reload nginx
-  if command -v ufw >/dev/null && sudo ufw status 2>/dev/null | grep -q "Status: active"; then sudo ufw allow 'Nginx Full' >/dev/null; fi
+  $SUDO ln -sf /etc/nginx/sites-available/smartschool /etc/nginx/sites-enabled/smartschool
+  $SUDO rm -f /etc/nginx/sites-enabled/default
+  $SUDO nginx -t -q && $SUDO systemctl reload nginx
+  if command -v ufw >/dev/null && $SUDO ufw status 2>/dev/null | grep -q "Status: active"; then $SUDO ufw allow 'Nginx Full' >/dev/null; fi
   if [ -n "$CERT_EMAIL" ]; then
-    sudo certbot --nginx -d "$DOMAIN" -m "$CERT_EMAIL" --agree-tos --redirect -n -q && ok "HTTPS is on" \
-      || warn "HTTPS could not be set up yet – check that $DOMAIN points to this server, then run: sudo certbot --nginx -d $DOMAIN"
+    $SUDO certbot --nginx -d "$DOMAIN" -m "$CERT_EMAIL" --agree-tos --redirect -n -q && ok "HTTPS is on" \
+      || warn "HTTPS could not be set up yet – check that $DOMAIN points to this server, then run: $SUDO certbot --nginx -d $DOMAIN"
   else
-    warn "No email given – HTTPS skipped. Later run: sudo certbot --nginx -d $DOMAIN"
+    warn "No email given – HTTPS skipped. Later run: $SUDO certbot --nginx -d $DOMAIN"
   fi
   ( crontab -l 2>/dev/null | grep -v 'smartschool.*schedule:run'; echo "* * * * * cd $DIR && php artisan schedule:run >> /dev/null 2>&1" ) | crontab -
   ok "Background jobs (reminders, backups) turned on"
@@ -242,8 +245,8 @@ echo "SmartSchool is running at:  http://\$LAN_IP:$PORT"
 echo "Open that address in Brave or Chrome on any device connected to the same Wi-Fi."
 EOS
 chmod +x "$DIR/smartschool-start.sh"
-if command -v ufw >/dev/null && sudo ufw status 2>/dev/null | grep -q "Status: active"; then
-  sudo ufw allow "$PORT/tcp" >/dev/null && ok "Firewall: port $PORT opened for the school network"
+if command -v ufw >/dev/null && $SUDO ufw status 2>/dev/null | grep -q "Status: active"; then
+  $SUDO ufw allow "$PORT/tcp" >/dev/null && ok "Firewall: port $PORT opened for the school network"
 fi
 "$DIR/smartschool-start.sh" >/dev/null
 sleep 2
