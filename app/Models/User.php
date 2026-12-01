@@ -50,6 +50,12 @@ class User extends Authenticatable
         return $this->role === Role::ADMIN;
     }
 
+    /** The Superadmin is the first administrator account (created on first run); later admins are not. */
+    public function isSuperadmin(): bool
+    {
+        return $this->isAdmin() && $this->id === (int) static::where('role', Role::ADMIN)->min('id');
+    }
+
     public function isStaff(): bool
     {
         return in_array($this->role, Role::staff(), true);
