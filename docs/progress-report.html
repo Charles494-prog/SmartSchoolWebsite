@@ -61,12 +61,12 @@ p.note{color:var(--mute);font-size:14px;margin:6px 0}
 const UPDATED='Dec 2, 2026';
 const G=[
 {t:'Done earlier · Roadmap phases 0–10, 13 and extras',s:'Merged',p:[
-['Phases 0–9, 13 (setup, roles, timetable, gate, students, finance ledger, class cards, dashboards, indexing)',0,100],
+['Phases 0–9, 13 (setup, roles, timetable, gate, students, finance ledger, class cards, dashboards, indexing)',1200,100],
 ['Phase 10 backups, health, mobile API + Expo skeleton',30,90,'Expo app not yet run on a phone','Install it on a device and check it by hand'],
 ['Phase 11 official forms engine (more forms to map)',60,50,'SF engine, templates, review flow done'],
-['Phase 12 optional modules (import, calendar, substitution, conferences, discipline, early warning, trash, health, EN/FIL, onboarding)',0,100],
-['Account access, visitor pass modes, per-level grading, transmutation, wizard v1 + presets v1',0,100],
-['Assign teachers screen, substitute QR scan, no-class days on timetable',0,100],
+['Phase 12 optional modules (import, calendar, substitution, conferences, discipline, early warning, trash, health, EN/FIL, onboarding)',300,100],
+['Account access, visitor pass modes, per-level grading, transmutation, wizard v1 + presets v1',240,100],
+['Assign teachers screen, substitute QR scan, no-class days on timetable',60,100],
 ['Google sign-in flow',30,0],
 ['Phase 14 final security hardening (runs last)',90,0],
 ['Installation website screenshots',20,75,'','Waiting for your storyboard and the final look'],
@@ -80,8 +80,8 @@ const G=[
 ['Finance/cashier bugs (reproduce every screen)',30,40,'Agent running'],
 ['Bookstore quantity + checkout fix',20,40,'Agent running'],
 ['Bookstore order steps (Ordered → Approved → Payment → Preparing → Ready → Completed)',25,40,'Agent running'],
-['Document request steps + My requests page',0,100,'Merged'],
-['Language pick in first-login checklist',0,100,'Merged'],
+['Document request steps + My requests page',40,100,'Merged'],
+['Language pick in first-login checklist',15,100,'Merged'],
 ['Your check in EN and FIL',0,0,'','Open the pages and say "continue"'],
 ]},
 {t:'Group 2 · Wizard, Taglish, dialogs',s:'Running early (merged after Group 1 check)',p:[
@@ -147,7 +147,7 @@ const G=[
 ['19 Parent conferences slot preview + app-wide polish',20,0],
 ]},
 {t:'Portfolio (separate site)',s:'Waiting for your storyboard',p:[
-['Original theme, interactive demos, favicon, layout fixes',0,100,'Live'],
+['Original theme, interactive demos, favicon, layout fixes',120,100,'Live'],
 ['Remove year slider',10,0],
 ['3D storytelling with Three.js',120,0,'','Send the storyboard first'],
 ]},
@@ -168,7 +168,7 @@ document.getElementById('groups').innerHTML=html;
 const ov=Math.round(allD/allW*100);
 document.getElementById('overall').innerHTML=ov+'%<small>overall</small>';
 document.getElementById('h').textContent='E-School is about '+ov+'% done';
-document.getElementById('upd').textContent='Updated '+UPDATED+'. Overall is weighted by each piece\'s size, so big pieces count more.';
+document.getElementById('upd').textContent='Updated '+UPDATED+'. Overall is weighted by each piece\'s size (finished work counted at its real size), so big pieces count more.';
 document.getElementById('counts').innerHTML=[[fmt(leftPar),'total ETA with agents'],[fmt(leftSeq),'total if one agent'],[done,'pieces done'],[wip,'in progress'],[todo,'not started'],[you,'need you']].map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
 }
 </script>
