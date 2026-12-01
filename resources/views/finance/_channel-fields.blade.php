@@ -1,6 +1,6 @@
 <div class="grid gap-2 sm:grid-cols-2">
     <input name="name" value="{{ $c?->name }}" class="input" placeholder="Name, e.g. GCash or BDO" required>
-    <select name="kind" class="input">@foreach(\App\Models\Payment::METHODS as $k => $v)@continue($k === 'cash')<option value="{{ $k }}" @selected($c?->kind === $k)>{{ $v }}</option>@endforeach</select>
+    <select name="kind" class="input">@foreach(\App\Models\Payment::METHODS as $k => $v)@continue(in_array($k, ['cash', 'online'], true))<option value="{{ $k }}" @selected($c?->kind === $k)>{{ $v }}</option>@endforeach</select>
     <input name="account_name" value="{{ $c?->account_name }}" class="input" placeholder="Account name">
     <input name="account_number" value="{{ $c?->account_number }}" class="input" placeholder="Account / mobile number">
 </div>

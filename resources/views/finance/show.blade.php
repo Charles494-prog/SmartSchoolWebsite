@@ -184,7 +184,7 @@
                             <fieldset class="mt-4">
                                 <legend class="label">Method</legend>
                                 <div class="grid grid-cols-2 gap-2">
-                                    @foreach(\App\Models\Payment::METHODS as $k => $v)
+                                    @foreach(array_diff_key(\App\Models\Payment::METHODS, ['online' => 1]) as $k => $v)
                                         <label class="flex cursor-pointer items-center gap-2 rounded-xl px-3 py-2 text-sm ring-1 focus-within:ring-2 focus-within:ring-brand-500" :class="method==='{{ $k }}' ? 'bg-brand-50 font-semibold text-brand-800 ring-2 ring-brand-500 dark:bg-brand-500/10 dark:text-brand-200' : 'ring-slate-200 hover:bg-slate-50 dark:ring-slate-700'">
                                             <input type="radio" name="method" value="{{ $k }}" x-model="method" class="h-4 w-4 accent-brand-600">{{ \Illuminate\Support\Str::before($v, ' /') }}</label>
                                     @endforeach

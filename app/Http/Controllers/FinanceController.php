@@ -127,7 +127,7 @@ class FinanceController extends Controller
         abort_unless($a, 404);
         $data = $request->validate([
             'amount' => 'required|numeric|min:1|max:'.max(1, $a->balance()),
-            'method' => 'required|in:'.implode(',', array_keys(Payment::METHODS)),
+            'method' => 'required|in:'.implode(',', array_keys(array_diff_key(Payment::METHODS, ['online' => 1]))),
             'reference' => 'nullable|required_unless:method,cash|max:60',
             'purpose' => 'nullable|max:255', 'pay_key' => 'nullable|max:255',
         ], ['amount.max' => 'Amount is more than the remaining balance ('.Billing::peso($a->balance()).').', 'reference.required_unless' => 'Enter the reference/check number.']);

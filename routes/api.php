@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\StudentController;
+use App\Http\Controllers\PayMongoController;
 use App\Http\Middleware\RequireMobileApi;
 use Illuminate\Support\Facades\Route;
 
@@ -19,3 +20,6 @@ Route::prefix('v1')->name('api.v1.')->middleware(RequireMobileApi::class)->group
         Route::get('/students/{student}/balance', [StudentController::class, 'balance'])->middleware('module:finance')->name('balance');
     });
 });
+
+/* PayMongo webhook: no session/CSRF; trust comes only from the HMAC signature. */
+Route::post('/webhooks/paymongo', [PayMongoController::class, 'webhook'])->middleware('throttle:120,1')->name('paymongo.webhook');
