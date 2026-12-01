@@ -139,9 +139,10 @@ function Start-Server {
     }
     $env:PHP_CLI_SERVER_WORKERS = '6'
     $script:procs = @(
-        (Start-Process -FilePath $Php -ArgumentList @('artisan', 'serve', "--host=$($script:ip)", "--port=$Port") -WorkingDirectory $App -WindowStyle Hidden -PassThru),
-        (Start-Process -FilePath $Php -ArgumentList @('artisan', 'schedule:work') -WorkingDirectory $App -WindowStyle Hidden -PassThru)
+        (Start-Process -FilePath $Php -ArgumentList @('artisan', 'serve', "--host=$($script:ip)", "--port=$Port") -WorkingDirectory $App -WindowStyle Hidden -PassThru)
     )
+    # Scheduler + queue worker (+ Reverb when chat uses it); never started twice.
+    Artisan @('eschool:start-background') | Out-Null
 }
 function Test-Web {
     try { (Invoke-WebRequest -Uri "$($script:url)/health" -UseBasicParsing -TimeoutSec 2).StatusCode -eq 200 } catch { $false }

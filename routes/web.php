@@ -571,6 +571,8 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
     Route::get('/early-warnings', [EarlyWarningController::class, 'index'])->middleware('role:admin,principal,guidance,teacher')->name('early-warning.index');
     Route::post('/early-warnings/settings', [EarlyWarningController::class, 'settings'])->middleware(['role:admin', 'throttle:30,1'])->name('early-warning.settings');
     Route::get('/system-health', [SystemHealthController::class, 'index'])->middleware('role:admin')->name('system-health.index');
+    Route::post('/system-health/start/{worker}', [SystemHealthController::class, 'start'])->whereIn('worker', ['scheduler', 'queue', 'reverb'])->middleware(['role:admin', 'throttle:6,1'])->name('system-health.start');
+    Route::post('/system-health/backup', [SystemHealthController::class, 'backup'])->middleware(['role:admin', 'throttle:3,1'])->name('system-health.backup');
 
     Route::get('/manage/{resource}', [CrudController::class, 'index'])->name('crud.index');
     Route::get('/manage/{resource}/create', [CrudController::class, 'create'])->name('crud.create');

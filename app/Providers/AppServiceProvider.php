@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Contracts\ProcessStarter;
 use App\Models\Setting;
+use App\Services\SystemProcessStarter;
 use App\Support\EnvCheck;
 use App\Support\SchoolMail;
 use Illuminate\Auth\Events\Login;
@@ -16,7 +18,10 @@ use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    public function register(): void {}
+    public function register(): void
+    {
+        $this->app->bind(ProcessStarter::class, SystemProcessStarter::class);
+    }
 
     public function boot(): void
     {
