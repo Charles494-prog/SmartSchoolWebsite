@@ -241,7 +241,7 @@ class SetupWizardController extends Controller
     private function saveSchedule(Request $r): string
     {
         $d = $r->validate(ClassSchedules::rules());
-        $n = ClassSchedules::save($d['template'] ?? [], $d['breaks'] ?? []);
+        $n = ClassSchedules::save($d['template'] ?? [], $d['breaks'] ?? [], $d['break_mode'] ?? []);
 
         return "Class schedules saved for {$n} grade levels.";
     }

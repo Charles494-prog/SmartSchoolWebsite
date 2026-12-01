@@ -502,6 +502,12 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::post('/settings/modules', [ModuleController::class, 'update'])->name('modules.update');
         Route::get('/settings/schedules', [ScheduleSettingsController::class, 'edit'])->name('schedules.edit');
         Route::post('/settings/schedules', [ScheduleSettingsController::class, 'update'])->middleware('throttle:30,1')->name('schedules.update');
+        Route::middleware('throttle:30,1')->group(function () {
+            Route::post('/settings/schedule-templates', [ScheduleSettingsController::class, 'store'])->name('schedule-templates.store');
+            Route::put('/settings/schedule-templates/{template}', [ScheduleSettingsController::class, 'updateTemplate'])->name('schedule-templates.update');
+            Route::post('/settings/schedule-templates/{template}/duplicate', [ScheduleSettingsController::class, 'duplicate'])->name('schedule-templates.duplicate');
+            Route::delete('/settings/schedule-templates/{template}', [ScheduleSettingsController::class, 'destroy'])->name('schedule-templates.destroy');
+        });
         Route::get('/payment-methods', [OnlinePaymentController::class, 'channels'])->name('channels.index');
         Route::post('/payment-methods', [OnlinePaymentController::class, 'saveChannel'])->name('channels.store');
         Route::post('/payment-methods/{channel}', [OnlinePaymentController::class, 'saveChannel'])->name('channels.update');

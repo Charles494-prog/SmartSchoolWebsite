@@ -12,14 +12,75 @@ use App\Models\SessionTemplate;
  */
 class SchoolDay
 {
-    /** @return list<array{name: string, start: string, end: string}> */
+    /**
+     * Breaks are stored as ordered {label, start_time, duration_minutes}. Readers also get name/start/end
+     * (derived) so older callers keep working. Old {name, start, end} rows are read the same way.
+     *
+     * @return list<array{label: string, start_time: string, duration_minutes: int, name: string, start: string, end: string}>
+     */
     public static function breaks(?GradeLevel $g = null): array
     {
         if ($g && is_array($g->break_overrides)) {
-            return $g->break_overrides;
+            return self::normalizeBreaks($g->break_overrides);
         }
 
-        return self::template($g)?->breaks ?? [];
+        return self::normalizeBreaks(self::template($g)?->breaks ?? []);
+    }
+
+    /** One stored break (new or old shape) → full shape, or null when unusable. */
+    public static function normalizeBreak(mixed $b): ?array
+    {
+        if (! is_array($b)) {
+            return null;
+        }
+        $label = trim((string) ($b['label'] ?? $b['name'] ?? '')) ?: 'Break';
+        $start = (string) ($b['start_time'] ?? $b['start'] ?? '');
+        if (! preg_match('/^\d{1,2}:\d{2}/', $start)) {
+            return null;
+        }
+        $from = self::min($start);
+        $len = isset($b['duration_minutes']) ? (int) $b['duration_minutes'] : (isset($b['end']) && preg_match('/^\d{1,2}:\d{2}/', (string) $b['end']) ? self::min((string) $b['end']) - $from : 0);
+        if ($len <= 0) {
+            return null;
+        }
+
+        return ['label' => mb_substr($label, 0, 40), 'start_time' => self::hm($from), 'duration_minutes' => $len, 'name' => mb_substr($label, 0, 40), 'start' => self::hm($from), 'end' => self::hm($from + $len)];
+    }
+
+    public static function normalizeBreaks(array $breaks): array
+    {
+        return collect($breaks)->map(fn ($b) => self::normalizeBreak($b))->filter()->sortBy('start_time')->values()->all();
+    }
+
+    /** The stored shape: only label, start_time, duration_minutes. */
+    public static function storeBreaks(array $breaks): array
+    {
+        return array_map(fn ($b) => ['label' => $b['label'], 'start_time' => $b['start_time'], 'duration_minutes' => $b['duration_minutes']], self::normalizeBreaks($breaks));
+    }
+
+    /**
+     * Problems with a list of breaks inside a school day, as translation keys => params. Empty = fine.
+     *
+     * @return list<string>
+     */
+    public static function breakProblems(array $breaks, string $dayStart, string $dayEnd): array
+    {
+        $out = [];
+        $prevEnd = null;
+        foreach (self::normalizeBreaks($breaks) as $b) {
+            if ($b['duration_minutes'] < 5 || $b['duration_minutes'] > 240) {
+                $out[] = __('schedule.err_length', ['label' => $b['label']]);
+            }
+            if (self::min($b['start']) < self::min($dayStart) || self::min($b['end']) > self::min($dayEnd)) {
+                $out[] = __('schedule.err_outside', ['label' => $b['label']]);
+            }
+            if ($prevEnd !== null && self::min($b['start']) < $prevEnd) {
+                $out[] = __('schedule.err_overlap', ['label' => $b['label']]);
+            }
+            $prevEnd = self::min($b['end']);
+        }
+
+        return $out;
     }
 
     public static function template(?GradeLevel $g = null): ?SessionTemplate
@@ -74,7 +135,7 @@ class SchoolDay
                 $s = self::hm(self::min($m[2]));
                 $e = self::hm(self::min($m[3]));
                 if (self::min($e) > self::min($s)) {
-                    $out[] = ['name' => $m[1] !== '' ? $m[1] : 'Break', 'start' => $s, 'end' => $e];
+                    $out[] = ['label' => $m[1] !== '' ? $m[1] : 'Break', 'start_time' => $s, 'duration_minutes' => self::min($e) - self::min($s)];
                 }
             }
         }
@@ -84,7 +145,7 @@ class SchoolDay
 
     public static function breaksToText(array $breaks): string
     {
-        return collect($breaks)->map(fn ($b) => $b['name'].' '.$b['start'].'-'.$b['end'])->implode('; ');
+        return collect(self::normalizeBreaks($breaks))->map(fn ($b) => $b['name'].' '.$b['start'].'-'.$b['end'])->implode('; ');
     }
 
     public static function min(string $t): int
