@@ -18,7 +18,8 @@ function eligible(form, submitter) {
 }
 
 async function send(form, submitter) {
-    const action = submitter?.getAttribute('formaction') || form.action;
+    // read the attribute, not the action property: a field named "action" (used by many step buttons) shadows that property
+    const action = new URL(submitter?.getAttribute('formaction') || form.getAttribute('action') || location.href, location.href).href;
     const body = new FormData(form, submitter || undefined);
     const buttons = [...form.querySelectorAll('button, input[type=submit]')];
     buttons.forEach((b) => { b.dataset.wasDisabled = b.disabled ? '1' : ''; b.disabled = true; });
