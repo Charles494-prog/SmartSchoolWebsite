@@ -35,7 +35,6 @@ class FeedbackI18nTest extends TestCase
 
     public function test_dialog_strings_are_localized(): void
     {
-        $this->actingAs(User::factory()->create(['role' => 'admin', 'locale' => 'fil'])->fresh());
         app()->setLocale('fil');
         $this->assertSame('Kanselahin', __('ui.cancel'));
         $this->assertSame('Cancel', trans('ui.cancel', [], 'en'));
@@ -55,7 +54,8 @@ class FeedbackI18nTest extends TestCase
         foreach (glob(lang_path('en').'/*.php') as $file) {
             $name = basename($file);
             $this->assertFileExists(lang_path('fil/'.$name), "lang/fil/$name is missing");
-            $en = array_keys(Arr::dot(require $file));
+            // An empty array in English (e.g. nav labels keyed by English text) needs no Filipino keys.
+            $en = array_keys(array_filter(Arr::dot(require $file), fn ($v) => $v !== []));
             $fil = array_keys(Arr::dot(require lang_path('fil/'.$name)));
             $missing = array_diff($en, $fil);
             $this->assertSame([], array_values($missing), "lang/fil/$name is missing keys");
