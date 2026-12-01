@@ -40,6 +40,7 @@ use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\OfficialFormController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\OnlinePaymentController;
+use App\Http\Controllers\PayMongoController;
 use App\Http\Controllers\PayrollController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\PostCommentController;
@@ -159,6 +160,7 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::get('/shop', [ShopController::class, 'store'])->middleware('module:bookstore')->name('portal.shop');
         Route::post('/shop/{student}', [ShopController::class, 'checkout'])->middleware('module:bookstore')->name('portal.shop.checkout');
         Route::post('/pay/{student}', [OnlinePaymentController::class, 'submit'])->middleware('module:online_payments')->name('portal.pay');
+        Route::post('/pay-online/{student}', [PayMongoController::class, 'checkout'])->middleware(['module:online_payments', 'throttle:10,1'])->name('portal.paymongo');
         Route::get('/quiz/{assignment}', [QuizController::class, 'take'])->name('quiz.take');
         Route::post('/quiz/{assignment}/start', [QuizController::class, 'start'])->name('quiz.start');
         Route::post('/quiz-attempts/{attempt}', [QuizController::class, 'submit'])->name('quiz.submit');
@@ -542,6 +544,11 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::post('/payment-methods', [OnlinePaymentController::class, 'saveChannel'])->name('channels.store');
         Route::post('/payment-methods/{channel}', [OnlinePaymentController::class, 'saveChannel'])->name('channels.update');
         Route::delete('/payment-methods/{channel}', [OnlinePaymentController::class, 'deleteChannel'])->name('channels.destroy');
+        Route::get('/settings/paymongo', [PayMongoController::class, 'edit'])->name('paymongo.edit');
+        Route::post('/settings/paymongo', [PayMongoController::class, 'update'])->middleware('throttle:30,1')->name('paymongo.update');
+        Route::post('/settings/paymongo/test', [PayMongoController::class, 'test'])->middleware('throttle:10,1')->name('paymongo.test');
+        Route::post('/settings/paymongo/webhook', [PayMongoController::class, 'registerWebhook'])->middleware('throttle:10,1')->name('paymongo.webhook.register');
+        Route::post('/settings/paymongo/test-payment', [PayMongoController::class, 'testPayment'])->middleware('throttle:10,1')->name('paymongo.test-payment');
         Route::get('/setup-preset/export', [SetupPresetController::class, 'export'])->middleware('throttle:20,1')->name('setup.preset.export');
         Route::post('/setup-preset/preview', [SetupPresetController::class, 'preview'])->middleware('throttle:10,1')->name('setup.preset.preview');
         Route::post('/setup-preset/apply', [SetupPresetController::class, 'apply'])->middleware('throttle:10,1')->name('setup.preset.apply');

@@ -308,6 +308,7 @@ class Nav
                 $item('School settings', 'settings.edit', 'settings', 'Name, logo, grading and rules'),
                 ...(School::module('bookstore') ? [$item('Bookstore', 'shop.manage', 'tag', 'Bookstore items and orders', 'amber', 'shop.manage')] : []),
                 ...(School::module('online_payments') ? [$item('Payment methods', 'channels.index', 'banknote', 'GCash / bank accounts and QR codes for online payments', 'emerald', 'channels.*')] : []),
+                ...(School::module('online_payments') ? [$item('PayMongo', 'paymongo.edit', 'banknote', 'Card, GCash and Maya checkout with automatic receipts', 'emerald', 'paymongo.*')] : []),
                 $item('Setup choices', 'school-setup.edit', 'sparkles', 'Internet, country and ID numbers, school type, profile, sign-in, alerts, roles and heads', 'indigo', 'school-setup.*'),
                 $item('Modules', 'modules.edit', 'layers', 'Turn optional parts of E-Skwela on or off'),
                 $crud('School years', 'school-years', 'calendar', 'Start a new school year'),

@@ -58,6 +58,16 @@
             @endphp
             @if($a->overdueAmount() > 0)<p class="mt-3 rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-800">Overdue: {{ \App\Services\Billing::peso($a->overdueAmount()) }}. {{ $channels->isNotEmpty() ? 'Pay online below or at the cashier.' : 'Please settle at the cashier.' }}</p>@endif
 
+            @if(request()->boolean('paid'))<p class="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-200" role="status">{{ __('payments.returned') }}</p>@endif
+            @if($a->balance() > 0 && $online && \App\Support\School::module('online_payments') && \App\Models\PaymentGateway::paymongo()->usable())
+                <form method="post" action="{{ route('portal.paymongo', $child) }}" class="mt-4 space-y-3 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">@csrf
+                    <div><h3 class="font-semibold">{{ __('payments.pay_online') }}</h3><p class="text-sm text-slate-600 dark:text-slate-400">{{ __('payments.pay_online_help') }}</p></div>
+                    <label class="block text-sm"><span class="font-medium">{{ __('payments.amount') }}</span>
+                        <input type="number" name="amount" step="0.01" min="20" max="{{ $a->balance() }}" value="{{ old('amount', number_format($suggest, 2, '.', '')) }}" class="input mt-1 w-full tabular-nums" required></label>
+                    @error('amount')<p class="field-error">{{ $message }}</p>@enderror
+                    <button class="btn btn-primary min-h-11 w-full sm:w-auto">{{ __('payments.continue') }}</button>
+                </form>
+            @endif
             @if($a->balance() > 0 && $channels->isNotEmpty())
                 @php $opts = \App\Support\PayOptions::for($a); $pendingKeys = \App\Support\PayOptions::pendingKeys($a); $allPending = (bool) array_intersect($pendingKeys, ['full', 'other']);
                     $opts = array_map(fn ($o) => $o + ['wait' => $allPending || in_array($o['key'], $pendingKeys, true)], $opts);
