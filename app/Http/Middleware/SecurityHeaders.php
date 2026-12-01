@@ -26,7 +26,7 @@ class SecurityHeaders
             "font-src 'self' https://fonts.bunny.net data:",
             "img-src 'self' data: blob:",
             "media-src 'self' blob:",
-            "connect-src 'self'".$viteDev,
+            "connect-src 'self'".$viteDev.\App\Support\ChatDelivery::cspSources(),
             "frame-ancestors 'none'",
             "base-uri 'self'",
             "form-action 'self'",

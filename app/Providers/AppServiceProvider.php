@@ -25,6 +25,7 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        \App\Support\ChatDelivery::configure();
         // Stamp each web sign-in so "Sign out all devices" can end sessions on any session driver.
         Event::listen(Login::class, function (Login $e) {
             if (request()->hasSession()) {
