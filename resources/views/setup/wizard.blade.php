@@ -589,6 +589,7 @@
                         @case('type')
                         @case('modules')
                         @case('access')
+                        @case('chat')
                         @case('data')
                         @case('roles')
                             @include('setup.partials.'.$step, $sectionData)
