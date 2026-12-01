@@ -13,6 +13,7 @@ use App\Http\Controllers\ChatController;
 use App\Http\Controllers\ClassAttendanceController;
 use App\Http\Controllers\ClassCardController;
 use App\Http\Controllers\CollegeController;
+use App\Http\Controllers\CourseOfferingController;
 use App\Http\Controllers\CommunicationController;
 use App\Http\Controllers\ConferenceController;
 use App\Http\Controllers\CrudController;
@@ -596,6 +597,10 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::post('/enrollments/{enrollment}/enlist', [CollegeController::class, 'enlist'])->middleware('throttle:60,1')->name('enrollment.enlist');
         Route::delete('/enrollments/{enrollment}/enlist/{enlistment}', [CollegeController::class, 'drop'])->middleware('throttle:60,1')->name('enrollment.drop');
         Route::post('/enrollments/{enrollment}/grades', [CollegeController::class, 'grades'])->middleware('throttle:60,1')->name('enrollment.grades');
+        Route::get('/offerings', [CourseOfferingController::class, 'index'])->name('offerings');
+        Route::post('/offerings', [CourseOfferingController::class, 'store'])->middleware('throttle:60,1')->name('offerings.store');
+        Route::delete('/offerings/{offering}', [CourseOfferingController::class, 'destroy'])->middleware('throttle:60,1')->name('offerings.destroy');
+        Route::post('/enrollments/{enrollment}/enlist/{enlistment}/approve', [CollegeController::class, 'approve'])->middleware('throttle:60,1')->name('enrollment.approve');
         Route::post('/enrollments/{enrollment}/assess', [CollegeController::class, 'assess'])->middleware('throttle:30,1')->name('enrollment.assess');
     });
 

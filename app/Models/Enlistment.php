@@ -11,6 +11,8 @@ class Enlistment extends Model
 {
     use Auditable;
 
+    public const STATUSES = ['enlisted', 'pending', 'waitlisted'];
+
     public const CODES = ['INC' => 'Incomplete', 'DRP' => 'Dropped', 'W' => 'Withdrawn'];
 
     protected $guarded = ['id'];
@@ -25,5 +27,16 @@ class Enlistment extends Model
     public function course(): BelongsTo
     {
         return $this->belongsTo(Course::class);
+    }
+
+    public function offering(): BelongsTo
+    {
+        return $this->belongsTo(CourseOffering::class, 'course_offering_id');
+    }
+
+    /** Enlisted and pending students hold a seat; wait-listed ones do not. */
+    public function holdsSeat(): bool
+    {
+        return $this->course_offering_id !== null && in_array($this->status, ['enlisted', 'pending'], true);
     }
 }

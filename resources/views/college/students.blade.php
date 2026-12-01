@@ -1,6 +1,6 @@
 <x-layouts.app :title="__('college.students_title')">
     <x-page-header :title="__('college.students_title')" :subtitle="__('college.students_sub')">
-        
+        <a href="{{ route('college.offerings') }}" class="btn min-h-11">{{ __('college.offerings_title') }}</a>
     </x-page-header>
 
     <form method="get" class="mb-4 flex flex-wrap items-end gap-2">

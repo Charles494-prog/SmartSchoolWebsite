@@ -30,6 +30,16 @@
                 <div class="sm:col-span-3"><button class="btn min-h-11">{{ __('college.add_course') }}</button></div>
             </form>
 
+            @if($offerings->isNotEmpty())
+                <form method="post" action="{{ route('college.enrollment.enlist', $e) }}" class="card grid gap-3 sm:grid-cols-3 sm:items-end">
+                    @csrf
+                    <h2 class="h2 sm:col-span-3">{{ __('college.class') }}</h2>
+                    <x-field class="sm:col-span-2" name="course_offering_id" :label="__('college.class')" type="select" required
+                        :options="$offerings->mapWithKeys(fn ($o) => [$o->id => $o->code.' · '.$o->course?->code.' · '.($terms[$o->term] ?? '').' · '.__('college.seats_left', ['left' => $o->seatsLeft(), 'cap' => $o->capacity])])->all()" />
+                    <div><button class="btn btn-primary min-h-11">{{ __('college.add_course') }}</button></div>
+                </form>
+            @endif
+
             <section class="card p-0">
                 <h2 class="h2 px-6 pt-5">{{ __('college.enlisted') }}</h2>
                 @if($e->enlistments->isEmpty())
@@ -41,12 +51,15 @@
                             <li class="flex flex-wrap items-center gap-3 px-6 py-3">
                                 <div class="min-w-0 flex-1">
                                     <div class="font-medium">{{ $x->course?->code }} · {{ $x->course?->title }}</div>
-                                    <div class="text-xs text-slate-500">{{ $terms[$x->term] ?? \App\Services\Tertiary::termLabel($x->term) }} · {{ $x->course?->units() }} {{ __('college.units') }}@if(($x->status ?? 'enlisted') !== 'enlisted') · <x-status :value="$x->status" />@endif</div>
+                                    <div class="text-xs text-slate-500">{{ $terms[$x->term] ?? \App\Services\Tertiary::termLabel($x->term) }} · {{ $x->course?->units() }} {{ __('college.units') }}{{ $x->offering ? ' · '.$x->offering->code : '' }}@if(($x->status ?? 'enlisted') !== 'enlisted') · <span class="font-medium">{{ __('college.status_'.$x->status) }}</span>@endif</div>
                                 </div>
                                 <label class="sr-only" for="g{{ $x->id }}">{{ __('college.grade') }}</label>
                                 <input id="g{{ $x->id }}" form="grades" type="number" step="0.01" min="0" max="100" name="grades[{{ $x->id }}][grade]" value="{{ $x->grade }}" class="input min-h-11 w-24">
                                 <label class="sr-only" for="c{{ $x->id }}">{{ __('college.code') }}</label>
                                 <select id="c{{ $x->id }}" form="grades" name="grades[{{ $x->id }}][code]" class="input min-h-11 w-24"><option value="">—</option>@foreach(\App\Models\Enlistment::CODES as $k => $v)<option value="{{ $k }}" @selected($x->grade_code === $k)>{{ $k }}</option>@endforeach</select>
+                                @if($x->status === 'pending')
+                                    <form method="post" action="{{ route('college.enrollment.approve', [$e, $x]) }}">@csrf<button class="btn btn-sm min-h-11">{{ __('college.approve') }}</button></form>
+                                @endif
                                 @if($x->grade === null && $x->grade_code === null)
                                     <form method="post" action="{{ route('college.enrollment.drop', [$e, $x]) }}" x-data x-on:submit="confirmEvent($event, { body: @js(__('college.remove_confirm')), verb: @js(__('college.remove')) })">@csrf @method('delete')
                                         <button class="btn btn-sm min-h-11">{{ __('college.remove') }}</button></form>

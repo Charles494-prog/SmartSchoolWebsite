@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\AuditLog;
 use App\Models\Course;
+use App\Models\CourseOffering;
 use App\Models\Curriculum;
 use App\Models\CurriculumCourse;
 use App\Models\Enlistment;
@@ -12,6 +13,7 @@ use App\Models\Program;
 use App\Models\ProgramMajor;
 use App\Models\Setting;
 use App\Services\Billing;
+use App\Services\CollegeEnlistment;
 use App\Services\Tertiary;
 use App\Support\School;
 use Illuminate\Http\Request;
@@ -155,7 +157,7 @@ class CollegeController extends Controller
     public function enrollment(Enrollment $enrollment)
     {
         $e = $this->collegeEnrollment($enrollment);
-        $e->load(['student', 'program', 'major', 'minor', 'curriculum', 'enlistments.course', 'enlistments.enrollment', 'account']);
+        $e->load(['student', 'program', 'major', 'minor', 'curriculum', 'enlistments.course', 'enlistments.enrollment', 'enlistments.offering', 'account']);
         $all = Enlistment::with(['course', 'enrollment'])->whereHas('enrollment', fn ($q) => $q->where('student_id', $e->student_id))->get();
 
         return view('college.enrollment', [
@@ -164,7 +166,8 @@ class CollegeController extends Controller
             'curricula' => Curriculum::where('is_active', true)->orderByDesc('effective_year')->get(),
             'courses' => Course::orderBy('code')->get(['id', 'code', 'title', 'lecture_units', 'lab_units']),
             'gwaTerm' => Tertiary::gwa($e->enlistments), 'gwaAll' => Tertiary::gwa($all),
-            'perUnit' => Tertiary::perUnit(), 'finance' => School::module('finance'),
+            'perUnit' => Tertiary::perUnit(),
+            'offerings' => CourseOffering::with('course')->where('school_year_id', $e->school_year_id)->orderBy('term')->orderBy('code')->get(), 'finance' => School::module('finance'),
         ]);
     }
 
@@ -185,10 +188,16 @@ class CollegeController extends Controller
     public function enlist(Request $r, Enrollment $enrollment)
     {
         $e = $this->collegeEnrollment($enrollment);
+        if ($r->filled('course_offering_id')) {
+            $d = $r->validate(['course_offering_id' => ['required', 'integer', Rule::exists('course_offerings', 'id')]]);
+            $x = CollegeEnlistment::enlist($e, CourseOffering::findOrFail($d['course_offering_id']));
+
+            return back()->with('ok', __('college.'.match ($x->status) { 'waitlisted' => 'waitlisted_ok', 'pending' => 'pending_ok', default => 'enlisted_ok' }));
+        }
         $d = $r->validate(['course_id' => 'required|exists:courses,id', 'term' => 'required|integer']);
         Tertiary::enlist($e, Course::with('requisites')->findOrFail($d['course_id']), (int) $d['term']);
 
-        return back()->with('ok', 'Course added.');
+        return back()->with('ok', __('college.enlisted_ok'));
     }
 
     public function drop(Enrollment $enrollment, Enlistment $enlistment)
@@ -196,9 +205,20 @@ class CollegeController extends Controller
         $e = $this->collegeEnrollment($enrollment);
         abort_unless($enlistment->enrollment_id === $e->id, 404);
         abort_if($enlistment->grade !== null || $enlistment->grade_code !== null, 422, 'A graded course cannot be removed. Give it the DRP or W code instead.');
-        $enlistment->delete();
+        CollegeEnlistment::drop($enlistment);
 
         return back()->with('ok', 'Course removed.');
+    }
+
+    public function approve(Enrollment $enrollment, Enlistment $enlistment)
+    {
+        $e = $this->collegeEnrollment($enrollment);
+        abort_unless($enlistment->enrollment_id === $e->id, 404);
+        $step = $enlistment->approval_step;
+        abort_unless($step === 'dean' ? auth()->user()->hasRole('admin', 'dean') : auth()->user()->hasRole('admin', 'dean', 'registrar'), 403);
+        CollegeEnlistment::approve($enlistment, auth()->id());
+
+        return back()->with('ok', __('college.saved'));
     }
 
     public function grades(Request $r, Enrollment $enrollment)
