@@ -109,6 +109,7 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
     Route::put('/password', [AuthController::class, 'updatePassword'])->name('password.update');
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/how-it-works', [HelpController::class, 'guide'])->name('guide');
+    Route::post('/how-it-works/checklist', [HelpController::class, 'checklist'])->middleware('throttle:60,1')->name('guide.checklist');
     Route::get('/notifications', [CommunicationController::class, 'notifications'])->name('notifications');
     Route::post('/notifications', [CommunicationController::class, 'updateNotifications'])->middleware('throttle:120,1')->name('notifications.update');
     Route::get('/notifications/{id}/open', [CommunicationController::class, 'openNotification'])->name('notifications.open');
