@@ -88,7 +88,6 @@ class HonorsJourneyTest extends TestCase
 
     public function test_journey_is_localized(): void
     {
-        $this->teacher->forceFill(['locale' => 'fil'])->save();
         app()->setLocale('fil');
         $this->assertSame('Final na', __('honors.status_finalized'));
         $this->assertSame(array_keys(require lang_path('en/honors.php')), array_keys(require lang_path('fil/honors.php')));
