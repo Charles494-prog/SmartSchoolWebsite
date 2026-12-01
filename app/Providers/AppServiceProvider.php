@@ -3,6 +3,10 @@
 namespace App\Providers;
 
 use App\Models\Setting;
+use App\Services\Push\DisabledPush;
+use App\Services\Push\PushProvider;
+use App\Services\Push\RelayPush;
+use Illuminate\Support\Facades\Crypt;
 use App\Support\EnvCheck;
 use App\Support\SchoolMail;
 use Illuminate\Auth\Events\Login;
@@ -16,7 +20,21 @@ use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
-    public function register(): void {}
+    public function register(): void
+    {
+        $this->app->bind(PushProvider::class, function () {
+            if (Setting::get('push_provider') !== 'relay') {
+                return new DisabledPush;
+            }
+            try {
+                $key = Setting::get('push_relay_key') ? Crypt::decryptString((string) Setting::get('push_relay_key')) : '';
+            } catch (\Throwable) {
+                $key = '';
+            }
+
+            return new RelayPush((string) Setting::get('push_relay_url'), $key);
+        });
+    }
 
     public function boot(): void
     {

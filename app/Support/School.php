@@ -308,6 +308,12 @@ class School
         return ['small' => 25, 'medium' => 50, 'large' => 100][self::tier()];
     }
 
+    /** The address phones use to reach this school (Setting public_url, else APP_URL). */
+    public static function publicUrl(): string
+    {
+        return rtrim((string) (Setting::get('public_url') ?: config('app.url')), '/');
+    }
+
     public static function name(): string
     {
         return (string) Setting::get('school_name');
