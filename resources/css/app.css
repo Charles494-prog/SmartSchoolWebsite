@@ -78,6 +78,9 @@ a { text-underline-offset: 3px; }
 
 html { scroll-behavior: smooth; }
 
+/* Numbers line up in tables and totals (tabular figures) and zeros stay plain (no slash/dot). */
+html { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1, "zero" 0; }
+
 /* Motion tokens: one calm easing for the whole app (macOS-like). */
 :root {
     --ease-smooth: cubic-bezier(.22, 1, .36, 1);
