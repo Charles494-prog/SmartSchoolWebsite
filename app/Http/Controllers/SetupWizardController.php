@@ -57,6 +57,7 @@ class SetupWizardController extends Controller
         'documents' => ['Admission documents', 'Which documents should families submit?'],
         'email' => ['Email & sign-in', 'Which email account should E-Skwela send from?'],
         'access' => ['Sign-in and alerts', 'Where may students sign in, and what should I tell you about?'],
+        'chat' => ['Chat delivery', 'How should chat messages reach people?'],
         'data' => ['Data and backups', 'How long should E-Skwela keep backups and records?'],
         'roles' => ['Roles and heads', 'Who leads each department?'],
         'students' => ['Students & QR IDs', "Here's how students get in."],
@@ -71,7 +72,7 @@ class SetupWizardController extends Controller
         'Your school' => ['school', 'year', 'levels', 'schedule', 'rooms'],
         'Classes and grading' => ['subjects', 'staff', 'sections'],
         'Families and fees' => ['fees', 'documents', 'email'],
-        'People and safety' => ['access', 'data', 'roles', 'students'],
+        'People and safety' => ['access', 'chat', 'data', 'roles', 'students'],
         'Mobile apps' => ['mobile', 'review'],
     ];
 

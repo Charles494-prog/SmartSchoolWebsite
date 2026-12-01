@@ -24,6 +24,7 @@ return [
         'documents' => 'Anong documents ang ipapasa ng mga pamilya sa enrollment?',
         'email' => 'Mag-connect tayo ng email para makapagpadala ako ng alerts at receipts.',
         'access' => 'Naka-pili na ang ligtas na settings. Baguhin lang kung kailangan.',
+        'chat' => 'Piliin kung paano made-deliver ang chat messages. Okay na ang simple refresh sa karamihan ng schools.',
         'data' => 'Gaano katagal itatago ang backup at records? Ok na ang default sa karamihan.',
         'roles' => 'Sino ang head ng bawat department? Pumili ng preset, tapos pangalanan sila.',
         'students' => 'Ganito papasok ang mga estudyante. Walang sasagutan, basahin lang.',

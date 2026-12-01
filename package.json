@@ -19,6 +19,8 @@
     "dependencies": {
         "@alpinejs/morph": "^3.17.5",
         "alpinejs": "^3.17.5",
-        "html5-qrcode": "^2.3.8"
+        "html5-qrcode": "^2.3.8",
+        "laravel-echo": "^2.6.3",
+        "pusher-js": "^8.6.0"
     }
 }

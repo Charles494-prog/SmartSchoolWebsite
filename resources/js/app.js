@@ -11,6 +11,7 @@ import { initIdempotency } from './idempotency';
 import { initOutbox } from './outbox';
 import { initSetupWizard } from './setup-wizard';
 import { initDialog } from './dialog';
+import './live-chat';
 
 window.Alpine = Alpine;
 window.Html5Qrcode = Html5Qrcode;
