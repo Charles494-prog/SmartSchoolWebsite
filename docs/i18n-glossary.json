@@ -38,7 +38,22 @@
         "LAN",
         "admin",
         "Superadmin",
-        "gradebook"
+        "gradebook",
+        "students",
+        "grades",
+        "subjects",
+        "applications",
+        "documents",
+        "QR ID",
+        "promotion",
+        "honors",
+        "scholarships",
+        "transferees",
+        "attendance",
+        "calendar",
+        "announcements",
+        "fees",
+        "payments"
     ],
     "forbidden": {
         "talaan ng datos": "database",
@@ -73,7 +88,21 @@
         "baitang": "grade level",
         "taong panuruan": "school year",
         "resibo": "receipt",
-        "rekord": "record"
+        "rekord": "record",
+        "mag-aaral": "students",
+        "aplikasyon": "applications",
+        "iskolarsip": "scholarships",
+        "talaorasan": "schedule",
+        "talaan ng karangalan": "honors",
+        "asignatura": "subjects",
+        "pananalapi": "finance",
+        "pamunuan": "leadership",
+        "pagdalo": "attendance",
+        "kalendaryo": "calendar",
+        "pamamahala": "the English term (e.g. Students)",
+        "akyat sa susunod na grade": "promotion",
+        "pag-apruba ng marka": "grade approvals",
+        "mga lumipat": "transferees"
     },
     "affixes": {
         "i-": [

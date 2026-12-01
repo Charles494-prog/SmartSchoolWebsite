@@ -12,6 +12,11 @@ database, backup, server, QR code, account, password, email, login, import, expo
 download, link, app, dashboard, settings, schedule, section, grade level, enrollment, receipt, report card,
 role, permission, activity log, reference ID, school year, LRN, PDF, CSV, SMS, Wi-Fi, LAN, admin, gradebook.
 
+Common school words also stay English, especially in the menu: students, grades, subjects, applications,
+documents, QR ID, promotion, honors, scholarships, transferees, attendance, calendar, announcements, fees,
+payments. Menu labels are short nouns, so they are usually plain English ("Students", not "Mga mag-aaral").
+Use Taglish for short helper sentences only where it reads naturally.
+
 | English | Use | Never use |
 |---|---|---|
 | database | database | talaan ng datos, kalipunan ng datos |
@@ -29,6 +34,20 @@ role, permission, activity log, reference ID, school year, LRN, PDF, CSV, SMS, W
 | report card | report card | kard ng marka |
 | permission | permission | pahintulot |
 | settings | settings | mga setting |
+| students | students | mag-aaral |
+| applications | applications | aplikasyon |
+| scholarships | scholarships | iskolarsip |
+| schedule | schedule | talaorasan |
+| honors | honors | talaan ng karangalan |
+| subjects | subjects | asignatura |
+| finance | finance | pananalapi |
+| leadership | leadership | pamunuan |
+| attendance | attendance | pagdalo |
+| calendar | calendar | kalendaryo |
+| the English term (e.g. Students) | the English term (e.g. Students) | pamamahala |
+| promotion | promotion | akyat sa susunod na grade |
+| grade approvals | grade approvals | pag-apruba ng marka |
+| transferees | transferees | mga lumipat |
 
 ## 2. Verb affixes on English words: always hyphenated
 

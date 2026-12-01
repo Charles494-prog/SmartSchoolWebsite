@@ -58,8 +58,25 @@ class OnboardingLocaleSandboxTest extends TestCase
         $this->actingAs($u)->get(route('dashboard'))->assertOk()->assertSee('Log out');
         $this->actingAs($u)->post(route('locale.update'), ['locale' => 'fil'])->assertRedirect();
         $this->assertSame('fil', $u->fresh()->pref('locale'));
-        $this->actingAs($u->fresh())->get(route('dashboard'))->assertOk()->assertSee('Mag-log out')->assertSee('Lahat ng tool')->assertSee('lang="fil"', false);
+        $this->actingAs($u->fresh())->get(route('dashboard'))->assertOk()->assertSee('Log out')->assertDontSee('Mag-log out')->assertSee('Lahat ng tool')->assertSee('lang="fil"', false);
         $this->actingAs($u)->post(route('locale.update'), ['locale' => 'xx'])->assertSessionHasErrors('locale');
+    }
+
+    public function test_filipino_menu_uses_everyday_english_school_terms(): void
+    {
+        $u = $this->user(Role::ADMIN);
+        $u->forceFill(['preferences' => ['locale' => 'fil']])->save();
+        $html = $this->actingAs($u->fresh())->get(route('dashboard'))->assertOk()->assertSee('lang="fil"', false)->getContent();
+        foreach (['Students', 'Applications', 'Classes &amp; sections', 'Search students or pages'] as $label) {
+            $this->assertStringContainsString($label, $html);
+        }
+        foreach (['Pamamahala ng mag-aaral', 'Mga mag-aaral', 'Mga aplikasyon', 'Talaorasan', 'Talaan ng karangalan', 'Maghanap ng mag-aaral'] as $deep) {
+            $this->assertStringNotContainsString($deep, $html);
+        }
+        app()->setLocale('fil');
+        $this->assertSame('Promotion', __('nav.labels.Move up a grade'));
+        $this->assertSame('Honors', __('nav.labels.Honor roll'));
+        $this->assertSame('Transferees', __('nav.labels.Transfers'));
     }
 
     public function test_onboarding_checklist_remembers_progress_and_can_be_hidden(): void
