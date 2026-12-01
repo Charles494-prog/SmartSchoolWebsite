@@ -51,7 +51,7 @@ class Nav
     /** Bookstore orders approved or ready that still have something left to pay (one query). */
     private static function ordersToPay(): int
     {
-        return ShopOrder::whereIn('status', ['approved', 'ready'])->whereHas('charge', fn ($q) => $q->where('is_void', false)
+        return ShopOrder::whereIn('status', ['approved', 'preparing', 'ready'])->whereHas('charge', fn ($q) => $q->where('is_void', false)
             ->whereRaw('amount > (select coalesce(sum(pa.amount), 0) from payment_allocations pa join payments p on p.id = pa.payment_id and p.is_void = 0 where pa.account_charge_id = account_charges.id)'))->count();
     }
 

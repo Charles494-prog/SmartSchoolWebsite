@@ -54,6 +54,30 @@ class Ledger
         return self::balanceCents($account) / 100;
     }
 
+    /** The balance right after a payment was posted (for its receipt): every entry up to and including the payment's own. */
+    public static function balanceAfterPayment(Payment $p): float
+    {
+        $entry = LedgerEntry::where('idempotency_key', 'payment:'.$p->id)->first();
+        if (! $entry) {
+            return self::balance($p->student_account_id);
+        }
+
+        return (int) LedgerEntry::where('student_account_id', $p->student_account_id)->where('id', '<=', $entry->id)->sum('amount_cents') / 100;
+    }
+
+    /**
+     * Everything on the account besides tuition assessment and payments: bookstore orders, extra charges,
+     * administrator adjustments and their reversals. Statements list these so the figures add up.
+     */
+    public static function otherEntries(StudentAccount $account)
+    {
+        $paymentEntryIds = LedgerEntry::where('student_account_id', $account->id)->where('type', 'payment')->pluck('id');
+
+        return LedgerEntry::where('student_account_id', $account->id)->whereNotIn('type', ['assessment', 'payment'])
+            ->where(fn ($q) => $q->whereNull('reverses_id')->orWhereNotIn('reverses_id', $paymentEntryIds))
+            ->orderBy('id')->get();
+    }
+
     /** Undo an entry by posting its exact opposite. An entry can be reversed once; reversals cannot be reversed. */
     public static function reverse(LedgerEntry $entry, string $reason, ?int $userId = null): LedgerEntry
     {

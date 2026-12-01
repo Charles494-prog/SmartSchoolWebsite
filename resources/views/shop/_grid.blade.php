@@ -35,8 +35,16 @@
                 <p class="mt-1 text-lg font-bold tabular-nums text-brand-700 dark:text-brand-300" x-text="peso(i.price)"></p>
                 <p class="text-xs text-slate-500" x-show="i.sizes && i.sizes.length" x-text="'Sizes: ' + (i.sizes || []).join(', ')"></p>
                 @if($canAdd)
-                    <button type="button" class="btn mt-auto min-h-11 w-full" :class="left(i.id) > 0 ? 'btn-primary' : ''" :disabled="left(i.id) <= 0" x-on:click="add(i.id)"
-                            x-text="i.stock === 0 ? 'Out of stock' : (left(i.id) <= 0 ? 'All in your bag' : 'Add to bag')"></button>
+                    <div class="mt-auto space-y-2 pt-2">
+                        <div class="flex items-center justify-between rounded-xl border border-slate-200 dark:border-slate-700" x-show="room(i.id) > 0" role="group" :aria-label="@js(__('bookstore.qty')) + ' – ' + i.name">
+                            <button type="button" class="flex h-11 w-11 items-center justify-center disabled:opacity-30" x-on:click="setPick(i.id, pickOf(i.id) - 1)" :disabled="pickOf(i.id) <= 1" :aria-label="@js(__('bookstore.qty_less', ['item' => '@@'])).replace('@@', i.name)"><svg viewBox="0 0 24 24" class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+                            <label class="sr-only" :for="'q' + i.id">{{ __('bookstore.qty') }}</label>
+                            <input :id="'q' + i.id" type="number" inputmode="numeric" min="1" :max="room(i.id)" class="h-11 w-12 border-0 bg-transparent p-0 text-center tabular-nums focus:ring-0" :value="pickOf(i.id)" x-on:change="setPick(i.id, $event.target.value); $event.target.value = pickOf(i.id)">
+                            <button type="button" class="flex h-11 w-11 items-center justify-center disabled:opacity-30" x-on:click="setPick(i.id, pickOf(i.id) + 1)" :disabled="pickOf(i.id) >= room(i.id)" :aria-label="@js(__('bookstore.qty_more', ['item' => '@@'])).replace('@@', i.name)"><x-icon name="plus" class="h-4 w-4" /></button>
+                        </div>
+                        <button type="button" class="btn min-h-11 w-full" :class="room(i.id) > 0 ? 'btn-primary' : ''" :disabled="room(i.id) <= 0" x-on:click="add(i.id)"
+                                x-text="i.stock === 0 ? @js(__('bookstore.out_of_stock')) : (room(i.id) <= 0 ? @js(__('bookstore.all_in_bag')) : @js(__('bookstore.add')))"></button>
+                    </div>
                 @endif
             </div>
         </article>
@@ -49,6 +57,6 @@
     <div class="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl dark:bg-slate-900" role="dialog" aria-modal="true" aria-labelledby="size-title" x-on:click.outside="sizeFor = null">
         <h2 id="size-title" class="h2 mb-3" x-text="sizeFor ? 'Choose a size – ' + item(sizeFor).name : ''"></h2>
         <div class="flex flex-wrap gap-2"><template x-for="sz in (sizeFor ? item(sizeFor).sizes : [])"><button type="button" class="min-h-11 min-w-11 rounded-xl border-2 px-3 font-semibold" :class="size === sz ? 'border-brand-600 bg-brand-50 text-brand-800' : 'border-slate-200 dark:border-slate-700'" x-on:click="size = sz" x-text="sz"></button></template></div>
-        <div class="mt-4 flex gap-2"><button type="button" class="btn min-h-11 flex-1" x-on:click="sizeFor = null">Cancel</button><button type="button" class="btn btn-primary min-h-11 flex-1" x-on:click="add(sizeFor, size)">Add to bag</button></div>
+        <div class="mt-4 flex gap-2"><button type="button" class="btn min-h-11 flex-1" x-on:click="sizeFor = null">Cancel</button><button type="button" class="btn btn-primary min-h-11 flex-1" x-on:click="add(sizeFor, size)">{{ __('bookstore.add') }}</button></div>
     </div>
 </div>

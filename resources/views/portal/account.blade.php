@@ -41,7 +41,7 @@
                         @php $rem = $c->remaining(); @endphp
                         <div class="flex items-center gap-3 px-5 py-4">
                             <span class="flex h-9 w-9 items-center justify-center rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-500/10 dark:text-amber-300"><x-icon name="tag" class="h-5 w-5" /></span>
-                            <span class="min-w-0 flex-1"><span class="block font-medium">{{ $c->description }}</span><span class="block truncate text-xs text-slate-500">{{ $c->order?->summary() }}{{ $c->order ? ' · '.\App\Models\ShopOrder::STATUSES[$c->order->status] : '' }}</span></span>
+                            <span class="min-w-0 flex-1"><span class="block font-medium">{{ $c->description }}</span><span class="block truncate text-xs text-slate-500">{{ $c->order?->summary() }}{{ $c->order ? ' · '.$c->order->statusLabel() : '' }}</span></span>
                             <span class="text-right"><span class="block font-semibold tabular-nums {{ $rem > 0 ? '' : 'text-emerald-600' }}">{{ $rem > 0 ? \App\Services\Billing::peso($rem) : 'Paid' }}</span><span class="text-xs text-slate-400">{{ $rem > 0 && $rem < $c->amount ? 'of '.number_format($c->amount, 2) : '' }}</span></span>
                         </div>
                     @endforeach
@@ -73,7 +73,10 @@
                                opts: @js($opts), max: {{ $a->balance() }},
                                // Full balance and another amount stand alone; everything else can be combined.
                                solo(k) { return ['full', 'other'].includes(k) },
-                               toggle(k) { if (this.solo(k)) { this.sel = [k]; return } this.sel = this.sel.filter((x) => !this.solo(x)); this.sel.includes(k) ? this.sel = this.sel.filter((x) => x !== k) : this.sel.push(k) },
+                               // Down payment / overdue / next installment overlap each other and the single fees, so they never add up together.
+                                        toggle(k) { if (this.solo(k)) { this.sel = [k]; return } this.sel = this.sel.filter((x) => !this.solo(x)); if (this.sel.includes(k)) { this.sel = this.sel.filter((x) => x !== k); return }
+                                            const tu = (x) => ['down', 'overdue', 'next'].includes(x), fee = (x) => x.startsWith('fee:');
+                                            if (tu(k)) this.sel = this.sel.filter((x) => !tu(x) && !fee(x)); else if (fee(k)) this.sel = this.sel.filter((x) => !tu(x)); this.sel.push(k) },
                                on(k) { return this.sel.includes(k) },
                                get pick() { return this.sel.join(',') },
                                get chosen() { return this.opts.filter((o) => this.sel.includes(o.key)) },

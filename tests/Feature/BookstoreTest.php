@@ -34,7 +34,7 @@ class BookstoreTest extends TestCase
         $before = $account->balance();
         $tuitionBefore = $account->tuitionBalance();
         $this->actingAs($student)->get('/portal/shop')->assertOk()->assertSee('Uniform');
-        $this->post("/portal/shop/{$student->student->id}", ['cart' => [['id' => $item->id, 'qty' => 1, 'size' => 'M']]])->assertRedirect(route('portal.shop'));
+        $this->post("/portal/shop/{$student->student->id}", ['cart' => [['id' => $item->id, 'qty' => 1, 'size' => 'M']]])->assertRedirect(route('portal.shop', ['child' => $student->student->id]));
         $order = ShopOrder::latest('id')->first();
         $this->assertEqualsWithDelta($before, $account->fresh()->balance(), 0.01, 'not billed until the bookstore approves');
         $this->actingAs($store)->get('/bookstore')->assertOk();
@@ -51,8 +51,10 @@ class BookstoreTest extends TestCase
         $this->assertEqualsWithDelta(0, $order->charge->fresh()->remaining(), 0.01);
         $this->assertEqualsWithDelta(max(0, $tuitionBefore - 10), $a->tuitionBalance(), 0.01);
 
-        $this->assertTrue($store->notifications()->get()->contains(fn ($n) => str_contains(json_encode($n->data), 'ready for releasing')));
+        $this->assertTrue($store->notifications()->get()->contains(fn ($n) => str_contains(json_encode($n->data), 'ready to prepare')));
         $this->actingAs($store)->post("/bookstore/orders/{$order->id}/notify")->assertSessionHas('ok');
+        $this->post("/bookstore/orders/{$order->id}", ['status' => 'preparing'])->assertSessionHas('ok');
+        $this->post("/bookstore/orders/{$order->id}", ['status' => 'ready'])->assertSessionHas('ok');
         $this->actingAs($store)->post("/bookstore/orders/{$order->id}", ['status' => 'released'])->assertSessionHas('ok');
         $this->assertSame('released', $order->fresh()->status);
     }
@@ -71,7 +73,8 @@ class BookstoreTest extends TestCase
         $this->actingAs($student->user)->post("/portal/shop/{$student->id}", ['cart' => [['id' => $item->id, 'qty' => 1]]]);
         $o2 = ShopOrder::latest('id')->first();
         $this->actingAs($store)->post("/bookstore/orders/{$o2->id}", ['status' => 'approved']);
-        $this->post("/bookstore/orders/{$o2->id}", ['status' => 'released'])->assertStatus(422);
+        $this->post("/bookstore/orders/{$o2->id}", ['status' => 'released'])->assertSessionHas('error');
+        $this->assertSame('approved', $o2->fresh()->status);
     }
 
     public function test_paying_several_items_at_once_splits_between_them(): void

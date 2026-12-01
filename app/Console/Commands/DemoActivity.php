@@ -143,8 +143,8 @@ class DemoActivity extends Command
             }
             $charge = AccountCharge::create(['student_account_id' => $account->id, 'shop_order_id' => $o->id, 'description' => 'Bookstore order #'.$o->id, 'amount' => $total]);
             $o->update(['status' => match ($kind) {
-                'ready' => 'ready', 'released' => 'released', default => 'approved'
-            }]);
+                'ready' => 'preparing', 'released' => 'released', default => 'approved'
+            }, 'approved_at' => now(), 'preparing_at' => $kind === 'ready' ? now() : null, 'completed_at' => $kind === 'released' ? now() : null]);
             if (in_array($kind, ['paid', 'released', 'walkin_paid'], true)) {
                 $p = $account->payments()->create(['amount' => $total, 'method' => 'cash', 'paid_on' => today(), 'purpose' => 'Bookstore order #'.$o->id,
                     'or_number' => Billing::nextOrNumber(), 'received_by' => User::where('role', Role::CASHIER)->value('id')]);

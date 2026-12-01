@@ -22,13 +22,13 @@ class PaymentAllocation extends Model
             if (! $a->account_charge_id) {
                 return;
             }
-            $order = ShopOrder::with('student')->whereHas('charge', fn ($c) => $c->whereKey($a->account_charge_id))->whereIn('status', ['approved', 'ready'])->first();
+            $order = ShopOrder::with('student')->whereHas('charge', fn ($c) => $c->whereKey($a->account_charge_id))->whereIn('status', ['approved', 'preparing', 'ready'])->whereNull('paid_at')->first();
             if ($order && $order->isPaid()) {
+                // The payment step is done (online or at the cashier): stamp it and tell both sides.
+                $order->update(['paid_at' => now()]);
                 AdminAlerts::send('fee_paid', User::whereIn('role', ['bookstore', 'admin'])->where('is_active', true)->get(),
-                    new GeneralNotice('Paid – ready for releasing', 'Bookstore order #'.$order->id.' for '.$order->student->full_name.' is paid.', route('shop.manage', [], false)));
-                if ($order->status === 'ready') {
-                    $order->tellFamilyReady(); // prepared + paid: the family can come now
-                }
+                    new GeneralNotice(__('bookstore.notify.paid_staff_title'), __('bookstore.notify.paid_staff_body', ['id' => $order->id, 'name' => $order->student->full_name]), route('shop.manage', [], false)));
+                $order->tellFamily('bookstore.notify.paid_title', 'bookstore.notify.paid_body');
             }
             $req = ServiceRequest::with('service', 'student', 'charge')->where('account_charge_id', $a->account_charge_id)->whereIn('status', ['processing', 'ready'])->first();
             if ($req && $req->isPaid()) {

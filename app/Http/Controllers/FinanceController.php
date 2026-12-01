@@ -226,8 +226,13 @@ class FinanceController extends Controller
 
     public function payments(Request $request)
     {
-        $from = $request->query('from', now()->startOfMonth()->toDateString());
-        $to = $request->query('to', now()->toDateString());
+        // A typo'd or tampered date falls back to the default range instead of an empty list (or an error for arrays).
+        $day = fn ($v, $default) => is_string($v) && preg_match('/^\d{4}-\d{2}-\d{2}$/', $v) && checkdate((int) substr($v, 5, 2), (int) substr($v, 8, 2), (int) substr($v, 0, 4)) ? $v : $default;
+        $from = $day($request->query('from'), now()->startOfMonth()->toDateString());
+        $to = $day($request->query('to'), now()->toDateString());
+        if ($from > $to) {
+            [$from, $to] = [$to, $from];
+        }
         $payments = Payment::with('account.enrollment.student', 'receiver')->whereBetween('paid_on', [$from, $to])->latest('paid_on')->latest('id')->get();
 
         return view('finance.payments', ['payments' => $payments, 'from' => $from, 'to' => $to, 'total' => $payments->where('is_void', false)->sum('amount')]);

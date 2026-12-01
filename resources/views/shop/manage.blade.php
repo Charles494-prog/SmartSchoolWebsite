@@ -2,7 +2,8 @@
     $peso = fn ($v) => \App\Services\Billing::peso($v);
     $data = $items->map(fn ($i) => ['id' => $i->id, 'name' => $i->name, 'category' => $i->category, 'description' => $i->description, 'price' => $i->price, 'sizes' => $i->sizes, 'stock' => $i->stock, 'is_active' => $i->is_active, 'image' => $i->image_path ? route('shop.image', $i) : null])->values();
     $walk = session('walkin') ? \App\Models\ShopOrder::with('lines', 'student')->find(session('walkin')) : null;
-    $tabs = ['new' => 'New', 'payment' => 'Waiting for payment', 'release' => 'Paid – release', 'done' => 'Done'];
+    $tabs = __('bookstore.tab');
+    $act = fn ($k) => __('bookstore.action.'.$k, ['id' => '@@']);
 @endphp
 <x-layouts.app :ajaxForms="true" title="Bookstore">
     @error('cart')<p class="mb-4 rounded-xl bg-rose-50 p-3 text-sm font-medium text-rose-800" role="alert">{{ $message }}</p>@enderror
@@ -138,15 +139,24 @@
                             </div>
                             <p class="text-xs font-semibold" x-text="o.label"></p>
                             <p x-show="o.note" class="text-xs text-rose-800" x-text="'“' + o.note + '”'"></p>
-                            <form method="post" :action="statusUrl(o.id)" class="flex flex-wrap gap-2">@csrf
-                                <template x-if="o.status === 'placed'"><span class="flex gap-2" x-show="!no"><button name="status" value="approved" class="btn btn-primary min-h-11">Approve</button></span></template>
-                                <template x-if="o.status === 'approved' && !o.walk_in"><button name="status" value="ready" class="btn min-h-11" x-show="!no">Prepared</button></template>
-                                <template x-if="o.status === 'paid'"><button name="status" value="released" class="btn btn-primary min-h-11" x-show="!no">Release</button></template>
-                                <template x-if="['approved', 'ready', 'paid'].includes(o.status) && !o.walk_in"><button type="submit" :formaction="notifyUrl(o.id)" class="btn min-h-11" x-show="!no">Notify student &amp; parents</button></template>
+                            {{-- the order's steps, compact --}}
+                            <ol class="flex flex-wrap gap-1" :aria-label="'#' + o.id">
+                                <template x-for="(s, n) in o.steps" :key="n">
+                                    <li class="flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px]" :aria-current="['current', 'failed'].includes(s.state) ? 'step' : null"
+                                        :class="{ 'bg-brand-600 text-white': s.state === 'done', 'border border-brand-600 font-semibold text-brand-800 dark:text-brand-200': s.state === 'current', 'border border-rose-600 text-rose-800 dark:text-rose-200': s.state === 'failed', 'text-slate-500': s.state === 'upcoming' }" x-text="s.label"></li>
+                                </template>
+                            </ol>
+                            {{-- every step change asks first (data-confirm), then tells the family --}}
+                            <form method="post" :action="statusUrl(o.id)" class="flex flex-wrap gap-2" x-on:submit="const c = $event.submitter?.dataset.confirm; if (c && !confirm(c.replace('@@', o.id))) $event.preventDefault()">@csrf
+                                <template x-if="o.status === 'placed'"><button name="status" value="approved" class="btn btn-primary min-h-11" x-show="!no" data-confirm="{{ $act('approve_confirm') }}">{{ $act('approve') }}</button></template>
+                                <template x-if="o.status === 'paid' && !o.walk_in"><button name="status" value="preparing" class="btn btn-primary min-h-11" x-show="!no" data-confirm="{{ $act('preparing_confirm') }}">{{ $act('preparing') }}</button></template>
+                                <template x-if="o.status === 'preparing'"><button name="status" value="ready" class="btn btn-primary min-h-11" x-show="!no" data-confirm="{{ $act('ready_confirm') }}">{{ $act('ready') }}</button></template>
+                                <template x-if="o.status === 'ready' || (o.walk_in && o.status === 'paid')"><button name="status" value="released" class="btn btn-primary min-h-11" x-show="!no" data-confirm="{{ $act('complete_confirm') }}">{{ $act('complete') }}</button></template>
+                                <template x-if="['approved', 'awaiting', 'ready'].includes(o.status)"><button type="submit" :formaction="notifyUrl(o.id)" class="btn min-h-11" x-show="!no">{{ $act('notify') }}</button></template>
                                 <template x-if="o.walk_in && ['awaiting', 'paid'].includes(o.status)"><a :href="slipUrl(o.id)" target="_blank" class="btn min-h-11" x-show="!no">Print slip</a></template>
-                                <template x-if="o.canDecline && ['placed', 'approved', 'awaiting', 'ready'].includes(o.status)"><button type="button" class="btn min-h-11 text-rose-700" x-show="!no" x-on:click="no = true">Decline…</button></template>
-                                <span x-show="no" class="flex w-full flex-wrap gap-2"><label class="sr-only" :for="'r' + o.id">Reason</label><input :id="'r' + o.id" name="reason" class="input min-h-11 flex-1" placeholder="Reason, e.g. Size M is out of stock" :required="no">
-                                    <button name="status" value="cancelled" class="btn min-h-11 text-rose-700">Decline order</button><button type="button" class="btn min-h-11" x-on:click="no = false">Back</button></span>
+                                <template x-if="o.canDecline"><button type="button" class="btn min-h-11 text-rose-700" x-show="!no" x-on:click="no = true">{{ $act('decline') }}</button></template>
+                                <span x-show="no" class="flex w-full flex-wrap gap-2"><label class="sr-only" :for="'r' + o.id">{{ $act('reason') }}</label><input :id="'r' + o.id" name="reason" maxlength="255" class="input min-h-11 flex-1" placeholder="{{ $act('reason') }}" :required="no">
+                                    <button name="status" value="cancelled" class="btn min-h-11 text-rose-700" data-confirm="{{ $act('decline_confirm') }}">{{ $act('decline_send') }}</button><button type="button" class="btn min-h-11" x-on:click="no = false">{{ $act('back') }}</button></span>
                             </form>
                         </li>
                     </template>
@@ -185,7 +195,7 @@
             Alpine.data('ordersPanel', (url, counts) => ({
                 open: false, tab: 'new', orders: [], counts, loading: false, error: '',
                 init() { this.badge(); setInterval(() => { if (!document.hidden) this.load() }, 5000) },
-                badge() { Alpine.store('shopOrders').badge = (this.counts.new || 0) + (this.counts.release || 0) },
+                badge() { Alpine.store('shopOrders').badge = (this.counts.new || 0) + (this.counts.prepare || 0) + (this.counts.release || 0) },
                 get list() { return this.orders.filter((o) => o.tab === this.tab) },
                 peso(v) { return '₱' + Number(v).toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) },
                 statusUrl(id) { return @js(url('/bookstore/orders')) + '/' + id },

@@ -123,13 +123,18 @@ class OnlinePaymentController extends Controller
 
     public function review(Request $request, PaymentProof $proof)
     {
-        abort_unless($proof->status === 'pending', 409, 'Already reviewed.');
+        if ($proof->status !== 'pending') {
+            return back()->with('ok', 'This payment was already reviewed.');
+        }
         $d = $request->validate(['action' => 'required|in:approve,reject', 'note' => 'nullable|required_if:action,reject|max:255'],
             ['note.required_if' => 'Say why it was not accepted, so the family knows what to fix.']);
         $account = $proof->account;
         $student = $account->enrollment->student;
         if ($d['action'] === 'approve') {
-            abort_if($proof->amount > $account->balance() + 0.001, 422, 'This is more than the remaining balance.');
+            if ($proof->amount > $account->balance() + 0.001) {
+                // A friendly message on the same page (an error page would break the stay-on-page review list).
+                return back()->with('error', 'This payment ('.Billing::peso($proof->amount).') is more than the remaining balance ('.Billing::peso($account->balance()).'). Mark it as not accepted and ask the family to send the right amount.');
+            }
             $payment = DB::transaction(function () use ($proof, $account) {
                 $p = $account->payments()->create(['amount' => $proof->amount, 'method' => $proof->channel?->kind ?? 'bank', 'reference' => $proof->reference, 'paid_on' => $proof->paid_on, 'purpose' => $proof->purpose,
                     'or_number' => Billing::nextOrNumber(), 'received_by' => auth()->id()]);
