@@ -37,7 +37,7 @@
                 <button type="button" class="min-h-11 rounded-md px-3 text-sm" :class="body === 'atkinson' && 'bg-white font-semibold shadow-sm dark:bg-slate-800'" :aria-pressed="body === 'atkinson'" x-on:click="body = 'atkinson'">Body: Atkinson Hyperlegible</button>
                 <button type="button" class="min-h-11 rounded-md px-3 text-sm" :class="body === 'same' && 'bg-white font-semibold shadow-sm dark:bg-slate-800'" :aria-pressed="body === 'same'" x-on:click="body = 'same'">Body: same family</button>
             </div>
-            <button type="button" class="btn" x-on:click="dark = !dark" :aria-pressed="dark"><x-icon name="moon" class="h-4 w-4" /> Dark mode</button>
+            <button type="button" class="btn" x-on:click="dark = !dark" :aria-pressed="dark"><x-icon name="monitor" class="h-4 w-4" /> Dark mode</button>
         </div>
     </header>
 
