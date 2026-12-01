@@ -498,6 +498,7 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::get('/settings/school-setup/{section?}', [SchoolSetupController::class, 'edit'])->name('school-setup.edit');
         Route::post('/settings/school-setup/{section}', [SchoolSetupController::class, 'update'])->middleware('throttle:30,1')->name('school-setup.update');
         Route::post('/settings/connection-test', [SchoolSetupController::class, 'testConnection'])->middleware('throttle:10,1')->name('connection.test');
+        Route::post('/settings/chat-test', [SchoolSetupController::class, 'testChat'])->middleware('throttle:6,1')->name('chat.test');
         Route::get('/settings/modules', [ModuleController::class, 'edit'])->name('modules.edit');
         Route::post('/settings/modules', [ModuleController::class, 'update'])->name('modules.update');
         Route::get('/settings/schedules', [ScheduleSettingsController::class, 'edit'])->name('schedules.edit');
