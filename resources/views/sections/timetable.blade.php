@@ -21,6 +21,7 @@
             <a href="{{ route('timetable', ['room' => '__all']) }}" class="btn min-h-11"><x-icon name="layers" class="h-4 w-4" /> All rooms</a>
             <button type="button" x-data x-on:click="window.print()" class="btn min-h-11"><x-icon name="file" class="h-4 w-4" /> Print</button>
         </x-page-header>
+        @include('partials.week-off')
 
         <div class="mb-5 flex flex-wrap items-center gap-2">
             <nav class="inline-flex flex-wrap rounded-xl bg-slate-100 p-1 text-sm font-medium dark:bg-white/5" aria-label="Timetable views">

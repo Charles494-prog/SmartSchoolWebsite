@@ -11,6 +11,7 @@
                 <x-icon name="{{ $conflicts ? 'alert' : 'check-circle' }}" class="h-4 w-4" /> Conflicts: {{ $conflicts }}</span>
             <button type="button" x-data x-on:click="window.print()" class="btn min-h-11"><x-icon name="file" class="h-4 w-4" /> Print each room’s week</button>
         </x-page-header>
+        @include('partials.week-off')
 
         <div class="mb-5 flex flex-wrap items-center gap-2">
             <label class="sr-only" for="grade-pick">Grade level</label>

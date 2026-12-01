@@ -12,6 +12,7 @@ use App\Models\Section;
 use App\Models\Setting;
 use App\Models\Subject;
 use App\Models\User;
+use App\Services\AcademicCalendar;
 use App\Services\Enrollment as EnrollmentService;
 use App\Services\Timetable;
 use App\Support\Hierarchy;
@@ -364,7 +365,8 @@ class SectionController extends Controller
         $rooms = Room::where('is_active', true)->orderByRaw('length(name)')->orderBy('name')->pluck('name');
         $conflicts = Timetable::conflicts($sy)->count();
         $print = $request->boolean('print');
-        $common = ['conflicts' => $conflicts, 'print' => $print, 'school' => Setting::get('school_name'), 'year' => $sy?->name, 'levels' => $levels];
+        $common = ['conflicts' => $conflicts, 'print' => $print, 'school' => Setting::get('school_name'), 'year' => $sy?->name, 'levels' => $levels,
+            'weekOff' => AcademicCalendar::between(today()->startOfWeek(), today()->endOfWeek())->filter->suspendsClasses()->values()];
 
         if ($request->query('room') === '__all') {
             $grade = (int) ($request->query('grade') ?: $levels->first()?->id);

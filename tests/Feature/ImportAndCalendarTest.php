@@ -198,6 +198,7 @@ class ImportAndCalendarTest extends TestCase
         $this->actingAs(User::findOrFail($class->teacher_id));
         $this->post("/classes/{$class->id}/attendance/start", ['grace_minutes' => 10, 'mode' => 'manual'])->assertSessionHasErrors('mode');
         $this->assertFalse(AttendanceSession::where('class_subject_id', $class->id)->exists());
+        $this->get('/timetable')->assertOk()->assertSee('Bonifacio Day');
 
         $this->as('student@school.test');
         $this->get('/portal/schedule')->assertOk()->assertSee('No classes today');
