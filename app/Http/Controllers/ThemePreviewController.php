@@ -14,6 +14,7 @@ class ThemePreviewController extends Controller
         'a' => ['name' => 'Figtree', 'heading' => 'Figtree', 'note' => 'Friendly and round. Calm, modern, very readable at small sizes.'],
         'b' => ['name' => 'Plus Jakarta Sans', 'heading' => 'Plus Jakarta Sans', 'note' => 'Crisp and professional. Slightly wider, confident headings.'],
         'c' => ['name' => 'Bricolage Grotesque', 'heading' => 'Bricolage Grotesque', 'note' => 'Characterful headings with personality; body stays plain.'],
+        'd' => ['name' => 'Bitter (chosen)', 'heading' => 'Bitter', 'note' => 'Current app pick: sturdy slab headings over an Atkinson Hyperlegible body.'],
     ];
 
     public function show(): View

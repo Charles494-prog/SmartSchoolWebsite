@@ -136,7 +136,7 @@ class Nav
                 $is(Role::PRINCIPAL) ? $item('Scholarships', 'scholarships.index', 'award', 'Review scholarship applications', 'amber', 'scholarships.*') : null,
                 $is(Role::PRINCIPAL, Role::DEAN) ? $item('Honor roll', 'honors', 'award', 'Ranking and honors per section', 'amber') : null,
                 $is(Role::PRINCIPAL, Role::DEAN) ? $item('Timetable', 'timetable', 'clock', 'Weekly schedule by room, section or teacher', 'sky') : null,
-                $is(Role::PRINCIPAL, Role::DEAN) ? $crud('Departments and heads', 'departments', 'layers', 'Learning areas or colleges, and who heads each') : null,
+                $is(Role::PRINCIPAL, Role::DEAN) ? $item('Departments and heads', 'departments.manage', 'layers', 'Learning areas or colleges, and who heads each') : null,
             ]));
         }
 
@@ -310,7 +310,7 @@ class Nav
                 $item('Modules', 'modules.edit', 'layers', 'Turn optional parts of E-Skwela on or off'),
                 $crud('School years', 'school-years', 'calendar', 'Start a new school year'),
                 $crud('Grade levels', 'grade-levels', 'cap', 'Kinder to Grade 12'),
-                $crud('Departments and heads', 'departments', 'layers', 'Learning areas or colleges, and who heads each'),
+                $item('Departments and heads', 'departments.manage', 'layers', 'Learning areas or colleges, and who heads each'),
                 $crud('Class schedules', 'session-templates', 'clock', 'School day, periods and breaks per grade'),
                 $item('Schedules per grade', 'schedules.edit', 'clock', 'Which schedule each grade follows, and its own breaks'),
                 $crud('Learner & staff IDs', 'identifier-types', 'key', 'LRN and other ID numbers, and their rules'),

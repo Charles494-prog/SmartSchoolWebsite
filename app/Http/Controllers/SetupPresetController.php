@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
+use App\Models\SavedPreset;
 use App\Services\SetupPreset;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -53,5 +55,53 @@ class SetupPresetController extends Controller
         session()->forget('preset_pending');
 
         return redirect()->route('setup.wizard');
+    }
+
+    /** Phase 5: save the current setup as a named preset on the server. */
+    public function saveNamed(Request $request)
+    {
+        $name = trim((string) $request->validate(['name' => 'required|string|max:80'])['name']);
+        if (SavedPreset::count() >= SavedPreset::MAX) {
+            return back()->withErrors(['name' => __('settings.preset_limit', ['n' => SavedPreset::MAX])]);
+        }
+        $file = $this->presets->export();
+        $raw = SetupPreset::encode($file);
+        SavedPreset::create(['name' => $name, 'checksum' => $file['checksum'], 'size_bytes' => strlen($raw), 'content' => $raw, 'created_by' => $request->user()->id]);
+
+        return back()->with('ok', __('settings.preset_saved'));
+    }
+
+    public function rename(Request $request, SavedPreset $preset)
+    {
+        $preset->update(['name' => trim((string) $request->validate(['name' => 'required|string|max:80'])['name'])]);
+
+        return back()->with('ok', __('settings.preset_renamed'));
+    }
+
+    public function destroy(SavedPreset $preset)
+    {
+        $preset->delete();
+
+        return back()->with('ok', __('settings.preset_deleted'));
+    }
+
+    public function download(SavedPreset $preset)
+    {
+        AuditLog::record('preset_downloaded', $preset, [], ['checksum' => $preset->checksum], 'Downloaded a saved preset');
+
+        return response()->streamDownload(fn () => print ($preset->content), 'eskwela-preset-'.(Str::slug($preset->name) ?: 'preset').'.json', [
+            'Content-Type' => 'application/json; charset=utf-8',
+            'Cache-Control' => 'no-store',
+        ]);
+    }
+
+    /** Load a saved preset through the same preview (diff) and confirm steps as an uploaded file. */
+    public function load(SavedPreset $preset)
+    {
+        $data = $this->presets->parse($preset->content);
+        $token = Str::random(32);
+        session()->put('preset_pending', ['token' => $token, 'data' => $data, 'checksum' => $preset->checksum, 'name' => $preset->name]);
+
+        return view('setup.preset-preview', ['changes' => $this->presets->diff($data), 'token' => $token, 'name' => $preset->name]);
     }
 }

@@ -7,14 +7,16 @@ use App\Models\AttendanceRecord;
 use App\Models\SchoolYear;
 use App\Models\Section;
 use App\Models\Student;
+use App\Support\Guides;
+use App\Support\Nav;
 use App\Support\Role;
 use App\Support\School;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 
 class HelpController extends Controller
 {
-    /** "How it works": the school's flow in order, plus who does what. */
     /** Step-by-step: moving E-Skwela from the school Wi-Fi (LAN) to the internet (Hosted). */
     public function goOnline()
     {
@@ -28,9 +30,43 @@ class HelpController extends Controller
         ]);
     }
 
-    public function guide()
+    /** "How it works": task guides for the signed-in (or impersonated) person's roles. */
+    public function guide(Request $request)
     {
-        return view('help.guide');
+        $u = $request->user();
+        $guides = Guides::for($u);
+        $isAdmin = $u->role === Role::ADMIN;
+        $as = (string) $request->query('as');
+        $preview = $isAdmin && array_key_exists($as, Guides::previewRoles()) ? $as : null;
+
+        return view('help.guide', [
+            'guides' => $guides,
+            'roles' => Guides::rolesFor($u),
+            'menu' => $guides ? [] : Nav::groupedTiles($u),
+            'done' => array_values(array_intersect((array) $u->pref('guide_done', []), array_column($guides, 'key'))),
+            'map' => $isAdmin ? Guides::schoolMap() : [],
+            'previewRoles' => $isAdmin ? Guides::previewRoles() : [],
+            'preview' => $preview,
+            'previewGuides' => $preview ? Guides::preview($preview) : [],
+        ]);
+    }
+
+    /** First-week checklist: tick or untick one of the person's own guides. */
+    public function checklist(Request $request)
+    {
+        $u = $request->user();
+        $data = $request->validate([
+            'item' => ['required', 'string', Rule::in(array_column(Guides::for($u), 'key'))],
+            'done' => ['required', 'boolean'],
+        ]);
+        $list = array_values(array_diff((array) $u->pref('guide_done', []), [$data['item']]));
+        if ($data['done']) {
+            $list[] = $data['item'];
+        }
+        $u->preferences = array_merge($u->preferences ?? [], ['guide_done' => $list]);
+        $u->save();
+
+        return response()->json(['done' => $list]);
     }
 
     /** Attendance, step by step: 1) pick a class  2) pick how  3) done. */

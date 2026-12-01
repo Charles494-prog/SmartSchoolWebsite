@@ -12,6 +12,28 @@ $Env  = Join-Path $App '.env'
 $Port = 8000
 $Font = New-Object System.Drawing.Font('Segoe UI', 11)
 
+# Desktop and Start menu icons (the NSIS installer makes them; this re-creates them if they were deleted
+# or SmartSchool was copied without the installer). Never blocks startup.
+function Install-Shortcuts {
+    try {
+        $shell = New-Object -ComObject WScript.Shell
+        $icon = Join-Path $App 'public\favicon.ico'
+        $menu = Join-Path ([Environment]::GetFolderPath('Programs')) 'SmartSchool'
+        New-Item -ItemType Directory -Force -Path $menu | Out-Null
+        foreach ($lnk in @((Join-Path ([Environment]::GetFolderPath('Desktop')) 'SmartSchool.lnk'), (Join-Path $menu 'SmartSchool.lnk'))) {
+            if (Test-Path $lnk) { continue }
+            $s = $shell.CreateShortcut($lnk)
+            $s.TargetPath = 'powershell.exe'
+            $s.Arguments = '-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File "' + (Join-Path $Root 'SmartSchool.ps1') + '"'
+            $s.WorkingDirectory = $Root
+            if (Test-Path $icon) { $s.IconLocation = $icon }
+            $s.Description = 'Start SmartSchool'
+            $s.Save()
+        }
+    } catch { }
+}
+Install-Shortcuts
+
 function Artisan([string[]]$a) {
     $p = Start-Process -FilePath $Php -ArgumentList (@('artisan') + $a) -WorkingDirectory $App -NoNewWindow -Wait -PassThru `
         -RedirectStandardOutput (Join-Path $App 'storage\logs\setup.log') -RedirectStandardError (Join-Path $App 'storage\logs\setup-error.log')
@@ -139,9 +161,10 @@ function Start-Server {
     }
     $env:PHP_CLI_SERVER_WORKERS = '6'
     $script:procs = @(
-        (Start-Process -FilePath $Php -ArgumentList @('artisan', 'serve', "--host=$($script:ip)", "--port=$Port") -WorkingDirectory $App -WindowStyle Hidden -PassThru),
-        (Start-Process -FilePath $Php -ArgumentList @('artisan', 'schedule:work') -WorkingDirectory $App -WindowStyle Hidden -PassThru)
+        (Start-Process -FilePath $Php -ArgumentList @('artisan', 'serve', "--host=$($script:ip)", "--port=$Port") -WorkingDirectory $App -WindowStyle Hidden -PassThru)
     )
+    # Scheduler + queue worker (+ Reverb when chat uses it); never started twice.
+    Artisan @('eschool:start-background') | Out-Null
 }
 function Test-Web {
     try { (Invoke-WebRequest -Uri "$($script:url)/health" -UseBasicParsing -TimeoutSec 2).StatusCode -eq 200 } catch { $false }

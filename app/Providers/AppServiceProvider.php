@@ -2,17 +2,20 @@
 
 namespace App\Providers;
 
+use App\Contracts\ProcessStarter;
 use App\Models\Setting;
 use App\Services\Push\DisabledPush;
 use App\Services\Push\PushProvider;
 use App\Services\Push\RelayPush;
-use Illuminate\Support\Facades\Crypt;
+use App\Services\SystemProcessStarter;
+use App\Support\ChatDelivery;
 use App\Support\EnvCheck;
 use App\Support\SchoolMail;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
@@ -34,10 +37,12 @@ class AppServiceProvider extends ServiceProvider
 
             return new RelayPush((string) Setting::get('push_relay_url'), $key);
         });
+        $this->app->bind(ProcessStarter::class, SystemProcessStarter::class);
     }
 
     public function boot(): void
     {
+        ChatDelivery::configure();
         // Stamp each web sign-in so "Sign out all devices" can end sessions on any session driver.
         Event::listen(Login::class, function (Login $e) {
             if (request()->hasSession()) {

@@ -2,10 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use App\Models\Backup;
 use App\Models\Setting;
+use App\Services\BackgroundWorkers;
 use App\Services\DbHealthService;
 use App\Support\Heartbeat;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Throwable;
@@ -13,7 +17,7 @@ use Throwable;
 /** Admin: one page with queue, scheduler, disk, backups and database size (same signals as /health, in plain words). */
 class SystemHealthController extends Controller
 {
-    public function index(DbHealthService $db)
+    public function index(DbHealthService $db, BackgroundWorkers $workers)
     {
         $scheduler = Heartbeat::age('scheduler');
         $queue = Heartbeat::age('queue');
@@ -32,15 +36,24 @@ class SystemHealthController extends Controller
 
         $checks = [
             ['label' => 'Scheduler', 'ok' => $scheduler !== null && $scheduler <= 180,
-                'detail' => $scheduler === null ? 'Never seen. Start the scheduler (php artisan schedule:work).' : 'Last beat '.$this->ago($scheduler).'.'],
+                'detail' => $scheduler === null ? __('setup.health_never') : __('setup.health_last_beat', ['ago' => $this->ago($scheduler)]), 'worker' => 'scheduler'],
             ['label' => 'Queue worker', 'ok' => $queue !== null && $queue <= 600 && ! $failed,
-                'detail' => ($queue === null ? 'Never seen. Start the queue worker.' : 'Last beat '.$this->ago($queue).'.')
+                'worker' => 'queue', 'detail' => ($queue === null ? __('setup.health_never') : __('setup.health_last_beat', ['ago' => $this->ago($queue)]))
                     .($pending !== null ? " {$pending} waiting" : '').($failed ? ", {$failed} failed." : ($pending !== null ? '.' : ''))],
             ['label' => 'Backups', 'ok' => $backupHours !== null && $backupHours <= $maxBackup,
-                'detail' => $last ? 'Last good backup '.$last->finished_at->format('M j, Y').' '.ampm($last->finished_at->format('H:i')).' ('.$backupHours.' h ago).' : 'No good backup yet.'],
+                'action' => 'backup', 'detail' => $last ? 'Last good backup '.$last->finished_at->format('M j, Y').' '.ampm($last->finished_at->format('H:i')).' ('.$backupHours.' h ago).' : 'No good backup yet.'],
             ['label' => 'Disk space', 'ok' => $free === null || $total === null || $free / $total > 0.1,
                 'detail' => $free !== null ? $this->bytes($free).' free'.($total ? ' of '.$this->bytes($total) : '').'.' : 'Unknown on this server.'],
         ];
+
+        if (in_array('reverb', BackgroundWorkers::needed(), true)) {
+            $up = $workers->isRunning('reverb');
+            $checks[] = ['label' => __('setup.health_reverb'), 'ok' => $up, 'worker' => 'reverb', 'detail' => $up ? __('setup.health_running') : __('setup.health_reverb_down')];
+        }
+        foreach ($checks as &$c) {
+            $c['running'] = isset($c['worker']) && $workers->isRunning($c['worker']);
+        }
+        unset($c);
 
         return view('admin.system-health', [
             'checks' => $checks,
@@ -49,6 +62,30 @@ class SystemHealthController extends Controller
             'dbCheckedAt' => $snapshot->first()?->checked_at,
             'biggest' => $snapshot->take(5),
         ]);
+    }
+
+    /** "Start it": starts the scheduler, queue worker or Reverb in the background (never twice). */
+    public function start(Request $request, BackgroundWorkers $workers, string $worker)
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+        abort_unless(in_array($worker, BackgroundWorkers::needed(), true), 404);
+        $result = $workers->start($worker);
+        AuditLog::record('worker_start', null, [], ['worker' => $worker, 'result' => $result], 'Started '.$worker.' from System health');
+
+        return response()->json([
+            'status' => $result,
+            'message' => __('setup.worker_'.$result),
+        ], $result === 'failed' ? 500 : 200);
+    }
+
+    /** "Back up now": runs the same backup as the nightly schedule. */
+    public function backup(Request $request)
+    {
+        abort_unless($request->user()->isAdmin(), 403);
+        $code = Artisan::call('eschool:backup');
+        AuditLog::record('backup_run', null, [], ['ok' => $code === 0], 'Backup started from System health');
+
+        return response()->json(['status' => $code === 0 ? 'ok' : 'failed', 'message' => $code === 0 ? __('setup.backup_done') : __('setup.backup_failed')], $code === 0 ? 200 : 500);
     }
 
     private function ago(int $s): string

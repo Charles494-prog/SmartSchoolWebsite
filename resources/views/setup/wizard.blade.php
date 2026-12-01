@@ -38,24 +38,25 @@
     ];
 @endphp
 @php
-    $railChapters = ['Welcome' => ['welcome']] + $chapters;
+    $railChapters = $chapters;
     $lines = $step === 'welcome' ? __('wizard.greeting') : array_filter([__('wizard.intro.'.$step) !== 'wizard.intro.'.$step ? __('wizard.intro.'.$step) : null]);
     $draftUrl = in_array($step, $parts, true) && ! isset(\App\Services\SetupSections::SECTIONS[$step]) && ! in_array($step, ['students', 'mobile', 'review'], true) ? route('setup.draft', $step) : null;
 @endphp
 <x-layouts.app title="Set up your school">
-    <div class="{{ $step === 'welcome' ? 'anim-fade-in' : '' }} fixed inset-0 z-50 flex items-stretch justify-center bg-slate-900/50 lg:items-center" role="dialog" aria-modal="true" aria-labelledby="wizard-q"
+    <div class="{{ $step === 'welcome' ? 'anim-fade-in' : '' }} wizard-backdrop fixed inset-0 z-50 flex items-stretch justify-center lg:items-center" role="dialog" aria-modal="true" aria-labelledby="wizard-q"
          x-data="setupWizard({ draftUrl: @js($draftUrl), draft: @js($draftUrl ? $draft : null) })"
          x-on:click="clicked($event)" x-on:submit="submitted()" x-on:input="changed($event)" x-on:change="changed($event)">
         <div class="{{ $step === 'welcome' ? 'anim-window' : '' }} flex h-[100dvh] w-full flex-col overflow-hidden bg-white shadow-2xl ring-1 ring-slate-900/10 transition duration-300 lg:h-[92vh] lg:w-[min(1280px,94vw)] lg:rounded-2xl dark:bg-slate-900 dark:ring-white/10"
              :class="leaving && 'opacity-60 scale-[.99]'" data-testid="wizard-sheet">
+            @if($step === 'welcome')
+                @include('setup.partials.welcome')
+            @else
             {{-- Pinned header --}}
             <div class="flex shrink-0 items-center gap-3 border-b border-slate-100 px-5 py-3 dark:border-white/10">
                 <div class="min-w-0">
                     <p class="text-sm font-semibold text-slate-900 dark:text-white">School setup</p>
                     @if($pos !== false)
                         <p class="truncate text-xs text-slate-600 dark:text-slate-400" data-testid="wizard-part">Part {{ $pos + 1 }} of {{ $N }} <span aria-hidden="true">·</span> {{ $chapterOf[$step] ?? '' }}</p>
-                    @elseif($step === 'welcome')
-                        <p class="text-xs text-slate-600 dark:text-slate-400">{{ $N }} parts · about {{ $minutes }} minutes</p>
                     @else
                         <p class="text-xs text-slate-600 dark:text-slate-400">All {{ $N }} parts reviewed</p>
                     @endif
@@ -168,30 +169,6 @@
                     @if(isset(\App\Services\SetupSections::SECTIONS[$step]))<p class="text-xs text-slate-500" aria-live="polite" x-text="saved"></p>@endif
                     @csrf
                     @switch($step)
-                        @case('welcome')
-                            <p class="max-w-prose text-[15px] leading-relaxed text-slate-700 dark:text-slate-300">Hi {{ explode(' ', auth()->user()->name)[0] }}. This is a one-time setup with <b data-testid="wizard-part-count">{{ $N }} parts</b>. When you finish, the whole school is ready to use: classes, grading, staff sign-ins, fees and admission.</p>
-                            <ul class="grid gap-3 text-sm text-slate-700 sm:grid-cols-3 dark:text-slate-300">
-                                <li class="flex gap-2.5"><x-icon name="clock" class="mt-0.5 h-5 w-5 shrink-0 text-brand-700 dark:text-brand-500" /><span><b class="block text-slate-900 dark:text-white">About {{ $minutes }} minutes</b>Most parts take a minute or two.</span></li>
-                                <li class="flex gap-2.5"><x-icon name="check-circle" class="mt-0.5 h-5 w-5 shrink-0 text-brand-700 dark:text-brand-500" /><span><b class="block text-slate-900 dark:text-white">Saved as you go</b>Each part saves when you continue. Leave any time and pick up here.</span></li>
-                                <li class="flex gap-2.5"><x-icon name="settings" class="mt-0.5 h-5 w-5 shrink-0 text-brand-700 dark:text-brand-500" /><span><b class="block text-slate-900 dark:text-white">Nothing is final</b>You can change all of it later in Settings. Skip what you don't know yet.</span></li>
-                            </ul>
-                            <div class="grid gap-4 border-t border-slate-100 pt-5 sm:grid-cols-2 dark:border-white/10">
-                                @foreach($chapters as $chapter => $keys)
-                                    <div>
-                                        <h2 class="text-sm font-semibold text-slate-900 dark:text-white">{{ $chapter }}</h2>
-                                        <ol class="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-sm text-slate-600 dark:text-slate-400">
-                                            @foreach($keys as $k)
-                                                <li class="flex items-center gap-1.5">
-                                                    @if(in_array($k, $doneSteps, true))<x-icon name="check" class="h-4 w-4 text-brand-700 dark:text-brand-500" /><span class="sr-only">Done:</span>@else<span class="w-4 text-center text-xs tabular-nums text-slate-400">{{ array_search($k, $parts, true) + 1 }}</span>@endif
-                                                    {{ $steps[$k][0] }}
-                                                </li>
-                                            @endforeach
-                                        </ol>
-                                    </div>
-                                @endforeach
-                            </div>
-                            @break
-
                         @case('school')
                             @include('setup.partials.profile')
                             <div x-data="{ preview: @js(\App\Models\Setting::logoUrl()), err: '', max: {{ \App\Models\Setting::logoMaxKb() * 1024 }} }">
@@ -298,40 +275,75 @@
                             @break
 
                         @case('subjects')
+                            @php
+                                $tabErr = ['weights' => false, 'periods' => false, 'scale' => false];
+                                foreach ($errors->keys() as $ek) {
+                                    $tabErr[match (true) {
+                                        (bool) preg_match('/^(grading_periods|honors_)/', $ek) => 'periods',
+                                        (bool) preg_match('/^(grade_scale|scale|transmutation|passing_grade|tm_)/', $ek) => 'scale',
+                                        default => 'weights',
+                                    }] = true;
+                                }
+                                $firstErr = array_search(true, $tabErr, true) ?: null;
+                                $tabs = ['weights' => __('setup.tab_weights'), 'periods' => __('setup.tab_periods'), 'scale' => __('setup.tab_scale')];
+                            @endphp
                             <div class="space-y-4">
                                 <div class="rounded-xl border border-brand-200 bg-brand-50/40 p-3 dark:border-brand-500/30 dark:bg-brand-500/5">
-                                    <x-level-picker name="levels" label="Which grade levels are you setting up?" help="Everything below is saved for the ticked levels. Tick another group after saving (e.g. Grades 1–6, then 7–10)." />
-                                    <button type="submit" name="stay" value="1" class="btn btn-sm mt-2">Save for these levels</button>
+                                    <x-stage-picker name="levels" :label="__('setup.levels_editing')" :help="__('setup.levels_editing_help')" />
+                                    <button type="submit" name="stay" value="1" class="btn btn-sm mt-2 min-h-11">{{ __('setup.save_for_levels') }}</button>
                                 </div>
-                                @include('partials.grade-components')
-                                <div class="grid gap-3 border-t border-slate-100 pt-4 sm:grid-cols-2 dark:border-white/10">
-                                    <label class="block"><span class="label">Grading periods</span>
-                                        <select name="grading_periods" class="input">@foreach([4 => 'Quarters (4)', 3 => 'Trimesters (3)', 2 => 'Semesters (2)'] as $n => $l)<option value="{{ $n }}" @selected(\App\Support\School::periods() === $n)>{{ $l }}</option>@endforeach</select>
-                                    </label>
-                                    <label class="block"><span class="label">Top achievers to list</span>
-                                        <select name="honors_top_n" class="input">@foreach([10, 15, 20, 30] as $n)<option value="{{ $n }}" @selected((int) (\App\Models\Setting::get('honors_top_n') ?: 10) === $n)>Top {{ $n }}</option>@endforeach</select>
-                                    </label>
+                                <div x-data="{ tab: @js($firstErr) || (() => { try { return sessionStorage.getItem('wizard-subjects-tab') } catch (e) { return null } })() || 'weights', keys: @js(array_keys($tabs)),
+                                        pick(t, focus) { this.tab = t; try { sessionStorage.setItem('wizard-subjects-tab', t) } catch (e) {} if (focus) this.$nextTick(() => this.$refs['tab-' + t].focus()) },
+                                        move(d) { const i = this.keys.indexOf(this.tab); this.pick(this.keys[(i + d + this.keys.length) % this.keys.length], true) } }">
+                                    <div role="tablist" aria-label="{{ __('setup.tabs_label') }}" class="flex gap-1 overflow-x-auto border-b border-slate-200 dark:border-white/10"
+                                         x-on:keydown.arrow-right.prevent="move(1)" x-on:keydown.arrow-left.prevent="move(-1)"
+                                         x-on:keydown.home.prevent="pick(keys[0], true)" x-on:keydown.end.prevent="pick(keys[keys.length - 1], true)">
+                                        @foreach($tabs as $k => $t)
+                                            <button type="button" role="tab" id="subj-tab-{{ $k }}" x-ref="tab-{{ $k }}" aria-controls="subj-panel-{{ $k }}"
+                                                    :aria-selected="tab === '{{ $k }}' ? 'true' : 'false'" :tabindex="tab === '{{ $k }}' ? 0 : -1" x-on:click="pick('{{ $k }}')"
+                                                    class="-mb-px inline-flex min-h-11 shrink-0 items-center gap-1.5 border-b-2 px-3 text-sm font-medium"
+                                                    :class="tab === '{{ $k }}' ? 'border-brand-600 text-brand-700 dark:text-brand-100' : 'border-transparent text-slate-600 hover:text-slate-900 dark:text-slate-300'">
+                                                {{ $t }}
+                                                @if($tabErr[$k])<span class="inline-flex items-center text-rose-700 dark:text-rose-300"><x-icon name="alert" class="h-4 w-4" /><span class="sr-only">{{ __('setup.tab_has_error') }}</span></span>@endif
+                                            </button>
+                                        @endforeach
+                                    </div>
+
+                                    <div role="tabpanel" id="subj-panel-weights" aria-labelledby="subj-tab-weights" x-show="tab === 'weights'" class="pt-4" tabindex="0">
+                                        @include('partials.grade-components')
+                                    </div>
+
+                                    <div role="tabpanel" id="subj-panel-periods" aria-labelledby="subj-tab-periods" x-show="tab === 'periods'" x-cloak class="space-y-4 pt-4" tabindex="0">
+                                        <div class="grid gap-3 sm:grid-cols-2">
+                                            <label class="block"><span class="label">{{ __('setup.grading_periods') }}</span>
+                                                <select name="grading_periods" class="input">@foreach([4 => __('setup.quarters'), 3 => __('setup.trimesters'), 2 => __('setup.semesters')] as $n => $l)<option value="{{ $n }}" @selected(\App\Support\School::periods() === $n)>{{ $l }}</option>@endforeach</select>
+                                                @error('grading_periods')<p class="field-error">{{ $message }}</p>@enderror
+                                            </label>
+                                            <label class="block"><span class="label">{{ __('setup.top_achievers') }}</span>
+                                                <select name="honors_top_n" class="input">@foreach([10, 15, 20, 30] as $n)<option value="{{ $n }}" @selected((int) (\App\Models\Setting::get('honors_top_n') ?: 10) === $n)>{{ __('setup.top_n', ['n' => $n]) }}</option>@endforeach</select>
+                                                @error('honors_top_n')<p class="field-error">{{ $message }}</p>@enderror
+                                            </label>
+                                        </div>
+                                        <label class="block"><span class="label">{{ __('setup.honors_when') }}</span>
+                                            <select name="honors_titles_when" class="input">
+                                                <option value="each_period" @selected(\App\Models\Setting::get('honors_titles_when') !== 'year_end')>{{ __('setup.each_period') }}</option>
+                                                <option value="year_end" @selected(\App\Models\Setting::get('honors_titles_when') === 'year_end')>{{ __('setup.year_end') }}</option>
+                                            </select>
+                                        </label>
+                                        @php $hl = array_filter(explode(',', (string) \App\Models\Setting::get('honors_titles_levels'))); @endphp
+                                        <x-stage-picker name="honors_titles_levels" :label="__('setup.honors_levels')" :selected="$hl ?: null" />
+                                        @error('honors_titles_levels')<p class="field-error">{{ $message }}</p>@enderror
+                                    </div>
+
+                                    <div role="tabpanel" id="subj-panel-scale" aria-labelledby="subj-tab-scale" x-show="tab === 'scale'" x-cloak class="space-y-4 pt-4" tabindex="0">
+                                        <h3 class="text-sm font-semibold text-slate-900 dark:text-white">Grading scale</h3>
+                                        @include('partials.grade-scale')
+                                        <div class="border-t border-slate-100 pt-4 dark:border-white/10">
+                                            <h3 class="mb-2 text-sm font-semibold text-slate-900 dark:text-white">{{ __('setup.transmutation') }}</h3>
+                                            @include('partials.transmutation', ['withToggle' => true])
+                                        </div>
+                                    </div>
                                 </div>
-                                <div class="border-t border-slate-100 pt-4 dark:border-white/10">
-                                    <span class="label">When do honor titles (With Honors, High, Highest) appear?</span>
-                                    <select name="honors_titles_when" class="input">
-                                        <option value="each_period" @selected(\App\Models\Setting::get('honors_titles_when') !== 'year_end')>Every grading period</option>
-                                        <option value="year_end" @selected(\App\Models\Setting::get('honors_titles_when') === 'year_end')>End of school year only</option>
-                                    </select>
-                                    @php $hl = array_filter(explode(',', (string) \App\Models\Setting::get('honors_titles_levels'))); @endphp
-                                    <x-level-picker class="mt-2" name="honors_titles_levels" label="Grade levels that get honor titles" :selected="$hl ?: null" help="All ticked = every level." />
-                                </div>
-                                <div class="border-t border-slate-100 pt-4 dark:border-white/10">
-                                    <h3 class="text-sm font-semibold text-slate-900">Grading scale</h3>
-                                    <p class="mb-3 text-xs text-slate-500">How grades look: 0–100 like DepEd, 1.00–5.00, a 4.0 GPA, letters, or your own. Kindergarten, grade school and college can each have their own – pick one below.</p>
-                                    @include('partials.grade-scale')
-                                </div>
-                                <div class="border-t border-slate-100 pt-4 dark:border-white/10">
-                                    <h3 class="text-sm font-semibold text-slate-900">Transmutation table</h3>
-                                    <p class="mb-3 text-xs text-slate-500">DepEd curves the weighted average (initial grade) into the quarterly grade, so 60 becomes 75. Turn it off for a plain weighted average.</p>
-                                    @include('partials.transmutation', ['withToggle' => true])
-                                </div>
-                                <p class="text-xs text-slate-500">Want to add or rename subjects? Use <a class="link" href="{{ route('crud.index', 'subjects') }}" target="_blank">Subjects</a> after setup.</p>
                             </div>
                             @break
 
@@ -554,6 +566,7 @@
                         @case('type')
                         @case('modules')
                         @case('access')
+                        @case('chat')
                         @case('data')
                         @case('roles')
                             @include('setup.partials.'.$step, $sectionData)
@@ -662,31 +675,12 @@
                     @endswitch
                 </form>
 
-                @if(in_array($step, ['welcome', 'done']))
-                    {{-- Presets: save this setup to a file, or load one --}}
-                    <div class="mt-6 rounded-lg border border-slate-200 p-4 dark:border-white/10" x-data="{ file: '', busy: false, over: false }"
-                         x-on:dragover.prevent="over = true" x-on:dragleave="over = false"
-                         x-on:drop.prevent="over = false; if ($refs.preset && $event.dataTransfer.files.length) { $refs.preset.files = $event.dataTransfer.files; file = $event.dataTransfer.files[0].name }"
-                         :class="over && 'border-brand-500 bg-brand-50 dark:bg-brand-500/10'" data-testid="preset-drop">
-                        <h2 class="text-sm font-semibold text-slate-900 dark:text-white">{{ $step === 'welcome' ? 'Have a preset file?' : 'Keep a copy of this setup' }}</h2>
-                        <p class="mt-0.5 text-sm text-slate-600 dark:text-slate-400">
-                            {{ $step === 'welcome' ? 'Load a setup saved from another E-Skwela, like a sister campus. You will see every change before anything is saved.' : 'Save your setup as a file to reuse at another campus or to keep as a backup of your choices. It never includes passwords or anyone\'s personal records.' }}
-                        </p>
-                        @error('preset')<p class="mt-2 rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-800 dark:bg-rose-500/10 dark:text-rose-200" role="alert">{{ $message }}</p>@enderror
-                        <div class="mt-3 flex flex-wrap items-center gap-2">
-                            @if($step === 'welcome')
-                                <form method="post" action="{{ route('setup.preset.preview') }}" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2" x-on:submit="busy = true">
-                                    @csrf
-                                    <label class="btn cursor-pointer"><x-icon name="file" class="h-4 w-4" /> <span x-text="file || 'Choose preset file'">Choose preset file</span>
-                                        <input type="file" name="preset" x-ref="preset" accept="application/json,.json" class="sr-only" required x-on:change="file = $event.target.files[0]?.name ?? ''">
-                                    </label>
-                                    <button class="btn" x-show="file" x-cloak x-bind:disabled="busy"><span x-text="busy ? 'Checking…' : 'Preview changes'">Preview changes</span></button>
-                                </form>
-                            @endif
-                            @if($doneCount > 0 || $step === 'done')
-                                <a href="{{ route('setup.preset.export') }}" class="btn"><x-icon name="download" class="h-4 w-4" /> Save my setup as a preset file</a>
-                            @endif
-                        </div>
+                @if($step === 'done')
+                    {{-- Presets: save this setup to a file --}}
+                    <div class="mt-6 rounded-lg border border-slate-200 p-4 dark:border-white/10" data-testid="preset-export">
+                        <h2 class="text-sm font-semibold text-slate-900 dark:text-white">Keep a copy of this setup</h2>
+                        <p class="mt-0.5 text-sm text-slate-600 dark:text-slate-400">Reuse it at another campus or keep it as a backup. It never includes passwords or personal records.</p>
+                        <a href="{{ route('setup.preset.export') }}" class="btn mt-3"><x-icon name="download" class="h-4 w-4" /> Save my setup as a preset file</a>
                     </div>
                 @endif
                 </div>
@@ -715,17 +709,8 @@
                 <div class="ml-auto flex gap-2">
                     @if($step === 'done')
                         <form method="post" action="{{ route('setup.finish') }}">@csrf<button class="btn btn-primary">Finish and go to Home</button></form>
-                    @elseif(in_array($step, ['welcome', 'students', 'mobile', 'review']))
-                        @if($step === 'welcome')
-                            <a href="{{ route('dashboard') }}" class="btn">I'll do this later</a>
-                            @if($resume && $doneCount > 0 && $doneCount < $N)
-                                <a href="{{ route('setup.wizard', $resume) }}" class="btn btn-primary">Continue from part {{ array_search($resume, $parts, true) + 1 }}</a>
-                            @else
-                                <a href="{{ $skip }}" class="btn btn-primary">Start part 1</a>
-                            @endif
-                        @else
-                            <a href="{{ $skip }}" class="btn btn-primary">Continue</a>
-                        @endif
+                    @elseif(in_array($step, ['students', 'mobile', 'review']))
+                        <a href="{{ $skip }}" class="btn btn-primary">Continue</a>
                     @elseif($accounts)
                         <a href="{{ $skip }}" class="btn btn-primary">I wrote them down – continue</a>
                     @else
@@ -734,6 +719,7 @@
                     @endif
                 </div>
             </div>
+            @endif
         </div>
     </div>
 </x-layouts.app>
