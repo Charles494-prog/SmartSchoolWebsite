@@ -87,6 +87,7 @@ class Nav
                     $item('Grades', 'portal.grades', 'award', 'Grades per subject and report card', 'amber'),
                     $item('Attendance', 'portal.attendance', 'check-square', 'Days present, late and absent', 'emerald'),
                     $item('Class schedule', 'portal.schedule', 'clock', 'Weekly timetable', 'sky'),
+                    $r === Role::STUDENT && School::offers('tertiary') ? $item('Enlist in classes', 'portal.enlist', 'list', 'Pick your college classes or block for the term', 'indigo', 'portal.enlist*') : null,
                     School::allows('classwork') ? $item('My classes', 'portal.classes', 'clipboard', 'Class cards: announcements, documents and work', 'violet', 'portal.class*') + ['badge' => $r === Role::STUDENT ? self::pendingWork($u) : 0] : null,
                 ])),
                 'Finance' => School::module('finance') ? [$item('Payments', 'portal.account', 'wallet', 'Balance, pay online, receipts', 'rose')] : [],
@@ -297,6 +298,8 @@ class Nav
                 $crud('Majors and minors', 'program-majors', 'layers', 'Specializations per program and minors'),
                 $crud('College courses', 'courses', 'book', 'Units, prerequisites and course types'),
                 $crud('Curricula', 'curricula', 'calendar', 'Curriculum versions and the curriculum builder'),
+                $crud('Elective groups', 'elective-groups', 'layers', 'Elective courses a student picks from'),
+                $item('Class offerings', 'college.offerings', 'clock', 'Classes per term, block sections, seats and wait-lists', 'indigo', 'college.offerings*'),
                 $is(Role::ADMIN) ? $item('College settings', 'college.settings', 'settings', 'Terms and tuition per unit', 'slate', 'college.settings*') : null,
             ]));
         }

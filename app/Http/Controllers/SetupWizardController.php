@@ -17,6 +17,7 @@ use App\Models\User;
 use App\Services\ClassSchedules;
 use App\Services\SetupPreset;
 use App\Services\SetupSections;
+use App\Services\Tertiary;
 use App\Services\Tuition;
 use App\Support\Admission;
 use App\Support\GradeComponents;
@@ -53,6 +54,7 @@ class SetupWizardController extends Controller
         'subjects' => ['Subjects & grading', 'How are grades computed?'],
         'staff' => ['Staff accounts', 'Who will use E-Skwela with you?'],
         'sections' => ['Sections', "Let's create your sections."],
+        'college' => ['Enrollment and offerings', 'How do college students get their classes?'],
         'fees' => ['Fees', 'Is your school public or private?'],
         'documents' => ['Admission documents', 'Which documents should families submit?'],
         'email' => ['Email & sign-in', 'Which email account should E-Skwela send from?'],
@@ -108,6 +110,9 @@ class SetupWizardController extends Controller
         $steps = self::STEPS;
         if (! School::allows('email_notifications')) {
             unset($steps['email']);
+        }
+        if (! Tertiary::enabled()) {
+            unset($steps['college']); // only schools with a college division
         }
 
         return $steps;
@@ -252,6 +257,13 @@ class SetupWizardController extends Controller
         Setting::put('two_step', $two);
 
         return SchoolMail::configured() ? 'Email settings saved. Send a test from School settings any time.' : 'Saved. You can set up email later in School settings.';
+    }
+
+    private function saveCollege(Request $r): string
+    {
+        CollegeController::saveEnlistmentRules($r->validate(CollegeController::enlistmentRules()));
+
+        return __('college.saved');
     }
 
     private function saveSchedule(Request $r): string

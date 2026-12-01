@@ -7,6 +7,7 @@ use App\Models\Course;
 use App\Models\CourseOffering;
 use App\Models\Curriculum;
 use App\Models\CurriculumCourse;
+use App\Models\ElectiveGroup;
 use App\Models\Enlistment;
 use App\Models\Enrollment;
 use App\Models\Program;
@@ -36,14 +37,14 @@ class CollegeController extends Controller
     public static function requisiteErrors(array $data): array
     {
         $errs = [];
-        foreach (['prereq_codes' => 'prerequisite', 'coreq_codes' => 'co-requisite'] as $f => $label) {
+        foreach (['prereq_codes' => 'pre', 'coreq_codes' => 'co'] as $f => $label) {
             $codes = self::codes((string) ($data[$f] ?? ''));
             $missing = array_diff(array_map('strtoupper', $codes), Course::whereIn('code', $codes)->pluck('code')->map(fn ($c) => strtoupper($c))->all());
             if ($missing) {
-                $errs[$f] = 'No course with code '.implode(', ', $missing).'. Add it first or check the spelling.';
+                $errs[$f] = __('college.no_course_code', ['codes' => implode(', ', $missing)]);
             }
             if (isset($data['code']) && in_array(strtoupper($data['code']), array_map('strtoupper', $codes), true)) {
-                $errs[$f] = 'A course cannot be its own '.$label.'.';
+                $errs[$f] = __('college.own_requisite_'.$label);
             }
         }
 
@@ -60,6 +61,61 @@ class CollegeController extends Controller
         }
         $course->requisites()->sync($sync);
         self::$pendingRequisites = [];
+    }
+
+    /** Course codes typed on the elective group form, kept between CRUD "saving" and "after_save". */
+    public static string $pendingElectives = '';
+
+    /** CRUD validate hook: every code must be a course placed in the chosen curriculum. */
+    public static function electiveErrors(array $data): array
+    {
+        $codes = array_map('strtoupper', self::codes((string) ($data['course_codes'] ?? '')));
+        $inCurriculum = CurriculumCourse::where('curriculum_id', $data['curriculum_id'] ?? 0)->with('course')->get()->pluck('course.code')->map(fn ($c) => strtoupper((string) $c))->all();
+        $missing = array_diff($codes, $inCurriculum);
+        $errs = [];
+        if (! $codes) {
+            $errs['course_codes'] = __('college.elective_empty');
+        } elseif ($missing) {
+            $errs['course_codes'] = __('college.elective_not_in_curriculum', ['codes' => implode(', ', $missing)]);
+        } elseif ((int) ($data['pick'] ?? 1) > count($codes)) {
+            $errs['pick'] = __('college.elective_pick_too_many');
+        }
+
+        return $errs;
+    }
+
+    public static function syncElectives(ElectiveGroup $g): void
+    {
+        $ids = Course::whereIn('code', self::codes(self::$pendingElectives))->pluck('id');
+        CurriculumCourse::where('elective_group_id', $g->id)->update(['elective_group_id' => null]);
+        CurriculumCourse::where('curriculum_id', $g->curriculum_id)->whereIn('course_id', $ids)->update(['elective_group_id' => $g->id]);
+        self::$pendingElectives = '';
+    }
+
+    /** Validation for the school-wide enlistment rules (College settings and the setup wizard). */
+    public static function enlistmentRules(): array
+    {
+        return [
+            'college_min_units' => 'nullable|numeric|min:0|max:60',
+            'college_max_units' => ['nullable', 'numeric', 'min:0', 'max:60', Rule::when(request()->filled('college_min_units'), 'gte:college_min_units')],
+            'college_enlistment_mode' => ['required', Rule::in(array_keys(Program::MODES))],
+            'college_approval' => ['required', Rule::in(array_keys(Program::APPROVALS))],
+            'apply_all' => 'nullable|boolean',
+        ];
+    }
+
+    /** Store the enlistment rules; with apply_all every program takes the default mode and approval. @return array the keys handled */
+    public static function saveEnlistmentRules(array $d): array
+    {
+        $keys = ['college_min_units', 'college_max_units', 'college_enlistment_mode', 'college_approval'];
+        foreach ($keys as $k) {
+            Setting::put($k, (string) ($d[$k] ?? ''));
+        }
+        if (! empty($d['apply_all'])) {
+            Program::query()->get()->each->update(['enlistment_mode' => $d['college_enlistment_mode'], 'approval' => $d['college_approval']]);
+        }
+
+        return array_flip([...$keys, 'apply_all']);
     }
 
     private function guard(): void
@@ -83,13 +139,14 @@ class CollegeController extends Controller
             'tuition_per_unit' => 'required|boolean',
             'tuition_lecture_rate' => 'required_if:tuition_per_unit,1|nullable|numeric|min:0|max:100000',
             'tuition_lab_rate' => 'required_if:tuition_per_unit,1|nullable|numeric|min:0|max:100000',
-        ]);
-        foreach ($d as $k => $v) {
+        ] + self::enlistmentRules());
+        $rules = self::saveEnlistmentRules($d);
+        foreach (array_diff_key($d, $rules) as $k => $v) {
             Setting::put($k, (string) (is_bool($v) ? (int) $v : ($v ?? '0')));
         }
         AuditLog::record('college_settings', null, [], $d, 'College settings changed');
 
-        return back()->with('ok', 'Saved. New and re-assessed college accounts use these rates; existing statements keep their amounts until reassessed.');
+        return back()->with('ok', __('college.settings_saved'));
     }
 
     public function builder(Curriculum $curriculum)
@@ -121,18 +178,19 @@ class CollegeController extends Controller
         foreach ($d['items'] as $i) {
             $k = $i['course_id'].'-'.($i['block'] ?? 0);
             if (isset($seen[$k])) {
-                throw ValidationException::withMessages(['items' => 'A course appears twice in the same block. Keep it in one term only.']);
+                throw ValidationException::withMessages(['items' => __('college.course_twice')]);
             }
             $seen[$k] = true;
         }
         DB::transaction(function () use ($curriculum, $d) {
+            $groups = $curriculum->items()->whereNotNull('elective_group_id')->pluck('elective_group_id', 'course_id'); // elective groups survive a re-save
             $curriculum->items()->delete();
             foreach (array_values($d['items']) as $pos => $i) {
-                CurriculumCourse::create(['curriculum_id' => $curriculum->id, 'course_id' => $i['course_id'], 'year_level' => $i['year'], 'term' => $i['term'], 'program_major_id' => $i['block'] ?? null, 'position' => $pos]);
+                CurriculumCourse::create(['curriculum_id' => $curriculum->id, 'course_id' => $i['course_id'], 'year_level' => $i['year'], 'term' => $i['term'], 'program_major_id' => $i['block'] ?? null, 'position' => $pos, 'elective_group_id' => $groups[$i['course_id']] ?? null]);
             }
         });
 
-        return redirect()->route('college.builder', $curriculum)->with('ok', 'Curriculum saved.');
+        return redirect()->route('college.builder', $curriculum)->with('ok', __('college.curriculum_saved'));
     }
 
     public function students(Request $r)
@@ -167,6 +225,8 @@ class CollegeController extends Controller
             'courses' => Course::orderBy('code')->get(['id', 'code', 'title', 'lecture_units', 'lab_units']),
             'gwaTerm' => Tertiary::gwa($e->enlistments), 'gwaAll' => Tertiary::gwa($all),
             'perUnit' => Tertiary::perUnit(),
+            'blocks' => CourseOffering::where('school_year_id', $e->school_year_id)->whereNotNull('block_code')->select('block_code')->distinct()->orderBy('block_code')->get(),
+            'underMin' => $e->enlistments->pluck('term')->unique()->mapWithKeys(fn ($t) => [$t => CollegeEnlistment::underMinimum($e, (int) $t)])->filter(),
             'offerings' => CourseOffering::with('course')->where('school_year_id', $e->school_year_id)->orderBy('term')->orderBy('code')->get(), 'finance' => School::module('finance'),
         ]);
     }
@@ -179,10 +239,10 @@ class CollegeController extends Controller
             'program_major_id' => ['nullable', Rule::exists('program_majors', 'id')->where('kind', 'major')->where('program_id', $r->input('program_id'))],
             'minor_id' => ['nullable', Rule::exists('program_majors', 'id')->where('kind', 'minor')],
             'curriculum_id' => ['nullable', Rule::exists('curricula', 'id')->where('program_id', $r->input('program_id'))],
-        ], ['program_major_id.exists' => 'That major is not part of the chosen program.', 'curriculum_id.exists' => 'That curriculum is for another program.']);
+        ], ['program_major_id.exists' => __('college.major_mismatch'), 'curriculum_id.exists' => __('college.curriculum_mismatch')]);
         $e->update($d);
 
-        return back()->with('ok', 'Program saved.');
+        return back()->with('ok', __('college.program_saved'));
     }
 
     public function enlist(Request $r, Enrollment $enrollment)
@@ -196,6 +256,12 @@ class CollegeController extends Controller
                 'waitlisted' => 'waitlisted_ok', 'pending' => 'pending_ok', default => 'enlisted_ok'
             }));
         }
+        if ($r->filled('block_code')) {
+            $d = $r->validate(['block_code' => 'required|string|max:30', 'term' => ['required', 'integer', Rule::in(array_keys(Tertiary::terms()))]]);
+            $n = CollegeEnlistment::enlistBlock($e, $d['block_code'], (int) $d['term'])->count();
+
+            return back()->with('ok', __('college.block_ok', ['n' => $n, 'code' => $d['block_code']]));
+        }
         $d = $r->validate(['course_id' => 'required|exists:courses,id', 'term' => 'required|integer']);
         Tertiary::enlist($e, Course::with('requisites')->findOrFail($d['course_id']), (int) $d['term']);
 
@@ -206,10 +272,10 @@ class CollegeController extends Controller
     {
         $e = $this->collegeEnrollment($enrollment);
         abort_unless($enlistment->enrollment_id === $e->id, 404);
-        abort_if($enlistment->grade !== null || $enlistment->grade_code !== null, 422, 'A graded course cannot be removed. Give it the DRP or W code instead.');
+        abort_if($enlistment->grade !== null || $enlistment->grade_code !== null, 422, __('college.graded_no_drop'));
         CollegeEnlistment::drop($enlistment);
 
-        return back()->with('ok', 'Course removed.');
+        return back()->with('ok', __('college.course_removed'));
     }
 
     public function approve(Enrollment $enrollment, Enlistment $enlistment)
@@ -217,7 +283,9 @@ class CollegeController extends Controller
         $e = $this->collegeEnrollment($enrollment);
         abort_unless($enlistment->enrollment_id === $e->id, 404);
         $step = $enlistment->approval_step;
-        abort_unless($step === 'dean' ? auth()->user()->hasRole('admin', 'dean') : auth()->user()->hasRole('admin', 'dean', 'registrar'), 403);
+        $u = auth()->user();
+        $isAdviser = $e->program?->adviser_id !== null && $e->program->adviser_id === $u->id;
+        abort_unless($step === 'dean' ? $u->hasRole('admin', 'dean') : ($isAdviser || $u->hasRole('admin', 'dean', 'registrar')), 403);
         CollegeEnlistment::approve($enlistment, auth()->id());
 
         return back()->with('ok', __('college.saved'));
@@ -238,7 +306,7 @@ class CollegeController extends Controller
             $x->update(['grade' => isset($g['code']) && $g['code'] ? null : ($g['grade'] ?? null), 'grade_code' => ($g['code'] ?? null) ?: null]);
         }
 
-        return back()->with('ok', 'Grades saved.');
+        return back()->with('ok', __('college.grades_saved'));
     }
 
     /** Assess (or reassess) the account; with per-unit tuition the tuition lines come from the enlisted units. */
@@ -249,6 +317,6 @@ class CollegeController extends Controller
         $acc = $e->account;
         Billing::assess($e, $acc?->payment_plan, $acc ? $acc->discounts()->pluck('discount_id')->all() : []);
 
-        return back()->with('ok', 'Account assessed from the enlisted units.');
+        return back()->with('ok', __('college.assessed'));
     }
 }

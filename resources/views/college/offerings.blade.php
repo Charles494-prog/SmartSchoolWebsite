@@ -51,5 +51,19 @@
             </div>
             <div><button class="btn btn-primary min-h-11">{{ __('college.new_offering') }}</button></div>
         </form>
+        <form method="post" action="{{ route('college.offerings.generate') }}" class="card grid h-fit gap-3 lg:col-span-5" aria-labelledby="gen">
+            @csrf
+            <h2 id="gen" class="h2">{{ __('college.generate_title') }}</h2>
+            <p class="muted text-sm">{{ __('college.generate_help') }}</p>
+            @error('program_id')<x-alert type="error">{{ $message }}</x-alert>@enderror
+            <input type="hidden" name="term" value="{{ $term }}">
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                <x-field name="program_id" :label="__('college.program')" type="select" required :options="$programs->all()" />
+                <x-field name="year_level" :label="__('college.year_level')" type="number" min="1" max="10" value="1" required />
+                <x-field name="blocks" :label="__('college.blocks')" type="number" min="1" max="20" value="1" required />
+                <x-field name="capacity" :label="__('college.capacity')" type="number" min="1" max="1000" value="40" required />
+            </div>
+            <div><button class="btn min-h-11">{{ __('college.generate') }}</button></div>
+        </form>
     </div>
 </x-layouts.app>

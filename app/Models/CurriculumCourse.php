@@ -24,6 +24,11 @@ class CurriculumCourse extends Model
         return $this->belongsTo(Course::class);
     }
 
+    public function electiveGroup(): BelongsTo
+    {
+        return $this->belongsTo(ElectiveGroup::class);
+    }
+
     public function block(): BelongsTo
     {
         return $this->belongsTo(ProgramMajor::class, 'program_major_id');

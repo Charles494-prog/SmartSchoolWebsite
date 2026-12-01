@@ -573,6 +573,11 @@
                             @if($step === 'modules')<button name="recommended" value="1" class="btn btn-sm min-h-11">Use the recommended set</button>@endif
                             @break
 
+                        @case('college')
+                            @include('college.partials.enlistment-rules', ['S' => fn ($k) => \App\Models\Setting::get($k)])
+                            <p class="muted text-sm">{{ __('college.generate_help') }}</p>
+                            @break
+
                         @case('review')
                             @include('setup.partials.review')
                             @break

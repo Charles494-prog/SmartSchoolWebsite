@@ -44,6 +44,7 @@ use App\Http\Controllers\OnlinePaymentController;
 use App\Http\Controllers\PayMongoController;
 use App\Http\Controllers\PayrollController;
 use App\Http\Controllers\PortalController;
+use App\Http\Controllers\PortalEnlistController;
 use App\Http\Controllers\PostCommentController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\QuizController;
@@ -145,6 +146,10 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::get('/schedule', [PortalController::class, 'schedule'])->name('portal.schedule');
         Route::get('/section-choice', [AllocationController::class, 'choice'])->middleware('role:student')->name('portal.section-choice');
         Route::post('/section-choice', [AllocationController::class, 'choose'])->middleware(['role:student', 'throttle:20,1'])->name('portal.section-choose');
+        // College self-enlistment (404 unless the school runs a college division).
+        Route::get('/enlist', [PortalEnlistController::class, 'index'])->middleware('role:student')->name('portal.enlist');
+        Route::post('/enlist', [PortalEnlistController::class, 'store'])->middleware(['role:student', 'throttle:30,1'])->name('portal.enlist.store');
+        Route::delete('/enlist/{enlistment}', [PortalEnlistController::class, 'destroy'])->middleware(['role:student', 'throttle:30,1'])->name('portal.enlist.drop');
         Route::get('/account', [PortalController::class, 'account'])->middleware('module:finance')->name('portal.account');
         Route::get('/plan', [PortalController::class, 'plan'])->middleware('module:finance')->name('portal.plan');
         Route::post('/plan', [PortalController::class, 'choosePlan'])->middleware(['module:finance', 'throttle:10,1'])->name('portal.plan.choose');
@@ -616,8 +621,12 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::get('/offerings', [CourseOfferingController::class, 'index'])->name('offerings');
         Route::post('/offerings', [CourseOfferingController::class, 'store'])->middleware('throttle:60,1')->name('offerings.store');
         Route::delete('/offerings/{offering}', [CourseOfferingController::class, 'destroy'])->middleware('throttle:60,1')->name('offerings.destroy');
-        Route::post('/enrollments/{enrollment}/enlist/{enlistment}/approve', [CollegeController::class, 'approve'])->middleware('throttle:60,1')->name('enrollment.approve');
+        Route::post('/offerings/generate', [CourseOfferingController::class, 'generate'])->middleware('throttle:20,1')->name('offerings.generate');
         Route::post('/enrollments/{enrollment}/assess', [CollegeController::class, 'assess'])->middleware('throttle:30,1')->name('enrollment.assess');
+    });
+    // A program adviser (often a teacher) approves class choices too; the controller checks who may approve which step.
+    Route::middleware('role:admin,registrar,dean,teacher')->prefix('college')->name('college.')->group(function () {
+        Route::post('/enrollments/{enrollment}/enlist/{enlistment}/approve', [CollegeController::class, 'approve'])->middleware('throttle:60,1')->name('enrollment.approve');
     });
 
     // Phase 12: trash and undo, early-warning digest, system health.
