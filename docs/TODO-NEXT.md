@@ -2,6 +2,7 @@
 
 1. Bug sweep: crawl every page per role, browser-check new ConfirmDialog, centered success/error messages, wizard (drafts, step rail, typewriter); review Group 2 code.
 2. Installer / Windows startup: the setup wizard already asks the school setup questions, so remove the duplicate setup questions from the installer and Windows startup. KEEP only the "LAN (offline on school Wi-Fi) or Online" choice there. (User, 2026-12-01; confirm exact list of questions to drop before deleting.)
+2b. Installer: add a desktop icon / app-menu shortcut that starts SmartSchool and opens the browser. Windows: desktop + Start menu .lnk. Linux: ~/.local/share/applications/smartschool.desktop + ~/Desktop copy (mark trusted on GNOME), using the app logo. User, 2026-12-01.
 3. Create Superadmin account screen (first run): UI rework to match the new wizard look (bigger sheet, warm first-person copy, same fonts, EN/Taglish). User, 2026-12-01.
 4. Fonts: adopt the install site's fonts in the app: Bitter headings, Atkinson Hyperlegible body, Kalam (handwritten, like the site's "Big apps don't do a teacher's paperwork." tagline) for the wizard typewriter greeting and part intros. Self-host from ~/SmartSchoolInstallationWeb/assets/fonts.
 5. Wire setup/wizard.blade.php to lang/*/wizard.php keys (Taglish).
