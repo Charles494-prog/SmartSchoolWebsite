@@ -258,4 +258,14 @@ class GroupThreeTest extends TestCase
         $svc->apply($data, $file['checksum']);
         $this->assertSame(20, SchoolDay::normalizeBreaks(SessionTemplate::where('name', 'Day')->first()->breaks)[0]['duration_minutes']);
     }
+
+    public function test_division_part_recommends_one_install_and_explains_scope(): void
+    {
+        $a = $this->admin();
+        $this->actingAs($a)->get(route('school-setup.edit', 'type'))->assertOk()
+            ->assertSee(__('settings.div_recommend'))
+            ->assertSee('data-testid="division-scope"', false);
+        app()->setLocale('fil');
+        $this->assertStringContainsString('install', __('settings.div_recommend'));
+    }
 }

@@ -37,4 +37,10 @@ return [
     'preset_renamed' => 'Preset renamed.',
     'preset_deleted' => 'Preset deleted.',
     'preset_limit' => 'You can keep up to :n saved presets. Delete one first.',
+    'div_recommend' => 'Recommended: one E-Skwela install per division. A school with both basic education and a college runs a separate install for each, so each office manages only its own levels, grading and forms.',
+    'div_advanced' => 'Advanced: this install runs more than one division',
+    'div_multi' => 'Yes, run several divisions in this one install',
+    'div_scope_title' => 'What each division keeps separate',
+    'div_scope_own' => 'Per division: public or private, grade levels or year levels, grading scale and weights per level, class schedules per level, and official forms (DepEd or CHED).',
+    'div_scope_shared' => 'Shared by the whole install: school name and logo, staff accounts, fees and payment methods, activity log, backups and modules.',
 ];

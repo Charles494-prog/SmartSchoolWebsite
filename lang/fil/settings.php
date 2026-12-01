@@ -37,4 +37,10 @@ return [
     'preset_renamed' => 'Napalitan ang pangalan ng preset.',
     'preset_deleted' => 'Nabura ang preset.',
     'preset_limit' => 'Hanggang :n na preset lang ang puwedeng i-save. Magbura muna ng isa.',
+    'div_recommend' => 'Recommended: isang E-Skwela install bawat division. Kung may basic education at college ang school, magkahiwalay na install ang bawat isa, para ang bawat opisina ay sarili lang nitong levels, grading at forms ang hawak.',
+    'div_advanced' => 'Advanced: higit sa isang division ang tatakbo sa install na ito',
+    'div_multi' => 'Oo, patakbuhin ang ilang division sa iisang install na ito',
+    'div_scope_title' => 'Ano ang hiwalay sa bawat division',
+    'div_scope_own' => 'Bawat division: public o private, grade levels o year levels, grading scale at weights bawat level, class schedules bawat level, at official forms (DepEd o CHED).',
+    'div_scope_shared' => 'Pareho sa buong install: pangalan at logo ng school, staff accounts, fees at payment methods, activity log, backups at modules.',
 ];
