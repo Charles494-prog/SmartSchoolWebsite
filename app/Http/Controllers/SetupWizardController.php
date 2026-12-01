@@ -10,6 +10,7 @@ use App\Models\SchoolYear;
 use App\Models\Section;
 use App\Models\SessionTemplate;
 use App\Models\Setting;
+use App\Models\SetupDraft;
 use App\Models\Subject;
 use App\Models\User;
 use App\Services\ClassSchedules;
@@ -58,6 +59,7 @@ class SetupWizardController extends Controller
         'data' => ['Data and backups', 'How long should E-Skwela keep backups and records?'],
         'roles' => ['Roles and heads', 'Who leads each department?'],
         'students' => ['Students & QR IDs', "Here's how students get in."],
+        'mobile' => ['Mobile apps', 'Will families and staff use the phone apps?'],
         'review' => ['Review', 'Here is everything you set up.'],
         'done' => ['Done', "You're all set!"],
     ];
@@ -68,7 +70,8 @@ class SetupWizardController extends Controller
         'Your school' => ['school', 'year', 'levels', 'schedule', 'rooms'],
         'Classes and grading' => ['subjects', 'staff', 'sections'],
         'Families and fees' => ['fees', 'documents', 'email'],
-        'People and safety' => ['access', 'data', 'roles', 'students', 'review'],
+        'People and safety' => ['access', 'data', 'roles', 'students'],
+        'Mobile apps' => ['mobile', 'review'],
     ];
 
     /** Rough minutes a part takes, used for the time estimate on the intro. */
@@ -122,9 +125,12 @@ class SetupWizardController extends Controller
         if (in_array($step, self::parts(), true)) {
             Setting::put('setup_last_step', $step); // lets the admin pick up where they left off
         }
-        if ($step === 'students') {
-            SetupPreset::markDone(['students']); // nothing to fill in, reading it is enough
+        if (in_array($step, ['students', 'mobile'], true)) {
+            SetupPreset::markDone([$step]); // nothing to fill in, reading it is enough
         }
+        session(['wizard_seen' => true]); // the Home pop-up should not reopen what the admin just closed
+        $visited = array_values(array_unique([...session('wizard_visited', []), $step]));
+        session(['wizard_visited' => $visited]);
 
         return view('setup.wizard', [
             'parts' => self::parts(),
@@ -148,6 +154,8 @@ class SetupWizardController extends Controller
             'weights' => Subject::selectRaw('ww_weight, pt_weight, qa_weight, at_weight, count(*) c')->groupBy('ww_weight', 'pt_weight', 'qa_weight', 'at_weight')->orderByDesc('c')->first(),
             'tuition' => Tuition::current(),
             'sectionData' => isset(SetupSections::SECTIONS[$step]) ? SetupSections::data($step) : [],
+            'visited' => $visited,
+            'draft' => SetupDraft::where('user_id', auth()->id())->where('step', $step)->value('data'),
         ]);
     }
 
@@ -158,8 +166,12 @@ class SetupWizardController extends Controller
             ? SetupSections::save($step, $request)
             : $this->{'save'.Str::studly($step)}($request);
         SetupPreset::markDone([$step]);
+        SetupDraft::where('user_id', $request->user()->id)->where('step', $step)->delete();
         if ($request->expectsJson()) {
             return response()->json(['message' => $message]); // autosave
+        }
+        if ($request->boolean('close')) {
+            return redirect()->route('dashboard')->with('ok', $message.' Pick up where you left off from Home.');
         }
         if ($request->boolean('stay')) {
             return redirect()->route('setup.wizard', $step)->with('wizard_ok', $message);
@@ -171,6 +183,39 @@ class SetupWizardController extends Controller
         }
 
         return redirect()->route('setup.wizard', $next)->with('wizard_ok', $message);
+    }
+
+    /** Keeps unsaved answers for a part (called while the admin types). */
+    public function draft(Request $request, string $step)
+    {
+        abort_unless(in_array($step, self::parts(), true), 404);
+        $data = SetupDraft::clean((array) $request->input('data', []));
+        if (strlen((string) json_encode($data)) > SetupDraft::MAX_BYTES) {
+            return response()->json(['message' => 'This draft is too large to keep.'], 422);
+        }
+        SetupDraft::updateOrCreate(['user_id' => $request->user()->id, 'step' => $step], ['data' => $data]);
+        Setting::put('setup_last_step', $step);
+
+        return response()->json(['message' => 'Draft kept']);
+    }
+
+    public function discardDraft(Request $request, string $step)
+    {
+        abort_unless(in_array($step, self::parts(), true), 404);
+        SetupDraft::where('user_id', $request->user()->id)->where('step', $step)->delete();
+
+        return response()->json(['message' => 'Draft discarded']);
+    }
+
+    /** The part to reopen from Home or the user menu, or null when setup is finished. */
+    public static function resumeStep(): ?string
+    {
+        if (School::isSetUp()) {
+            return null;
+        }
+        $last = Setting::get('setup_last_step');
+
+        return in_array($last, self::parts(), true) ? $last : 'welcome';
     }
 
     public function finish()

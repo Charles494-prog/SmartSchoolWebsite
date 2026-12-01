@@ -20,6 +20,8 @@ return [
     'portal_short' => 'Your portal, in short',
     'setup_school' => 'Set up your school',
     'continue_setup' => 'Continue setup',
+    'resume_setup' => 'Resume school setup',
+    'resume_setup_body' => 'Your answers so far are saved. Pick up right where you left off.',
     'classwork_check' => 'Classwork to check',
     'my_classes' => 'My classes',
     'academic_overview' => 'Academic overview',
