@@ -48,6 +48,6 @@
                 <button class="btn btn-primary min-h-11" :disabled="busy"><span x-text="busy ? 'Saving…' : 'Save rates'">Save rates</span></button>
             </div>
         </form>
-        <form id="reset-rates" method="post" action="{{ route('payroll.rates.reset') }}" x-data x-on:submit="if (!confirm('Replace your rates with the built-in government tables?')) $event.preventDefault()">@csrf</form>
+        <form id="reset-rates" method="post" action="{{ route('payroll.rates.reset') }}" x-data data-confirm="Replace your rates with the built-in government tables?" data-confirm-verb="Use government tables">@csrf</form>
     </div>
 </x-layouts.app>

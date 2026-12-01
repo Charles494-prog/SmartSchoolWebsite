@@ -69,7 +69,7 @@
         <div class="mt-2 flex flex-wrap gap-2" x-show="target !== 'default'" x-cloak>
             <button type="button" class="btn btn-sm min-h-11" x-on:click="copyDefault()"><x-icon name="layers" class="h-4 w-4" /> Copy from default</button>
             <button type="submit" name="scale_reset" value="1" class="btn btn-sm min-h-11" x-show="isCustom"
-                    x-on:click="if (!confirm('Put this back on the default scale? Its own scale and passing score will be removed.')) $event.preventDefault()"><x-icon name="history" class="h-4 w-4" /> Reset to default</button>
+                    data-confirm="Put this back on the default scale? Its own scale and passing score will be removed." data-confirm-verb="Reset to default"><x-icon name="history" class="h-4 w-4" /> Reset to default</button>
         </div>
     </div>
     <input type="hidden" name="passing_present" value="1">

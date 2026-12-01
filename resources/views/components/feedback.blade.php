@@ -5,7 +5,7 @@
     $err = is_string(session('error')) ? session('error') : null;
 @endphp
 <div id="app-feedback"
-     data-cancel="{{ __('ui.cancel') }}" data-confirm="{{ __('ui.continue') }}" data-confirm-title="{{ __('ui.confirm_title') }}"
+     data-cancel="{{ __('ui.cancel') }}" data-continue="{{ __('ui.continue') }}" data-confirm-title="{{ __('ui.confirm_title') }}"
      data-input-required="{{ __('ui.reason_required') }}"
      data-err-network="{{ __('ui.err_network') }}" data-err403="{{ __('ui.err_403') }}" data-err404="{{ __('ui.err_404') }}"
      data-err419="{{ __('ui.err_419') }}" data-err429="{{ __('ui.err_429') }}" data-err500="{{ __('ui.err_500') }}"

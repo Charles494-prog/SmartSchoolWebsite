@@ -89,7 +89,7 @@
                                 <button type="button" x-on:click="menu = !menu" class="flex h-11 w-11 items-center justify-center rounded-full text-slate-500 hover:bg-slate-100" aria-label="Post options" :aria-expanded="menu"><x-icon name="dots" class="h-5 w-5" /></button>
                                 <div x-show="menu" x-cloak x-transition x-on:click.outside="menu = false" class="absolute right-0 z-10 mt-1 w-48 overflow-hidden rounded-xl bg-white shadow-xl ring-1 ring-slate-900/10">
                                     <button type="button" x-on:click="editTimes = true; menu = false" class="flex min-h-11 w-full items-center gap-2 px-4 text-left text-sm text-slate-700 hover:bg-slate-50"><x-icon name="clock" class="h-4 w-4" /> Change dates</button>
-                                    <form method="post" action="{{ route('announcements.destroy', $a) }}" x-on:submit="if (!confirm('Delete this announcement? This cannot be undone.')) $event.preventDefault()">
+                                    <form method="post" action="{{ route('announcements.destroy', $a) }}" data-confirm="Delete this announcement? This cannot be undone." data-confirm-verb="Delete post">
                                         @csrf @method('delete')
                                         <button class="flex min-h-11 w-full items-center gap-2 px-4 text-left text-sm text-rose-600 hover:bg-rose-50"><x-icon name="trash" class="h-4 w-4" /> Delete post</button>
                                     </form>
@@ -116,7 +116,7 @@
                                 </div>
                             </form>
                             @unless($a->isExpired())
-                                <form method="post" action="{{ route('announcements.schedule', $a) }}" x-on:submit="if (!confirm('End this announcement now? It will be hidden from everyone except the office.')) $event.preventDefault()">
+                                <form method="post" action="{{ route('announcements.schedule', $a) }}" data-confirm="End this announcement now? It will be hidden from everyone except the office." data-confirm-verb="End now">
                                     @csrf @method('patch')
                                     <input type="hidden" name="end_now" value="1">
                                     <button class="flex min-h-11 items-center gap-2 text-sm font-medium text-rose-600 hover:underline"><x-icon name="x" class="h-4 w-4" /> End now</button>

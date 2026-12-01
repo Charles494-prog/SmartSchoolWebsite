@@ -12,7 +12,7 @@
                         <div class="font-medium tabular-nums">{{ $s->when() }}</div>
                         <div class="text-xs text-slate-500">{{ $s->teacher?->name }} · about {{ $s->student?->full_name }}{{ $s->location ? ' · '.$s->location : '' }}</div>
                     </div>
-                    <form method="post" action="{{ route('portal.conferences.cancel', $s) }}" x-data x-on:submit="if (!confirm('Cancel this conference?')) $event.preventDefault()">@csrf
+                    <form method="post" action="{{ route('portal.conferences.cancel', $s) }}" x-data data-confirm="Cancel this conference?" data-confirm-verb="Cancel">@csrf
                         <button class="btn btn-sm min-h-11">Cancel</button></form>
                 </li>
             @empty

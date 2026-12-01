@@ -62,7 +62,7 @@
                                 </div>
                             </div>
                             @if($canEdit)
-                                <form x-data method="post" action="{{ route('students.guardians.remove', [$s, $g]) }}" x-on:submit="if (!confirm('Remove this guardian from the student?')) $event.preventDefault()">@csrf @method('delete')<button class="btn btn-sm">Remove</button></form>
+                                <form x-data method="post" action="{{ route('students.guardians.remove', [$s, $g]) }}" data-confirm="Remove this guardian from the student?" data-confirm-verb="Remove">@csrf @method('delete')<button class="btn btn-sm">Remove</button></form>
                             @endif
                         </div>
                     @empty

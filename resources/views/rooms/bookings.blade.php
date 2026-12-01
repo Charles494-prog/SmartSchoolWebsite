@@ -79,7 +79,7 @@
                     </div>
                     <x-status :value="$b->status" />
                     @if(in_array($b->status, ['pending', 'approved']) && $b->date->gte(today()))
-                        <form method="post" action="{{ route('rooms.bookings.cancel', $b) }}" x-data x-on:submit="if (!confirm('Cancel this reservation?')) $event.preventDefault()">@csrf
+                        <form method="post" action="{{ route('rooms.bookings.cancel', $b) }}" x-data data-confirm="Cancel this reservation?" data-confirm-verb="Cancel">@csrf
                             <button class="btn btn-sm min-h-11">Cancel</button></form>
                     @endif
                 </li>

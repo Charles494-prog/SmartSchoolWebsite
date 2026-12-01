@@ -7,7 +7,7 @@
             <form method="post" action="{{ route('notifications.update') }}" x-on:submit.prevent="act('read_all')">@csrf<input type="hidden" name="action" value="read_all">
                 <button class="btn min-h-11" :disabled="$store.bell.count === 0"><x-icon name="check" class="h-4 w-4" /> Mark all as seen</button></form>
             @if($readCount)
-                <form method="post" action="{{ route('notifications.update') }}" x-on:submit="if (!confirm('Delete all {{ $readCount }} read notifications? This cannot be undone.')) $event.preventDefault()">@csrf<input type="hidden" name="action" value="clear_read">
+                <form method="post" action="{{ route('notifications.update') }}" data-confirm="Delete all {{ $readCount }} read notifications? This cannot be undone." data-confirm-verb="Clear read">@csrf<input type="hidden" name="action" value="clear_read">
                     <button class="btn min-h-11"><x-icon name="trash" class="h-4 w-4" /> Clear read</button></form>
             @endif
         </x-page-header>

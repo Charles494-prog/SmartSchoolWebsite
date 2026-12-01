@@ -36,7 +36,7 @@
                         <span class="min-w-0 flex-1">{{ $r->gradeLevel->name }} · {{ $r->schoolYear->name }}<br><span class="text-xs text-slate-500">{{ \App\Models\SectionAllocation::METHODS[$r->method] }} · {{ ucfirst($r->status) }}{{ $r->committed_at ? ' '.$r->committed_at->format('M j, Y') : '' }}</span></span>
                         @if(in_array($r->status, ['draft', 'open']))<a href="{{ route('allocation.step', [$r, 4]) }}" class="btn min-h-11">Continue</a>@endif
                         @if($r->status === 'committed')
-                            <form method="post" action="{{ route('allocation.undo', $r) }}" x-data x-on:submit="if (!confirm('Undo this allocation? Students go back to the sections they had before.')) $event.preventDefault()">@csrf<button class="btn min-h-11">Undo</button></form>
+                            <form method="post" action="{{ route('allocation.undo', $r) }}" x-data data-confirm="Undo this allocation? Students go back to the sections they had before." data-confirm-verb="Undo">@csrf<button class="btn min-h-11">Undo</button></form>
                         @endif
                     </div>
                 @empty
@@ -117,7 +117,7 @@
             <x-icon name="clock" class="h-6 w-6 text-slate-500" />
             <div class="flex-1"><p class="font-semibold">Students are choosing – closes {{ $a->deadline->format('M j, Y') }} at {{ ampm($a->deadline->format('H:i')) }}</p>
                 <p class="text-sm text-slate-600 dark:text-slate-400">{{ $enrollments->whereNotNull('section_id')->count() }} of {{ $enrollments->count() }} have chosen. Counts refresh every 10 seconds.</p></div>
-            <form method="post" action="{{ route('allocation.close', $a) }}" x-on:submit="if (!confirm('Close choosing now and place everyone left?')) $event.preventDefault()">@csrf<button class="btn btn-primary min-h-11">Close now &amp; place the rest</button></form>
+            <form method="post" action="{{ route('allocation.close', $a) }}" data-confirm="Close choosing now and place everyone left?" data-confirm-verb="Close now & place the rest">@csrf<button class="btn btn-primary min-h-11">Close now &amp; place the rest</button></form>
         </div>
         <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             @foreach($sections as $s)
@@ -139,7 +139,7 @@
             <div class="mb-4 flex flex-wrap items-center gap-2">
                 <p class="mr-auto text-sm text-slate-600 dark:text-slate-400">Drag a student to another section, or use the menu on the card. <x-icon name="key" class="inline h-3.5 w-3.5" /> = locked (stays put when you reshuffle).</p>
                 @if($a->method === 'random')
-                    <button type="submit" formaction="{{ route('allocation.reshuffle', $a) }}" class="btn min-h-11" x-on:click="if (!confirm('Reshuffle everyone who isn’t locked? Save first if you moved anyone by hand.')) $event.preventDefault()"><x-icon name="repeat" class="h-4 w-4" /> Reshuffle</button>
+                    <button type="submit" formaction="{{ route('allocation.reshuffle', $a) }}" class="btn min-h-11" data-confirm="Reshuffle everyone who isn’t locked? Save first if you moved anyone by hand." data-confirm-verb="Reshuffle"><x-icon name="repeat" class="h-4 w-4" /> Reshuffle</button>
                 @endif
                 <button class="btn min-h-11" :disabled="busy">Save</button>
                 <button name="next" value="1" class="btn btn-primary min-h-11" :disabled="busy">Next: confirm</button>

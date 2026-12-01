@@ -41,7 +41,7 @@
                                     @if(in_array($b->status, ['uploaded', 'mapped']))
                                         <a href="{{ route('imports.show', $b) }}" class="btn btn-sm">Continue</a>
                                     @elseif($b->status === 'committed')
-                                        <form method="post" action="{{ route('imports.rollback', $b) }}" x-data x-on:submit="if (!confirm('Undo this import? Records it created are deleted unless they are already in use.')) $event.preventDefault()">@csrf
+                                        <form method="post" action="{{ route('imports.rollback', $b) }}" x-data data-confirm="Undo this import? Records it created are deleted unless they are already in use." data-confirm-verb="Undo">@csrf
                                             <button class="btn btn-sm text-rose-700 dark:text-rose-300">Undo</button>
                                         </form>
                                     @endif

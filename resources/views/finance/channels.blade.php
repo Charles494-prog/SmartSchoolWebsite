@@ -12,7 +12,7 @@
                         @if($c->instructions)<p class="mt-1 text-sm text-slate-500">{{ $c->instructions }}</p>@endif
                         <div class="mt-3 flex gap-2">
                             <button type="button" class="btn btn-sm" x-on:click="edit = !edit">Edit</button>
-                            <form method="post" action="{{ route('channels.destroy', $c) }}" x-on:submit="if (!confirm('Remove {{ $c->name }}?')) $event.preventDefault()">@csrf @method('DELETE')<button class="btn btn-sm text-rose-600">Remove</button></form>
+                            <form method="post" action="{{ route('channels.destroy', $c) }}" data-confirm="Remove {{ $c->name }}?" data-confirm-verb="Remove">@csrf @method('DELETE')<button class="btn btn-sm text-rose-600">Remove</button></form>
                         </div>
                         <form x-show="edit" x-cloak method="post" action="{{ route('channels.update', $c) }}" enctype="multipart/form-data" class="mt-4 space-y-2">@csrf
                             @include('finance._channel-fields', ['c' => $c])

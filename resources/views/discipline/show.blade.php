@@ -2,7 +2,7 @@
     <x-page-header :title="$incident->student->full_name" :subtitle="$incident->categoryLabel().' · '.$incident->occurred_at->format('M j, Y').' · '.ampm($incident->occurred_at->format('H:i'))" :back="route('discipline.index')" backLabel="All incidents">
         <a href="{{ route('discipline.edit', $incident) }}" class="btn min-h-11"><x-icon name="pencil" class="h-4 w-4" /> Edit</a>
         @if(auth()->user()->hasRole('admin', 'guidance'))
-            <form method="post" action="{{ route('discipline.destroy', $incident) }}" x-data x-on:submit="if (!confirm('Delete this incident permanently?')) $event.preventDefault()">
+            <form method="post" action="{{ route('discipline.destroy', $incident) }}" x-data data-confirm="Delete this incident permanently?" data-confirm-verb="Delete">
                 @csrf @method('DELETE')
                 <button class="btn min-h-11"><x-icon name="trash" class="h-4 w-4" /> Delete</button>
             </form>

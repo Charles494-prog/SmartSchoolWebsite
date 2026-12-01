@@ -73,7 +73,7 @@
                 @elseif($graded)<a href="{{ route('assignments.show', $p) }}" class="btn btn-primary btn-sm">Check work</a>@endif
                 <a href="{{ route('assignments.show', [$p, 'edit' => 1]) }}" class="btn btn-sm">Edit</a>
                 @if($p->assessment_id)<a href="{{ route('gradebook.show', [$p->class_subject_id, 'term' => $p->term]) }}" class="btn btn-sm">See in gradebook</a>@endif
-                <form method="post" action="{{ route('assignments.destroy', $p) }}" x-on:submit="if (!confirm(@js('Delete this post?'.($p->assessment_id ? ' Its gradebook column and scores are deleted too.' : '')))) $event.preventDefault()">@csrf @method('DELETE')<button class="btn btn-sm text-rose-600">Delete</button></form>
+                <form method="post" action="{{ route('assignments.destroy', $p) }}" data-confirm="{{ 'Delete this post?'.($p->assessment_id ? ' Its gradebook column and scores are deleted too.' : '') }}" data-confirm-verb="Delete">@csrf @method('DELETE')<button class="btn btn-sm text-rose-600">Delete</button></form>
             </div>
         @elseif($graded)
             @if($sub?->feedback)<p class="rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-200"><b>Teacher feedback:</b> {{ $sub->feedback }}</p>@endif
@@ -136,10 +136,10 @@
                             <div class="mt-0.5 flex flex-wrap items-center gap-3 px-2 text-xs text-slate-500">
                                 <span>{{ $cm->created_at->diffForHumans() }}</span>
                                 @if($teacher || $cm->user_id === $me->id)
-                                    <form method="post" action="{{ route('posts.comments.destroy', $cm) }}" x-data x-on:submit="if (!confirm('Delete this comment?')) $event.preventDefault()">@csrf @method('delete')<button class="min-h-8 font-medium hover:text-rose-600">Delete</button></form>
+                                    <form method="post" action="{{ route('posts.comments.destroy', $cm) }}" x-data data-confirm="Delete this comment?" data-confirm-verb="Delete">@csrf @method('delete')<button class="min-h-8 font-medium hover:text-rose-600">Delete</button></form>
                                 @endif
                                 @if($teacher && $cm->user?->role === 'student')
-                                    <form method="post" action="{{ route('posts.mute', [$p->class_subject_id, $cm->user_id]) }}" x-data x-on:submit="if (!confirm(@js($isMuted ? 'Let '.$cm->user->name.' comment again in this class?' : 'Stop '.$cm->user->name.' from commenting in this class?'))) $event.preventDefault()">@csrf<button class="min-h-8 font-medium hover:text-rose-600">{{ $isMuted ? 'Allow commenting' : 'Stop commenting' }}</button></form>
+                                    <form method="post" action="{{ route('posts.mute', [$p->class_subject_id, $cm->user_id]) }}" x-data data-confirm="{{ $isMuted ? 'Let '.$cm->user->name.' comment again in this class?' : 'Stop '.$cm->user->name.' from commenting in this class?' }}" data-confirm-verb="{{ $isMuted ? 'Allow commenting' : 'Stop commenting' }}">@csrf<button class="min-h-8 font-medium hover:text-rose-600">{{ $isMuted ? 'Allow commenting' : 'Stop commenting' }}</button></form>
                                 @endif
                             </div>
                         </div>

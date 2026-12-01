@@ -18,7 +18,7 @@
                             </div>
                         </div>
                         @if($s->isBooked())<span class="badge bg-green-100 text-green-800">Booked</span>@endif
-                        <form method="post" action="{{ route('conferences.destroy', $s) }}" x-data x-on:submit="if (!confirm(@js($s->isBooked() ? 'Cancel this booked conference? The parent will be told.' : 'Remove this open time?'))) $event.preventDefault()">
+                        <form method="post" action="{{ route('conferences.destroy', $s) }}" x-data data-confirm="{{ $s->isBooked() ? 'Cancel this booked conference? The parent will be told.' : 'Remove this open time?' }}" data-confirm-verb="{{ $s->isBooked() ? 'Cancel conference' : 'Remove time' }}">
                             @csrf @method('DELETE')
                             <button class="btn btn-sm min-h-11">{{ $s->isBooked() ? 'Cancel' : 'Remove' }}</button>
                         </form>

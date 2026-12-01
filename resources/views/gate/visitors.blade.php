@@ -37,14 +37,14 @@
                                 <div class="flex justify-end gap-1">
                                     @if($st === 'expected')
                                         <a href="{{ route('gate.passes.print', $p) }}" class="btn min-h-11">Pass</a>
-                                        <form method="post" action="{{ route('gate.passes.revoke', $p) }}" x-data x-on:submit="if (!confirm('Cancel the pass for {{ e(addslashes($p->visitor_name)) }}? Its QR will be refused.')) $event.preventDefault()">@csrf
+                                        <form method="post" action="{{ route('gate.passes.revoke', $p) }}" x-data data-confirm="Cancel the pass for {{ $p->visitor_name }}? Its QR will be refused." data-confirm-verb="Cancel">@csrf
                                             <button class="btn min-h-11 text-rose-700">Cancel</button>
                                         </form>
                                     @else
                                         <a href="{{ route('gate.passes.print', $p) }}" class="btn min-h-11">Details</a>
                                     @endif
                                     @if(in_array($st, ['inside', 'overstayed']))
-                                        <form method="post" action="{{ route('gate.passes.checkout', $p) }}" x-data x-on:submit="if (!confirm('Mark {{ e(addslashes($p->visitor_name)) }} as left?')) $event.preventDefault()">@csrf
+                                        <form method="post" action="{{ route('gate.passes.checkout', $p) }}" x-data data-confirm="Mark {{ $p->visitor_name }} as left?" data-confirm-verb="Mark as left">@csrf
                                             <button class="btn min-h-11">Mark as left</button>
                                         </form>
                                     @endif

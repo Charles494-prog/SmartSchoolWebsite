@@ -55,7 +55,7 @@
                             @if($run->restored_at)
                                 Restored {{ $run->restored_at->format('M j, Y') }}
                             @else
-                                <form method="post" action="{{ route('db-health.restore', $run) }}" class="inline" x-data x-on:submit="if (!confirm('Bring these rows back into the live tables?')) $event.preventDefault()">@csrf
+                                <form method="post" action="{{ route('db-health.restore', $run) }}" class="inline" x-data data-confirm="Bring these rows back into the live tables?" data-confirm-verb="Restore">@csrf
                                     <button class="btn btn-sm min-h-11">Restore</button>
                                 </form>
                             @endif
