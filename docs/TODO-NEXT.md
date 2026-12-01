@@ -20,3 +20,8 @@
 - Wizard welcome: ONLY the first page ("Kamusta! Mabilis lang 'to, pramis…") shown full screen, short and calm; the dense parts list / 3 info columns / step rail are gone from the welcome. App behind the wizard is blurred (backdrop blur) while in the setup wizard.
 - Filipino labels are too deep ("Pamamahala ng mag-aaral", "Talaorasan", "Akyat sa susunod na grade"…). Switch to everyday Taglish; keep English for common terms. Fewer details per screen.
 - Then the rest of TODO above + Group 3 of MASTER-TASK. Agents: max 2 (machine limits), commit every sub-step.
+
+## Added 2026-12-01 (late)
+- Subjects & grading wizard part: split into tabs (Weights / Periods & honors / Grading scale); honor levels as 5 stage checkboxes with expand; one save for all tabs.
+- System health: buttons instead of terminal commands ("Start it" for scheduler + queue worker, "Back up now"); auto-start scheduler/queue with the app on LAN installs; admin-only, logged, throttled.
+- Live chat delivery choice in the setup wizard (and Settings): (1) Simple refresh every 2 s (current, nothing to run), (2) Reverb (built-in instant chat server, auto-started), (3) Your own WebSocket service (Pusher-compatible host/key/secret, secret encrypted, Test connection). Show advantages/disadvantages for each; fall back to refresh if the live server is down.
