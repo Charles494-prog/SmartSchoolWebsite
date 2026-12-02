@@ -22,7 +22,9 @@ class AccountGuard
 
             return redirect()->route('login')->withErrors(['email' => 'This account is deactivated. Please contact the school.']);
         }
-        if ($u && $u->must_change_password && ! $request->routeIs('password.*', 'logout')) {
+        if ($u && $u->must_change_password && ! ($request->hasSession() && $request->session()->has('dev_real_user_id')) && ! $request->routeIs('password.*', 'logout')) {
+            // Viewing as someone from developer options never forces their password change.
+            // (Real first sign-ins still do.)
             return redirect()->route('password.edit')->with('error', 'Please set a new password before continuing.');
         }
 
