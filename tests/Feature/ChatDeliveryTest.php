@@ -113,4 +113,15 @@ class ChatDeliveryTest extends TestCase
         $this->getJson('/chat')->assertJson(['unread_messages' => 0]);
         $this->followingRedirects()->get('/dashboard')->assertOk()->assertSee('data-chat-badge', false);
     }
+
+    public function test_chat_box_starts_once_and_never_appends_a_message_twice(): void
+    {
+        $html = $this->actingAs($this->admin())->get('/dashboard')->assertOk()->getContent();
+        $this->assertStringContainsString('chatBox(', $html);
+        // Alpine runs init() on its own; an extra x-init would start two pollers and two live listeners.
+        $this->assertDoesNotMatchRegularExpression('/x-data="chatBox\([^"]*"\s+x-init=/', $html);
+        $this->assertStringContainsString('if (this.started) return;', $html);
+        $this->assertStringContainsString('d.messages.filter(m => !have.has(m.id))', $html);
+        $this->assertStringContainsString('if (this.loading) { this.reload = true; return }', $html);
+    }
 }
