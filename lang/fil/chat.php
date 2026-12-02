@@ -37,4 +37,11 @@ return [
     'seen' => 'Nakita na',
     'delivered' => 'Naipadala',
     'sent' => 'Ipinadala',
+    'close' => 'Isara',
+    'back' => 'Bumalik',
+    'no_chats' => 'Wala pang chats.',
+    'start_chat' => 'Magsimula ng chat',
+    'say_hello' => 'Mag-hello para simulan ang usapan.',
+    'type_message' => 'Mag-type ng message…',
+    'pick_chat' => 'Pumili ng chat sa kaliwa, o pindutin ang + para magsimula.',
 ];

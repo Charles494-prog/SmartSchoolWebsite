@@ -58,64 +58,40 @@ p.note{color:var(--mute);font-size:14px;margin:6px 0}
 <script>
 {
 // [piece, minutes, percent done, note, needs-you]
-const UPDATED='Dec 2, 2026 · 4 agents running';
+const UPDATED='Dec 2, 2026 · afternoon · 3 workflows running';
 const G=[
-{t:'Done earlier · Roadmap phases 0–10, 13 and extras',s:'Merged',p:[
-['Phases 0–9, 13 (setup, roles, timetable, gate, students, finance ledger, class cards, dashboards, indexing)',1200,100],
-['Phase 10 backups, health, mobile API + Expo skeleton',30,90,'Expo app not yet run on a phone','Install it on a device and check it by hand'],
+{t:'Done earlier · Roadmap phases 0–19 and extras',s:'Merged',p:[
+['Phases 0–13, 15–19 (setup, roles, timetable, gate, students, finance, class cards, dashboards, guides, honors, error pages)',1800,100],
+['Fonts, Superadmin first-run, desktop icon, chat delivery choice, System health buttons',120,100],
 ['Phase 11 official forms engine (more forms to map)',60,50,'SF engine, templates, review flow done'],
-['Phase 12 optional modules (import, calendar, substitution, conferences, discipline, early warning, trash, health, EN/FIL, onboarding)',300,100],
-['Account access, visitor pass modes, per-level grading, transmutation, wizard v1 + presets v1',240,100],
-['Assign teachers screen, substitute QR scan, no-class days on timetable',60,100],
-['Fonts (Bitter/Atkinson/Kalam), Superadmin first-run screen, desktop icon',30,100],
-['Chat delivery choice, typing, unread badge, draggable bubble; System health Start buttons; wizard grading tabs',90,100],
-['Google sign-in flow',30,0],
+['Phase 10 Expo app on a real phone',30,90,'','Install it on a device and check it by hand'],
+]},
+{t:'Today · merged and pushed',s:'Merged',p:[
+['Payments: how families pay (channels, QR upload, Filipino)',30,100],
+['College enlistment: self-enlist portal, blocks, wizard step, adviser approvals',90,100],
+['Security: rate limits, access logs for student records (RA 10173)',45,100],
+['Bug sweep: every role × EN/FIL, no 500s or blocked menu links',60,100],
+['Review fixes: block-enlist hole, adviser page, elective codes, N+1',30,100],
+['Dark mode: near-black, monochrome, Vercel-style lines',60,100,'Check it in the browser'],
+['Filipino sidebar, Ctrl+K and list pages',30,100],
+['System health: what-it-does labels, Reverb fix, live Start, running status',40,100],
+['Chat: typing dots, live delivery fix, time, Delivered/Seen, photos',60,95,'Reload both windows and test'],
+['Retention: superadmin access-log + graduate rules (payments always kept)',60,100],
+['Principal/dean read-only views hide write buttons',20,100],
+['View as: no forced password change or welcome checklist',10,100],
+]},
+{t:'Running now',s:'3 workflows (build + review each)',p:[
+['Payments step in wizard: PayMongo + PayPal sandbox + QR PH/bank/e-wallet',90,40,'Agent building'],
+['Superadmin choice: Instant (webhook) / Manual (reference + screenshot) / Both',30,40,'Agent building'],
+['Student first-login: parent can see attendance / grades / pay',60,40,'Agent building'],
+['Google sign-in for students only',60,40,'Agent building'],
+['Student account on approval: set-password link, slip with QR, invite parent',75,40,'Agent building'],
+['Merge all, full test suite, build, push',30,20,'Full suite running'],
+]},
+{t:'Later',s:'Not started',p:[
 ['Phase 14 final security hardening (runs last)',90,0],
-['Installation website screenshots',20,75,'','Waiting for your storyboard and the final look'],
-]},
-{t:'Group 1 · Attendance, finance, bookstore, requests',s:'Merged',p:[
-['Attendance 500 fix, QR scanner, checklist, "Present today"',90,100,'Real phone camera not tested'],
-['Finance/cashier, bookstore quantity + checkout + order steps',75,100],
-['Document request steps + My requests page',40,100],
-['Language pick in first-login checklist',15,100],
-['Your check in EN and FIL',0,0,'','Open the pages and say "continue"'],
-]},
-{t:'Group 2 · Wizard, Taglish, dialogs',s:'Merged',p:[
-['Bigger wizard, step rail, new-tab links, drafts, resume banner',75,100],
-['Language choice, English + Taglish wizard text, glossary',60,100],
-['Plain zeros, typewriter greeting, ConfirmDialog, centered success, undo reset',90,100],
-]},
-{t:'Group 3 · Re-run wizard, presets, schedules, log, departments, divisions',s:'Merged',p:[
-['Run setup wizard again, preset scopes, named presets, drop zone + diff',90,100],
-['Schedules: data model, break editor, per-level overrides',70,100],
-['Departments explained, head combobox, subject mapping',50,100],
-['Division wording + scoping',30,100],
-['9 Activity log retention + cleanup job',20,60,'Security agent finishing now'],
-]},
-{t:'Group 4 · Payments and data migration',s:'Mostly merged · "how families pay" running',p:[
-['8 PayMongo checkout + signed webhook',90,100],
-['8 How families pay: cash, bank, e-wallet channels + safe QR upload',30,85,'Agent writing tests + Filipino text'],
-['8 PayMongo test keys + one test payment, then go live',15,0,'','PayMongo test keys; run one test payment'],
-['14 Scoped .sql export + safe import',65,100],
-]},
-{t:'Group 5 · College enrollment and mobile apps',s:'Mobile merged · college finishing',p:[
-['12 Offerings, atomic seats, wait-list, conflicts, approvals',80,100],
-['12 Self-enlist portal, menu, wizard part, Filipino text',60,75,'Agent adding text + tests'],
-['12 Block sections, majors, electives, registrar dashboard',75,60],
-['13 Server URL, school-info, QR invites, linking codes, devices, push relay',125,100],
-['13 Mobile settings in wizard + translated messages',30,100],
-['13 Test on a real phone',0,0,'','Install on a phone'],
-]},
-{t:'Group 6 · How it works, honors, error pages, polish',s:'Merged',p:[
-['16 How it works guides per role + Show me + checklist',100,100],
-['17 Honors "Year so far" fix',35,100],
-['18 Error pages 403/404/419/429/500/503 (404 in your language)',25,100],
-['19 Parent conferences slot preview',20,100],
-]},
-{t:'Now running · checks before release',s:'2 agents',p:[
-['Security leftovers: rate limits, access logging of student records, English-only screens',45,40,'Agent running'],
-['Bug sweep: every role, every page, EN + FIL, no errors',60,40,'Agent running'],
-['Merge all, full test suite, build, push',30,0],
+['PayMongo live test payment',15,0,'','Needs PayMongo test keys'],
+['Installation website screenshots',20,75,'','Waiting for your storyboard'],
 ]},
 {t:'Portfolio (separate site)',s:'Waiting for your storyboard',p:[
 ['Original theme, interactive demos, favicon, layout fixes',120,100,'Live'],

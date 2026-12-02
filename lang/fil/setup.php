@@ -61,4 +61,15 @@ return [
     'worker_failed' => 'Hindi nag-start. Pakisubukan ulit.',
     'school_setup_title' => 'School setup',
     'school_setup_subtitle' => 'Lahat ng nasa setup wizard, nasa iisang lugar. Agad na mag-a-apply ang mga pagbabago.',
+    'sections' => [
+        'connect' => ['title' => 'Internet at network', 'desc' => 'Aling internet features ang gagana sa school ninyo.'],
+        'country' => ['title' => 'Bansa at ID numbers', 'desc' => 'Mga kaugalian ng bansa at itsura ng student numbers.'],
+        'type' => ['title' => 'Uri ng school', 'desc' => 'Private, public o college.'],
+        'modules' => ['title' => 'Modules', 'desc' => 'Ang mga parte ng E-Skwela na gamit ng school ninyo.'],
+        'profile' => ['title' => 'School profile', 'desc' => 'Mga detalyeng naka-print sa forms, ID cards at certificates.'],
+        'access' => ['title' => 'Sign-in at alerts', 'desc' => 'Saan puwedeng mag-sign in ang students at ano ang ipapaalam sa inyo.'],
+        'chat' => ['title' => 'Chat delivery', 'desc' => 'Paano nakakarating ang chat messages sa mga tao.'],
+        'data' => ['title' => 'Data at backups', 'desc' => 'Activity log, backups at gaano katagal itatago ang mga bagay.'],
+        'roles' => ['title' => 'Roles at heads', 'desc' => 'Sino ang nagre-report kanino, at department heads.'],
+    ],
 ];

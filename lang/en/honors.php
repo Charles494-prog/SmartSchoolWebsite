@@ -30,4 +30,5 @@ return [
     'comp_quiz' => 'Quiz',
     'comp_project' => 'Project',
     'comp_exam' => 'Exam',
+    'read_only' => 'You can view awards here. Only advisers and the registrar can give them.',
 ];
