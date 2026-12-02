@@ -19,6 +19,7 @@ use App\Models\Student;
 use App\Models\User;
 use App\Services\Billing;
 use App\Services\Grading;
+use App\Support\ParentAccess;
 use App\Support\PersonName;
 use App\Support\Photo;
 use App\Support\Role;
@@ -359,6 +360,7 @@ class StudentController extends Controller
     public function reportCard(Enrollment $enrollment)
     {
         $this->authorizeView($enrollment->student);
+        $this->parentNeeds($enrollment->student, 'grades');
         $enrollment->load('student', 'section.adviser', 'gradeLevel', 'schoolYear');
         $att = AttendanceRecord::where('student_id', $enrollment->student_id)->whereNull('class_subject_id')
             ->whereBetween('date', [$enrollment->schoolYear->starts_on, $enrollment->schoolYear->ends_on])
@@ -383,18 +385,28 @@ class StudentController extends Controller
     public function export(Student $student)
     {
         abort_unless(auth()->user()->hasRole(Role::ADMIN, Role::REGISTRAR) || (auth()->user()->canViewStudent($student) && auth()->user()->hasRole(Role::PARENT, Role::STUDENT)), 403);
+        $u = auth()->user();
+        $mayGrades = $u->role !== Role::PARENT || ParentAccess::allows($u, $student, 'grades');
+        $mayAttendance = $u->role !== Role::PARENT || ParentAccess::allows($u, $student, 'attendance');
         $data = [
             'exported_at' => now()->toIso8601String(),
             'school' => Setting::get('school_name'),
             'student' => $student->makeHidden(['qr_token'])->toArray(),
             'guardians' => $student->guardians()->get()->map->only(['name', 'phone', 'email', 'occupation'])->all(),
             'enrollments' => $student->enrollments()->with('schoolYear:id,name', 'gradeLevel:id,name', 'section:id,name')->get()->toArray(),
-            'attendance' => $student->attendance()->get(['date', 'status', 'time_in', 'remarks'])->toArray(),
-            'grades' => $student->enrollments()->get()->map(fn ($e) => Grading::reportCard($e))->all(),
+            'attendance' => ! $mayAttendance ? 'not shared' : $student->attendance()->get(['date', 'status', 'time_in', 'remarks'])->toArray(),
+            'grades' => ! $mayGrades ? 'not shared' : $student->enrollments()->get()->map(fn ($e) => Grading::reportCard($e))->all(),
         ];
         AuditLog::record('export', $student, description: 'Personal data export');
 
         return response()->streamDownload(fn () => print (json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE)), 'student-data-'.$student->student_no.'.json', ['Content-Type' => 'application/json']);
+    }
+
+    /** A parent sees this only if the student shared it. */
+    private function parentNeeds(Student $student, string $what): void
+    {
+        $u = auth()->user();
+        abort_if($u->role === Role::PARENT && ! ParentAccess::allows($u, $student, $what), 403);
     }
 
     private function lrnMessages(?string $lrn, ?int $ignore = null): array

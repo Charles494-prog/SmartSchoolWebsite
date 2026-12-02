@@ -71,7 +71,7 @@
                     <p class="mt-1 text-sm text-slate-500">{{ __('parents.intro') }}</p>
                 </div>
                 <div class="card space-y-4">
-                    @include('parents._access', ['parents' => $u->student->guardians()->withPivot('access')->with('user')->get(), 'payer' => \App\Support\ParentAccess::payer($u->student)])
+                    @include('parents._access', ['parents' => $u->student->guardians()->withPivot('access')->with('user')->get(), 'payer' => \App\Support\ParentAccess::payer($u->student), 'student' => $u->student])
                     <div class="flex justify-end border-t border-slate-100 pt-5 dark:border-white/10"><button class="btn btn-primary">{{ __('parents.save') }}</button></div>
                 </div>
             </form>

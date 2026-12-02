@@ -8,6 +8,7 @@ use App\Models\ClassSubject;
 use App\Models\Setting;
 use App\Models\Student;
 use App\Notifications\AttendanceAlert;
+use App\Support\ParentAccess;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Notification;
 
@@ -102,7 +103,7 @@ class Attendance
         if (! $key || Setting::get($key) !== '1') {
             return;
         }
-        $users = $rec->student->guardians()->whereNotNull('user_id')->with('user')->get()->pluck('user')->filter(fn ($u) => $u && $u->is_active);
+        $users = $rec->student->guardians()->whereNotNull('user_id')->with('user')->get()->pluck('user')->filter(fn ($u) => $u && $u->is_active && ParentAccess::allows($u, $rec->student, 'attendance'));
         Notification::send($users, new AttendanceAlert($rec));
     }
 }

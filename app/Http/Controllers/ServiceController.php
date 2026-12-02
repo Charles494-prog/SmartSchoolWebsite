@@ -136,7 +136,7 @@ class ServiceController extends Controller
     public function request(Request $request, Student $student)
     {
         $u = $request->user();
-        abort_unless($u->role === Role::STUDENT ? $student->user_id === $u->id : ParentAccess::allows($u, $student, 'pay'), 403);
+        abort_unless($u->role === Role::STUDENT ? $student->user_id === $u->id && ParentAccess::studentMayPay($student) : ParentAccess::allows($u, $student, 'pay'), 403);
         $d = $request->validate(['school_service_id' => 'required|exists:school_services,id', 'copies' => 'required|integer|min:1|max:10', 'purpose' => 'nullable|max:255']);
         $service = SchoolService::where('is_active', true)->findOrFail($d['school_service_id']);
         $total = round($service->fee * $d['copies'], 2);

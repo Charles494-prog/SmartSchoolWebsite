@@ -14,7 +14,7 @@ class LiveReports
             return;
         }
         foreach ($student->guardians()->with('user')->get()->pluck('user')->filter() as $parent) {
-            if ($parent->pref('notify_grades', true)) {
+            if ($parent->pref('notify_grades', true) && ParentAccess::allows($parent, $student, 'grades')) {
                 $parent->notify(new GeneralNotice('New score for '.$student->first_name, $what.': '.$score, '/portal/grades'));
             }
         }

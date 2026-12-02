@@ -94,27 +94,27 @@
                     @unless($online)<p class="text-xs text-slate-500">Class cards appear when your school runs E-Skwela Online.</p>@endunless
                 </section>
                 <section x-show="keys[i] === 'parents'" x-cloak class="space-y-4">
-                    <h2 class="text-xl font-bold">Your parents or guardian</h2>
+                    <h2 class="text-xl font-bold">{{ __('parents.wiz_heading') }}</h2>
                     <label class="flex items-start gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700"><input type="hidden" name="live_reports" value="0"><input type="checkbox" name="live_reports" value="1" class="mt-1" @checked($u->pref('live_reports', true))>
-                        <span><b class="block">Send my grades to my parents live</b><span class="text-sm text-slate-500">They get a notice each time a teacher scores your work.</span></span></label>
+                        <span><b class="block">{{ __('parents.live') }}</b><span class="text-sm text-slate-500">{{ __('parents.live_hint') }}</span></span></label>
                     <h3 class="font-semibold">{{ __('parents.title') }}</h3>
                     <p class="text-sm text-slate-500">{{ __('parents.intro') }}</p>
-                    @include('parents._access', ['parents' => $parents, 'payer' => $student ? \App\Support\ParentAccess::payer($student) : 'both'])
+                    @include('parents._access', ['parents' => $parents, 'payer' => $student ? \App\Support\ParentAccess::payer($student) : 'both', 'student' => $student])
                     @if(\App\Support\School::allows('parent_accounts'))
                         <div class="rounded-xl border border-slate-200 p-4 dark:border-slate-700">
-                            <p class="font-semibold">Give a parent their own account <span class="font-normal text-slate-500">(optional)</span></p>
-                            <p class="mb-3 text-sm text-slate-500">You choose what they can see and do. They can never change your grades or records.</p>
+                            <p class="font-semibold">{{ __('parents.give_account') }} <span class="font-normal text-slate-500">({{ __('parents.optional') }})</span></p>
+                            <p class="mb-3 text-sm text-slate-500">{{ __('parents.give_hint') }}</p>
                             @php $parentLogins = $parents->filter(fn ($g) => $g->user)->count(); @endphp
-                            @if($parentLogins >= 2)<p class="rounded-lg bg-slate-50 p-3 text-sm text-slate-600 dark:bg-white/5 dark:text-slate-300">You already have 2 parent accounts – that's the most allowed. Ask the registrar if one needs to be changed.</p>@else
-                            <p class="mb-2 text-xs text-slate-600">You can add up to 2 parent accounts ({{ 2 - $parentLogins }} left).</p>
+                            @if($parentLogins >= 2)<p class="rounded-lg bg-slate-50 p-3 text-sm text-slate-600 dark:bg-white/5 dark:text-slate-300">{{ __('parents.max_accounts') }}</p>@else
+                            <p class="mb-2 text-xs text-slate-600">{{ __('parents.accounts_left', ['n' => 2 - $parentLogins]) }}</p>
                             <div class="grid gap-2 sm:grid-cols-2">
-                                <input name="parent_name" class="input" placeholder="Name">
-                                <input name="parent_phone" class="input" placeholder="Mobile number (for emergencies)" inputmode="tel">
-                                <input name="parent_email" type="email" class="input" placeholder="Email">
-                                <select name="parent_relationship" class="input"><option>Mother</option><option>Father</option><option>Guardian</option></select>
+                                <input name="parent_name" class="input" placeholder="{{ __('parents.ph_name') }}">
+                                <input name="parent_phone" class="input" placeholder="{{ __('parents.ph_phone') }}" inputmode="tel">
+                                <input name="parent_email" type="email" class="input" placeholder="{{ __('parents.ph_email') }}">
+                                <select name="parent_relationship" class="input"><option value="Mother">{{ __('parents.mother') }}</option><option value="Father">{{ __('parents.father') }}</option><option value="Guardian">{{ __('parents.guardian') }}</option></select>
                             </div>
                             @endif
-                            <p class="mt-3 text-sm font-medium">What they can do</p>
+                            <p class="mt-3 text-sm font-medium">{{ __('parents.what_they_can') }}</p>
                             <div class="mt-1 grid gap-1.5 sm:grid-cols-2">
                                 @foreach(array_keys(\App\Support\ParentAccess::LABELS) as $k)
                                     <label class="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" name="new_access[]" value="{{ $k }}" checked> {{ __('parents.'.$k) }}</label>

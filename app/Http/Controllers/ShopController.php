@@ -268,7 +268,7 @@ class ShopController extends Controller
 
     private function canOrder(User $u, Student $s): bool
     {
-        return $u->role === Role::STUDENT ? $s->user_id === $u->id : ($u->role === Role::PARENT && ParentAccess::allows($u, $s, 'pay'));
+        return $u->role === Role::STUDENT ? $s->user_id === $u->id && ParentAccess::studentMayPay($s) : ($u->role === Role::PARENT && ParentAccess::allows($u, $s, 'pay'));
     }
 
     public function store(Request $request)

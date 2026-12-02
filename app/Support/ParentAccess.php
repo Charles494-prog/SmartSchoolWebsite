@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Models\AuditLog;
+use App\Models\Setting;
 use App\Models\Student;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -32,6 +33,18 @@ class ParentAccess
         return in_array($what, self::for($parent, $student), true);
     }
 
+    /** Does this parent have $what for at least one linked child? (Used to hide sidebar links.) */
+    public static function anyChild(User $parent, string $what): bool
+    {
+        return $parent->children()->get()->contains(fn ($c) => self::allows($parent, $c, $what));
+    }
+
+    /** Show the "who pays" choice? Only when fees are collected here and a parent is linked. */
+    public static function payerChoice(Student $student): bool
+    {
+        return School::module('finance') && Setting::get('school_type') !== 'public' && $student->guardians()->exists();
+    }
+
     /** Who pays fees for this student: parent, student or both. */
     public static function payer(Student $student): string
     {
@@ -59,6 +72,9 @@ class ParentAccess
     {
         $keys = array_keys(self::LABELS);
         $links = $student->guardians()->withPivot('access')->get();
+        if ($links->isEmpty() && $payer !== null) {
+            $payer = 'student'; // nobody else could pay
+        }
         $old = $new = [];
         foreach ($links as $g) {
             $old[$g->id] = $g->pivot->access === null ? $keys : array_values((array) json_decode($g->pivot->access, true));

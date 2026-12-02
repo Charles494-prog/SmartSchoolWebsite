@@ -2,12 +2,18 @@
 
 namespace Tests\Feature;
 
+use App\Models\AttendanceRecord;
 use App\Models\AuditLog;
+use App\Models\Setting;
 use App\Models\Student;
 use App\Models\User;
+use App\Services\Attendance;
+use App\Support\LiveReports;
+use App\Support\Nav;
 use App\Support\ParentAccess;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class ParentAccessTest extends TestCase
@@ -102,5 +108,46 @@ class ParentAccessTest extends TestCase
         $this->assertEqualsCanonicalizing(['attendance', 'pay'], ParentAccess::for($this->parent, $this->kid->fresh()));
         $this->assertTrue(AuditLog::where('auditable_type', 'Student')->where('auditable_id', $this->kid->id)->where('description', 'Parent access changed')->exists());
         $this->actingAs($this->parent)->get('/portal/grades')->assertForbidden();
+    }
+
+    public function test_parent_without_grades_cannot_get_report_card_or_export_grades(): void
+    {
+        $this->setAccess(['contact']);
+        $en = $this->kid->currentEnrollment();
+        $this->actingAs($this->parent)->get('/report-card/'.$en->id)->assertForbidden();
+        $json = json_decode($this->get("/students/{$this->kid->id}/export")->assertOk()->streamedContent(), true);
+        $this->assertSame('not shared', $json['grades']);
+        $this->assertSame('not shared', $json['attendance']);
+        $labels = array_column(Nav::full($this->parent)['My classes'] ?? [], 'label');
+        $this->assertNotContains('Grades', $labels);
+        $this->assertNotContains('Attendance', $labels);
+    }
+
+    public function test_notifications_skip_parents_without_access(): void
+    {
+        Notification::fake();
+        $this->setAccess(['contact']);
+        Setting::put('notify_absent', '1');
+        $rec = AttendanceRecord::create(['student_id' => $this->kid->id, 'date' => now()->toDateString(), 'status' => 'absent']);
+        Attendance::notifyParents($rec);
+        $this->kid->user?->update(['preferences' => ['live_reports' => true]]);
+        LiveReports::send($this->kid, 'Quiz 1', '9/10');
+        Notification::assertNothingSentTo($this->parent);
+    }
+
+    public function test_no_guardians_forces_student_payer(): void
+    {
+        $this->kid->guardians()->detach();
+        ParentAccess::apply($this->kid->fresh(), [], 'parent');
+        $this->assertTrue($this->kid->fresh()->student_can_pay);
+        $this->assertFalse(ParentAccess::payerChoice($this->kid->fresh()));
+    }
+
+    public function test_student_cannot_checkout_or_request_when_parent_pays(): void
+    {
+        $this->kid->update(['student_can_pay' => false]);
+        $student = $this->kid->user;
+        $this->actingAs($student)->post(route('portal.shop.checkout', $this->kid), ['cart' => []])->assertForbidden();
+        $this->post(route('portal.services.request', $this->kid), ['school_service_id' => 1, 'copies' => 1])->assertForbidden();
     }
 }

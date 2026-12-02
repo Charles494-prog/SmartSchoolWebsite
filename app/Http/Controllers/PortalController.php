@@ -53,7 +53,7 @@ class PortalController extends Controller
         $child = $this->child($request);
         $need = self::ACCESS[$view] ?? null;
         if ($child && $need && $request->user()->role === 'parent' && ! in_array($need, ParentAccess::for($request->user(), $child), true)) {
-            return response()->view('portal.no-access', ['children' => $this->children(), 'child' => $child, 'enrollment' => $child->currentEnrollment(), 'what' => ParentAccess::LABELS[$need]], 403);
+            return response()->view('portal.no-access', ['children' => $this->children(), 'child' => $child, 'enrollment' => $child->currentEnrollment(), 'what' => $need], 403);
         }
 
         return view($view, ['children' => $this->children(), 'child' => $child, 'enrollment' => $child?->currentEnrollment()] + ($child ? $data($child, $child->currentEnrollment()) : []));

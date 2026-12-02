@@ -80,17 +80,19 @@ class Nav
         ];
 
         if ($is(Role::STUDENT, Role::PARENT)) {
+            $may = fn (string $what) => $r !== Role::PARENT || ParentAccess::anyChild($u, $what);
+
             // Grouped by office, so families know who handles what.
             return array_filter([
                 '' => [$item('Home', 'portal', 'home', 'Summary and news')],
                 'My classes' => array_values(array_filter([
-                    $item('Grades', 'portal.grades', 'award', 'Grades per subject and report card', 'amber'),
-                    $item('Attendance', 'portal.attendance', 'check-square', 'Days present, late and absent', 'emerald'),
-                    $item('Class schedule', 'portal.schedule', 'clock', 'Weekly timetable', 'sky'),
+                    $may('grades') ? $item('Grades', 'portal.grades', 'award', 'Grades per subject and report card', 'amber') : null,
+                    $may('attendance') ? $item('Attendance', 'portal.attendance', 'check-square', 'Days present, late and absent', 'emerald') : null,
+                    $may('schedule') ? $item('Class schedule', 'portal.schedule', 'clock', 'Weekly timetable', 'sky') : null,
                     $r === Role::STUDENT && School::offers('tertiary') ? $item('Enlist in classes', 'portal.enlist', 'list', 'Pick your college classes or block for the term', 'indigo', 'portal.enlist*') : null,
                     School::allows('classwork') ? $item('My classes', 'portal.classes', 'clipboard', 'Class cards: announcements, documents and work', 'violet', 'portal.class*') + ['badge' => $r === Role::STUDENT ? self::pendingWork($u) : 0] : null,
                 ])),
-                'Finance' => School::module('finance') ? [$item('Payments', 'portal.account', 'wallet', 'Balance, pay online, receipts', 'rose')] : [],
+                'Finance' => School::module('finance') && $may('pay') ? [$item('Payments', 'portal.account', 'wallet', 'Balance, pay online, receipts', 'rose')] : [],
                 'Registrar' => [
                     ...(School::module('document_requests') ? [$item('Request documents', 'portal.services', 'file', 'TOR, certificates and other documents', 'sky', 'portal.services*'), $item('My requests', 'portal.requests', 'list', 'Where each requested document is now', 'sky', 'portal.requests')] : []),
                     $item('Print ID card', 'portal.id', 'qr', 'Your QR ID card for the gate and class', 'emerald'),
