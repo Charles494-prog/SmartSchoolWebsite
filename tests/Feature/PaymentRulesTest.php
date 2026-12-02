@@ -47,7 +47,7 @@ class PaymentRulesTest extends TestCase
 
     public function test_second_online_payment_for_same_item_waits_for_finance(): void
     {
-        $this->actingAs(User::where('role', 'admin')->first())->post('/payment-methods', ['name' => 'GCash', 'kind' => 'gcash', 'account_name' => 'X', 'account_number' => '0917', 'qr' => UploadedFile::fake()->image('qr.png')]);
+        $this->actingAs(User::where('role', 'admin')->first())->post('/payment-methods', ['name' => 'GCash', 'kind' => 'gcash', 'provider' => 'gcash', 'account_name' => 'X', 'account_number' => '0917', 'qr' => UploadedFile::fake()->image('qr.png')]);
         $ch = PaymentChannel::first();
         $tor = SchoolService::where('name', 'like', 'Transcript%')->first();
         $account = StudentAccount::with('enrollment.student')->get()->first(fn ($a) => $a->enrollment->student->user_id);
