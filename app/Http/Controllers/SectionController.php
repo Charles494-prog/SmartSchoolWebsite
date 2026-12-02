@@ -375,7 +375,7 @@ class SectionController extends Controller
             $all = (clone $q)->whereIn('room', $gradeRooms)->get();
 
             return view('sections.rooms', $common + [
-                'rooms' => $gradeRooms, 'grade' => $grade,
+                'rooms' => $gradeRooms, 'grade' => $grade, 'canManage' => $staff,
                 'day' => (int) $request->query('day', min(5, now()->dayOfWeekIso)),
                 'slots' => $all,
             ]);

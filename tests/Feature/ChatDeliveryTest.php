@@ -113,4 +113,26 @@ class ChatDeliveryTest extends TestCase
         $this->getJson('/chat')->assertJson(['unread_messages' => 0]);
         $this->followingRedirects()->get('/dashboard')->assertOk()->assertSee('data-chat-badge', false);
     }
+
+    public function test_live_message_reaches_recipient_once_and_box_never_adds_it_twice(): void
+    {
+        [$a, $b, $c] = $this->pair();
+        $sent = [];
+        Event::listen(MessageSent::class, function (MessageSent $e) use (&$sent) {
+            $sent[] = $e;
+        });
+        $first = $this->actingAs($a)->postJson('/chat/'.$c->id, ['body' => 'First'])->assertOk()->json('id');
+        $this->assertCount(1, $sent);
+        $this->assertSame(['private-chat.user.'.$b->id], array_map(fn ($ch) => $ch->name, $sent[0]->broadcastOn()));
+        $this->assertSame($c->id, $sent[0]->broadcastWith()['conversation_id']);
+        $this->postJson('/chat/'.$c->id, ['body' => 'Second'])->assertOk();
+        // Two simultaneous refreshes (live event + "sent" whisper) ask with the same "after" id and get the same rows,
+        // so the chat box must merge by id and run one load at a time.
+        $rows = $this->actingAs($b)->getJson('/chat/'.$c->id.'?with_seen=1&after='.$first)->assertOk()->json('messages');
+        $this->assertSame(['Second'], array_column($rows, 'body'));
+        $html = $this->actingAs($a)->followingRedirects()->get('/dashboard')->getContent();
+        $this->assertStringContainsString('addMsgs(list)', $html);
+        $this->assertStringContainsString('if (this.loading) { this.loadAgain = true; return }', $html);
+        $this->assertStringNotContainsString('this.msgs.push(m)', $html);
+    }
 }
