@@ -7,19 +7,17 @@ use App\Models\Enrollment as EnrollmentModel;
 use App\Models\Guardian;
 use App\Models\Section;
 use App\Models\Student;
-use App\Models\User;
 use App\Notifications\GeneralNotice;
 use App\Support\Photo;
-use App\Support\Role;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
 class Enrollment
 {
     /**
-     * Approve an online application: creates the student, guardian, a parent portal
-     * account (if the email is new) and the enrollment. Returns [student, parentPassword|null].
+     * Approve an online application: creates the student, guardian (no login), the enrollment
+     * and the student's own account with a setup link. Returns [student, AccountInvite].
+     * Parents get their login later, when the student invites them.
      */
     public static function approve(Application $app, ?Section $section = null): array
     {
@@ -43,20 +41,9 @@ class Enrollment
                 }
             }
 
-            $password = null;
-            $user = User::where('email', $app->guardian_email)->first();
-            if (! $user) {
-                $password = Str::password(10, symbols: false);
-                $user = User::create([
-                    'name' => $app->guardian_name,
-                    'email' => $app->guardian_email,
-                    'phone' => $app->guardian_phone,
-                    'password' => $password,
-                    'role' => Role::PARENT,
-                    'must_change_password' => true,
-                ]);
-            }
-            $guardian = Guardian::firstOrCreate(['user_id' => $user->id], ['name' => $app->guardian_name, 'phone' => $app->guardian_phone, 'email' => $app->guardian_email, 'address' => $app->address]);
+            // The guardian is kept for the profile (name/phone/email) without a login; a sibling's guardian is reused.
+            $guardian = Guardian::where('email', $app->guardian_email)->first()
+                ?? Guardian::create(['name' => $app->guardian_name, 'phone' => $app->guardian_phone, 'email' => $app->guardian_email, 'address' => $app->address]);
             $student->guardians()->attach($guardian->id, ['relationship' => $app->guardian_relationship, 'is_primary' => true, 'is_emergency_contact' => true]);
 
             EnrollmentModel::create([
@@ -71,14 +58,16 @@ class Enrollment
             }
 
             $app->update(['status' => 'approved', 'student_id' => $student->id, 'reviewed_by' => auth()->id(), 'reviewed_at' => now()]);
-            $user->notify(new GeneralNotice(
+            // The student's own login: a one-time setup link, emailed and printable on the account slip.
+            $invite = AccountSetup::issueForStudent($student, $app->student_email);
+            $guardian->user?->notify(new GeneralNotice(
                 'Application approved',
-                "The application of {$student->first_name} ({$app->reference_no}) was approved. Log in to the parent portal to see the statement of account and class schedule.",
+                "The application of {$student->first_name} ({$app->reference_no}) was approved. They are now linked to your parent portal.",
                 '/portal',
                 true,
             ));
 
-            return [$student, $password];
+            return [$student, $invite];
         });
     }
 

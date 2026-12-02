@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\AccountInvite;
 use App\Models\User;
+use App\Services\AccountSetup;
 use App\Support\LiveReports;
 use App\Support\Nav;
 use Database\Seeders\DemoSeeder;
@@ -36,8 +38,10 @@ class WelcomeWizardTest extends TestCase
     {
         $student = User::where('email', 'student@school.test')->first();
         $this->actingAs($student)->post('/welcome', ['hidden' => ['Attendance'], 'live_reports' => 1, 'todo_home' => 1, 'parent_name' => 'Lorna Santos', 'parent_email' => 'lorna@example.com', 'parent_relationship' => 'Mother'])
-            ->assertRedirect()->assertSessionHas('ok', fn ($m) => str_contains($m, 'temporary password'));
+            ->assertRedirect()->assertSessionHas('ok', fn ($m) => str_contains($m, 'Invite sent'));
         $student->refresh();
+        $this->assertNull(User::where('email', 'lorna@example.com')->first(), 'no account until the parent accepts');
+        AccountSetup::complete(AccountInvite::where('email', 'lorna@example.com')->firstOrFail(), 'Secret-pass-1');
         $this->assertNotContains('Attendance', collect(Nav::for($student))->flatten(1)->pluck('label')->all());
         $this->assertTrue($student->pref('live_reports'));
         $parent = User::where('email', 'lorna@example.com')->first();

@@ -2,16 +2,15 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Guardian;
 use App\Models\SchoolService;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\AccountSetup;
 use App\Support\Nav;
 use App\Support\ParentAccess;
 use App\Support\Role;
 use App\Support\School;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 
 /**
  * Personal first-time setup for everyone except the Superadmin (who has the school setup).
@@ -95,22 +94,11 @@ class WelcomeController extends Controller
                 }
             }
         }
-        // A student invites a parent: the account is made here and linked to the student.
+        // A student invites a parent: an existing parent account is linked; otherwise an invite link is emailed.
         $msg = 'All set! You can change any of this later in My profile → Personal setup.';
         if ($u->role === Role::STUDENT && ! empty($d['parent_email']) && ($student = $u->student) && School::allows('parent_accounts')) {
-            $logins = $student->guardians()->whereNotNull('user_id')->count();
-            abort_if($logins >= 2, 422, 'A student can set up at most 2 parent accounts.');
-            $existing = User::where('email', $d['parent_email'])->first();
-            abort_if($existing && $existing->role !== Role::PARENT, 422, 'That email belongs to a staff or student account.');
-            $temp = Str::password(10, symbols: false);
-            $parent = $existing ?? User::create(['name' => $d['parent_name'] ?: 'Parent of '.$student->first_name, 'email' => $d['parent_email'], 'password' => $temp, 'role' => Role::PARENT, 'must_change_password' => true]);
-            $g = Guardian::firstOrCreate(['user_id' => $parent->id], ['name' => $parent->name, 'email' => $parent->email, 'phone' => $d['parent_phone'] ?? null]);
-            if (! empty($d['parent_phone']) && ! $g->phone) {
-                $g->update(['phone' => $d['parent_phone']]);
-            }
-            $student->guardians()->syncWithoutDetaching([$g->id => ['relationship' => ($d['parent_relationship'] ?? null) ?: 'Parent', 'is_primary' => $student->guardians()->doesntExist(),
-                'access' => json_encode($clean($d['new_access'] ?? $keys))]]);
-            $msg = $existing ? $parent->name.' is now linked to your account.' : 'Parent account made for '.$parent->email.' – temporary password: '.$temp.' (they change it on first sign-in).';
+            [$how, $parent] = AccountSetup::inviteParent($student, $d['parent_email'], $d['parent_name'] ?? null, $d['parent_phone'] ?? null, $d['parent_relationship'] ?? null, $d['new_access'] ?? $keys);
+            $msg = $how === 'linked' ? __('accounts.parent_linked', ['name' => $parent->name]) : __('accounts.parent_invited', ['email' => $d['parent_email']]);
         }
 
         return redirect($this->startUrl($u->fresh()))->with('ok', $msg);

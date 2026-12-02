@@ -29,14 +29,18 @@ class AuthController extends Controller
 
     public function login(Request $request)
     {
-        $data = $request->validate(['email' => 'required|email', 'password' => 'required']);
+        $data = $request->validate(['email' => 'required|string|max:150', 'password' => 'required']);
         $key = Str::lower($data['email']).'|'.$request->ip();
+        // Students may sign in with their student number (username) instead of an email.
+        if (! str_contains($data['email'], '@')) {
+            $data = ['username' => trim($data['email']), 'password' => $data['password']];
+        }
         if (RateLimiter::tooManyAttempts($key, 5)) {
             throw ValidationException::withMessages(['email' => 'Too many attempts. Try again in '.RateLimiter::availableIn($key).' seconds.']);
         }
         if (! Auth::attempt($data, $request->boolean('remember'))) {
             RateLimiter::hit($key, 60);
-            throw ValidationException::withMessages(['email' => 'Wrong email or password.']);
+            throw ValidationException::withMessages(['email' => __('accounts.wrong_login')]);
         }
         RateLimiter::clear($key);
         $user = $request->user();

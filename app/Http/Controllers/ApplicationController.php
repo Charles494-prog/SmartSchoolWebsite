@@ -44,6 +44,7 @@ class ApplicationController extends Controller
             'birthplace' => 'nullable|max:150',
             'address' => 'required|max:255',
             'previous_school' => 'nullable|required_if:applicant_type,transferee|max:200',
+            'student_email' => 'nullable|email|max:150',
             'guardian_name' => 'required|max:120',
             'guardian_relationship' => 'required|max:30',
             'guardian_phone' => ['required', 'regex:/^(\+?63|0)9\d{9}$/'],
@@ -142,13 +143,10 @@ class ApplicationController extends Controller
             return back()->with('error', 'This application was already approved.');
         }
         if ($request->decision === 'approve') {
-            [$student, $password] = Enrollment::approve($application, $request->section_id ? Section::find($request->section_id) : null);
-            $msg = "Approved. Student no. {$student->student_no} created.";
-            if ($password) {
-                $msg .= " Parent portal login: {$application->guardian_email} / temporary password: {$password} (give this to the parent; they must change it on first login).";
-            }
+            [$student, $invite] = Enrollment::approve($application, $request->section_id ? Section::find($request->section_id) : null);
 
-            return redirect()->route('students.show', $student)->with('ok', $msg);
+            return redirect()->route('students.account.slip', $student)->with('ok', __('accounts.approved', ['no' => $student->student_no])
+                .' '.($invite->email ? __('accounts.link_sent', ['email' => $invite->email]) : __('accounts.print_slip')));
         }
         $application->update(['status' => $request->decision === 'reject' ? 'rejected' : 'for_review', 'remarks' => $request->remarks, 'reviewed_by' => auth()->id(), 'reviewed_at' => now()]);
         if ($request->decision === 'reject') {

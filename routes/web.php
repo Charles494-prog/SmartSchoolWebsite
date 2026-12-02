@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AccountAccessController;
+use App\Http\Controllers\AccountSetupController;
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\AllocationController;
 use App\Http\Controllers\ApplicationController;
@@ -82,6 +83,11 @@ Route::get('/apply', [ApplicationController::class, 'create'])->name('apply.crea
 Route::post('/apply', [ApplicationController::class, 'store'])->middleware('throttle:10,60')->name('apply.store');
 Route::get('/apply/done', [ApplicationController::class, 'done'])->name('apply.done');
 Route::get('/apply/status', [ApplicationController::class, 'status'])->middleware('throttle:30,1')->name('apply.status');
+// One-time account setup links (student password / parent invite) and the slip's short code
+Route::get('/account/setup', [AccountSetupController::class, 'codeForm'])->name('account.setup.code');
+Route::post('/account/setup', [AccountSetupController::class, 'code'])->middleware('throttle:10,1')->name('account.setup.code.check');
+Route::get('/account/setup/{token}', [AccountSetupController::class, 'show'])->middleware(['signed', 'throttle:30,1'])->name('account.setup');
+Route::post('/account/setup/{token}', [AccountSetupController::class, 'store'])->middleware(['signed', 'throttle:10,1'])->name('account.setup.store');
 Route::get('/certificates/verify', [CertificateController::class, 'verify'])->middleware('throttle:30,1')->name('certificates.verify');
 
 Route::middleware('guest')->group(function () {
@@ -218,6 +224,8 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
     Route::post('/students/{student}/guardians', [StudentController::class, 'addGuardian'])->name('students.guardians.add');
     Route::delete('/students/{student}/guardians/{guardian}', [StudentController::class, 'removeGuardian'])->name('students.guardians.remove');
     Route::post('/students/{student}/account', [StudentController::class, 'studentAccount'])->name('students.account');
+    Route::get('/students/{student}/account-slip', [AccountSetupController::class, 'slip'])->name('students.account.slip');
+    Route::post('/students/{student}/account/resend', [AccountSetupController::class, 'resend'])->middleware('throttle:20,1')->name('students.account.resend');
     Route::post('/students/{student}/enroll', [StudentController::class, 'enroll'])->name('students.enroll');
     Route::post('/students/{student}/transfer', [StudentController::class, 'transferOut'])->name('students.transfer');
     Route::get('/students/{student}/photo', [StudentController::class, 'photo'])->name('students.photo');

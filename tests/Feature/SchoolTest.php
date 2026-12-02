@@ -154,7 +154,8 @@ class SchoolTest extends TestCase
         $this->as('registrar@school.test');
         $this->post("/applications/{$app->id}/decide", ['decision' => 'approve'])->assertRedirect();
         $student = Student::where('last_name', 'Salonga')->firstOrFail();
-        $this->assertTrue($student->guardians()->first()->user->hasRole('parent'));
+        $this->assertNull($student->guardians()->first()->user, 'parents get a login when the student invites them');
+        $this->assertSame('student', $student->user->role);
         $this->assertSame('approved', $app->fresh()->status);
         $this->assertNotNull($student->currentEnrollment());
     }

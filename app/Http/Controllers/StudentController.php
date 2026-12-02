@@ -17,6 +17,7 @@ use App\Models\SectionAllocation;
 use App\Models\Setting;
 use App\Models\Student;
 use App\Models\User;
+use App\Services\AccountSetup;
 use App\Services\Billing;
 use App\Services\Grading;
 use App\Support\PersonName;
@@ -288,20 +289,14 @@ class StudentController extends Controller
         return back()->with('ok', 'Guardian removed from this student.');
     }
 
-    /** Create (or reset) the student's own portal login. */
+    /** Create (or reset) the student's own portal login: a one-time setup link, never a password on screen. */
     public function studentAccount(Request $request, Student $student)
     {
         $this->authorizeEdit();
-        $request->validate(['email' => ['required', 'email', Rule::unique('users', 'email')->ignore($student->user_id)]]);
-        $password = Str::password(10, symbols: false);
-        if ($student->user) {
-            $student->user->update(['email' => $request->email, 'password' => $password, 'must_change_password' => true, 'is_active' => true]);
-        } else {
-            $user = User::create(['name' => $student->first_name.' '.$student->last_name, 'email' => $request->email, 'password' => $password, 'role' => Role::STUDENT, 'must_change_password' => true]);
-            $student->update(['user_id' => $user->id]);
-        }
+        $request->validate(['email' => ['nullable', 'email', 'max:150', Rule::unique('users', 'email')->ignore($student->user_id)]]);
+        $invite = AccountSetup::issueForStudent($student, $request->email);
 
-        return back()->with('ok', "Student portal login: {$request->email} / temporary password: {$password}");
+        return redirect()->route('students.account.slip', $student)->with('ok', $invite->email ? __('accounts.link_sent', ['email' => $invite->email]) : __('accounts.print_slip'));
     }
 
     public function enroll(Request $request, Student $student)

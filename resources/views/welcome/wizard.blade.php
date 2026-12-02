@@ -110,28 +110,7 @@
                             </div>
                         </div>
                     @endforeach
-                    @if(\App\Support\School::allows('parent_accounts'))
-                        <div class="rounded-xl border border-slate-200 p-4 dark:border-slate-700">
-                            <p class="font-semibold">Give a parent their own account <span class="font-normal text-slate-500">(optional)</span></p>
-                            <p class="mb-3 text-sm text-slate-500">You choose what they can see and do. They can never change your grades or records.</p>
-                            @php $parentLogins = $parents->filter(fn ($g) => $g->user)->count(); @endphp
-                            @if($parentLogins >= 2)<p class="rounded-lg bg-slate-50 p-3 text-sm text-slate-600 dark:bg-white/5 dark:text-slate-300">You already have 2 parent accounts – that's the most allowed. Ask the registrar if one needs to be changed.</p>@else
-                            <p class="mb-2 text-xs text-slate-600">You can add up to 2 parent accounts ({{ 2 - $parentLogins }} left).</p>
-                            <div class="grid gap-2 sm:grid-cols-2">
-                                <input name="parent_name" class="input" placeholder="Name">
-                                <input name="parent_phone" class="input" placeholder="Mobile number (for emergencies)" inputmode="tel">
-                                <input name="parent_email" type="email" class="input" placeholder="Email">
-                                <select name="parent_relationship" class="input"><option>Mother</option><option>Father</option><option>Guardian</option></select>
-                            </div>
-                            @endif
-                            <p class="mt-3 text-sm font-medium">What they can do</p>
-                            <div class="mt-1 grid gap-1.5 sm:grid-cols-2">
-                                @foreach(\App\Support\ParentAccess::LABELS as $k => $label)
-                                    <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="new_access[]" value="{{ $k }}" checked> {{ $label }}</label>
-                                @endforeach
-                            </div>
-                        </div>
-                    @endif
+                    @include('welcome._invite-parent')
                     @if($student)
                         @php $att = \App\Models\AttendanceRecord::where('student_id', $student->id)->whereNull('class_subject_id')->whereBetween('date', [now()->startOfMonth()->toDateString(), now()->toDateString()])->get(); @endphp
                         <div class="rounded-xl bg-slate-50 p-4 text-sm dark:bg-white/5"><p class="mb-2 font-semibold">What your parents will see – e.g. your attendance this month</p>
