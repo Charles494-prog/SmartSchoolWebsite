@@ -38,8 +38,19 @@
     <section class="space-y-3 border-t border-slate-100 pt-5 dark:border-white/10" x-data="{ on: @js($S('google_signin') === '1') }">
         <h3 class="text-sm font-semibold text-slate-900">Sign in with Google</h3>
         @if($google)
-            <label class="flex min-h-11 cursor-pointer items-center gap-3"><input type="hidden" name="google_signin" value="0"><input type="checkbox" name="google_signin" value="1" x-model="on" class="h-5 w-5 rounded border-slate-300"> <span class="text-sm">Let people sign in with their school Google account. Email and password keep working.</span></label>
+            <label class="flex min-h-11 cursor-pointer items-center gap-3"><input type="hidden" name="google_signin" value="0"><input type="checkbox" name="google_signin" value="1" x-model="on" class="h-5 w-5 rounded border-slate-300"> <span class="text-sm">{!! __('google.setup_toggle') !!}</span></label>
             <div x-show="on" x-cloak class="grid gap-4 sm:grid-cols-2">
+                <details class="rounded-lg border border-slate-200 p-3 text-sm text-slate-700 sm:col-span-2 dark:border-white/10 dark:text-slate-300">
+                    <summary class="min-h-11 cursor-pointer font-medium text-slate-900">{{ __('google.setup_howto') }}</summary>
+                    <ol class="mt-2 list-decimal space-y-1 pl-5">
+                        <li>{{ __('google.setup_step1') }}</li>
+                        <li>{{ __('google.setup_step2') }}</li>
+                        <li>{{ __('google.setup_step3') }}</li>
+                        <li>{{ __('google.setup_step4') }} <code class="break-all rounded bg-slate-100 px-1 font-mono text-xs dark:bg-white/10">{{ route('google.callback') }}</code></li>
+                        <li>{{ __('google.setup_step5') }}</li>
+                    </ol>
+                    <p class="mt-2 text-xs text-slate-500">{{ __('google.setup_note') }}</p>
+                </details>
                 <x-field name="google_client_id" label="Google client ID" :value="$S('google_client_id')" />
                 <div>
                     <label for="f_google_client_secret" class="label">Google client secret</label>

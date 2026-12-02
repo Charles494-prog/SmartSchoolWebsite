@@ -77,6 +77,23 @@
             </form>
         @endif
 
+        @if($u->role === \App\Support\Role::STUDENT && (\App\Services\GoogleSignIn::enabled() || $u->google_sub))
+            <div x-show="tab === 'security'" x-cloak class="mt-6 grid gap-6 lg:grid-cols-[16rem_1fr]">
+                <div>
+                    <h2 class="text-base font-semibold text-slate-900">{{ __('google.profile_title') }}</h2>
+                    <p class="mt-1 text-sm text-slate-500">{{ __('google.profile_intro') }}</p>
+                </div>
+                <div class="card flex flex-wrap items-center justify-between gap-4">
+                    <p class="text-sm text-slate-700 dark:text-slate-300">{{ $u->google_sub ? __('google.profile_linked') : __('google.profile_not_linked') }}</p>
+                    @if($u->google_sub)
+                        <form x-data method="post" action="{{ route('google.unlink') }}" data-confirm="{{ __('google.unlink_confirm') }}" data-confirm-verb="{{ __('google.unlink') }}" data-confirm-tone="danger">@csrf @method('delete')<button class="btn min-h-11">{{ __('google.unlink') }}</button></form>
+                    @elseif(\App\Services\GoogleSignIn::enabled())
+                        <form method="post" action="{{ route('google.link') }}">@csrf<button class="btn btn-primary min-h-11">{{ __('google.link') }}</button></form>
+                    @endif
+                </div>
+            </div>
+        @endif
+
         {{-- Security --}}
         <form x-show="tab === 'security'" x-cloak method="post" action="{{ route('profile.password') }}" class="mt-6 grid gap-6 lg:grid-cols-[16rem_1fr]">
             @csrf @method('put')

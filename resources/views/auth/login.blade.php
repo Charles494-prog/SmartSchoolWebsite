@@ -15,6 +15,11 @@
             <label class="flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" name="remember" class="rounded border-slate-300"> Keep me logged in</label>
             <button class="btn btn-primary w-full">Log in</button>
         </form>
+        @if(\App\Services\GoogleSignIn::enabled())
+            <div class="mt-6 flex items-center gap-3 text-xs text-slate-500"><span class="h-px flex-1 bg-slate-200 dark:bg-white/10"></span>{{ __('google.or') }}<span class="h-px flex-1 bg-slate-200 dark:bg-white/10"></span></div>
+            <a href="{{ route('google.redirect') }}" class="btn mt-4 min-h-11 w-full">{{ __('google.button') }}</a>
+        @endif
+        @error('google')<p class="field-error mt-2" role="alert">{{ $message }}</p>@enderror
         <p class="mt-6 text-center text-sm text-slate-500">Forgot your password? Ask the school office.</p>
         <div class="mt-10 border-t border-slate-200 pt-6 text-center text-sm text-slate-600">New student? <a href="{{ route('apply.create') }}" class="font-medium text-slate-900 underline underline-offset-2">Apply for admission</a></div>
     </div>

@@ -30,6 +30,7 @@ use App\Http\Controllers\FinanceSettingsController;
 use App\Http\Controllers\FirstRunController;
 use App\Http\Controllers\FormRecordsController;
 use App\Http\Controllers\GateController;
+use App\Http\Controllers\GoogleSignInController;
 use App\Http\Controllers\GradeApprovalController;
 use App\Http\Controllers\GradebookController;
 use App\Http\Controllers\HealthController;
@@ -87,6 +88,8 @@ Route::get('/apply/done', [ApplicationController::class, 'done'])->name('apply.d
 Route::get('/apply/status', [ApplicationController::class, 'status'])->middleware('throttle:30,1')->name('apply.status');
 Route::get('/certificates/verify', [CertificateController::class, 'verify'])->middleware('throttle:30,1')->name('certificates.verify');
 
+Route::get('/login/google/callback', [GoogleSignInController::class, 'callback'])->middleware('throttle:20,1')->name('google.callback');
+
 Route::middleware('guest')->group(function () {
     Route::get('/setup', [FirstRunController::class, 'show'])->name('first-run');
     Route::post('/setup', [FirstRunController::class, 'store'])->middleware('throttle:10,1')->name('first-run.store');
@@ -95,6 +98,7 @@ Route::middleware('guest')->group(function () {
     Route::get('/login/code', [AuthController::class, 'showVerify'])->name('login.verify');
     Route::post('/login/code', [AuthController::class, 'verify'])->middleware('throttle:20,1');
     Route::post('/login/code/resend', [AuthController::class, 'resendCode'])->middleware('throttle:6,1')->name('login.resend');
+    Route::get('/login/google', [GoogleSignInController::class, 'redirect'])->middleware('throttle:20,1')->name('google.redirect');
 });
 
 // ---------------------------------------------------------------- signed-in
@@ -110,6 +114,8 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('/profile/password', [ProfileController::class, 'password'])->middleware('throttle:10,1')->name('profile.password');
+    Route::post('/profile/google', [GoogleSignInController::class, 'link'])->middleware('throttle:10,1')->name('google.link');
+    Route::delete('/profile/google', [GoogleSignInController::class, 'unlink'])->middleware('throttle:10,1')->name('google.unlink');
     Route::post('/students/{student}/parent-access', [ParentAccessController::class, 'update'])->middleware(['role:admin,registrar,student', 'throttle:20,1'])->name('students.parent-access');
     Route::get('/profile/photo/{user}', [ProfileController::class, 'photo'])->name('profile.photo');
     Route::post('/language', [OnboardingController::class, 'locale'])->middleware('throttle:30,1')->name('locale.update');
