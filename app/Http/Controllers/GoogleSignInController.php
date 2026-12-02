@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\User;
 use App\Services\GoogleSignIn;
 use App\Support\Role;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\ValidationException;
@@ -86,15 +87,20 @@ class GoogleSignInController extends Controller
         if (! $user->is_active) {
             return $fail('inactive');
         }
+        if ($user->google_sub !== null && $user->google_sub !== $claims['sub']) {
+            return $fail('other_linked'); // this student linked a different Google account
+        }
         if ($user->google_sub === null) {
-            $taken = User::where('google_sub', $claims['sub'])->exists();
-            if (! $taken) {
+            try {
                 $user->forceFill(['google_sub' => $claims['sub']])->saveQuietly();
+            } catch (UniqueConstraintViolationException) {
+                return $fail('taken');
             }
         }
 
         Auth::login($user);
-        AuditLog::record('google_signin', $user, description: 'Signed in with Google');
+        // Two-step may still be pending, so this records the verified Google step, not a finished sign-in ('login' follows).
+        AuditLog::record('google_signin', $user, description: 'Google account verified for sign-in');
         try {
             return app(AuthController::class)->completeSignIn($request, $user, false, 'google');
         } catch (ValidationException $e) {
@@ -119,7 +125,11 @@ class GoogleSignInController extends Controller
         if (User::where('google_sub', $claims['sub'])->where('id', '!=', $u->id)->exists()) {
             return $fail('taken');
         }
-        $u->forceFill(['google_sub' => $claims['sub']])->saveQuietly();
+        try {
+            $u->forceFill(['google_sub' => $claims['sub']])->saveQuietly();
+        } catch (UniqueConstraintViolationException) {
+            return $fail('taken');
+        }
         AuditLog::record('google_linked', $u, description: 'Google account linked ('.$claims['email'].')');
 
         return redirect()->route('profile.edit')->with('ok', __('google.linked'));

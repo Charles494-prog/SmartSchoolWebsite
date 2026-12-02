@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Setting;
 use App\Support\School;
+use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -69,8 +70,15 @@ class GoogleSignIn
     public static function finish(string $code, string $verifier): array|string
     {
         try {
+            $secret = Crypt::decryptString((string) Setting::get('google_client_secret'));
+        } catch (DecryptException $e) {
+            report($e);
+
+            return 'secret'; // e.g. APP_KEY changed: the admin must re-enter the secret
+        }
+        try {
             $res = Http::asForm()->timeout(10)->post(self::TOKEN_URL, [
-                'code' => $code, 'client_id' => self::clientId(), 'client_secret' => Crypt::decryptString((string) Setting::get('google_client_secret')),
+                'code' => $code, 'client_id' => self::clientId(), 'client_secret' => $secret,
                 'redirect_uri' => self::redirectUri(), 'grant_type' => 'authorization_code', 'code_verifier' => $verifier,
             ]);
         } catch (\Throwable $e) {
@@ -92,7 +100,9 @@ class GoogleSignIn
             return 'failed';
         }
         $email = strtolower($c['email']);
-        if (self::domains() && ! in_array(Str::after($email, '@'), self::domains(), true)) {
+        // Email + email_verified alone does not prove Google owns a non-Gmail address; the hd claim does.
+        if (self::domains() && (! in_array(Str::after($email, '@'), self::domains(), true)
+            || ! in_array(strtolower((string) ($c['hd'] ?? '')), self::domains(), true))) {
             return 'domain';
         }
 

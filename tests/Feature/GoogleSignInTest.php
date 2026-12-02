@@ -4,10 +4,14 @@ namespace Tests\Feature;
 
 use App\Models\Setting;
 use App\Models\User;
+use App\Notifications\SignInCode;
 use App\Services\GoogleSignIn;
+use App\Support\SchoolMail;
+use App\Support\TwoStep;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class GoogleSignInTest extends TestCase
@@ -26,6 +30,7 @@ class GoogleSignInTest extends TestCase
         Setting::put('google_client_id', self::CLIENT);
         Setting::put('google_client_secret', Crypt::encryptString('shh'));
         Setting::put('google_domains', '');
+        Http::fake([GoogleSignIn::TOKEN_URL => fn () => Http::response(['access_token' => 'x', 'id_token' => $this->token($this->claims)])]);
     }
 
     private function token(array $claims = []): string
@@ -36,9 +41,12 @@ class GoogleSignInTest extends TestCase
         return $b(['alg' => 'RS256']).'.'.$b($c).'.sig';
     }
 
+    /** Claims for the next token response. One closure stub reads this, since later Http::fake() stubs never win over earlier ones. */
+    private array $claims = [];
+
     private function fakeGoogle(array $claims = []): void
     {
-        Http::fake([GoogleSignIn::TOKEN_URL => Http::response(['access_token' => 'x', 'id_token' => $this->token($claims)])]);
+        $this->claims = $claims;
     }
 
     /** Starts the flow and returns the state Google would send back. */
@@ -133,17 +141,71 @@ class GoogleSignInTest extends TestCase
             $this->googleReturns($this->start())->assertSessionHasErrors(['google' => __('google.failed')]);
             $this->assertGuest();
         }
+        Http::assertSentCount(4);
     }
 
-    public function test_unknown_and_placeholder_emails_are_refused_and_never_created(): void
+    public function test_unknown_email_is_refused_and_never_created(): void
     {
         $this->fakeGoogle(['email' => 'new@school.edu.ph']);
         $this->googleReturns($this->start())->assertSessionHasErrors(['google' => __('google.unknown')]);
-        User::factory()->create(['role' => 'student', 'email' => 'x@no-email.invalid']);
+        $this->assertGuest();
+        $this->assertDatabaseMissing('users', ['email' => 'new@school.edu.ph']);
+    }
+
+    public function test_placeholder_email_never_matches_an_existing_student(): void
+    {
+        $s = User::factory()->create(['role' => 'student', 'email' => 'x@no-email.invalid']);
         $this->fakeGoogle(['email' => 'x@no-email.invalid']);
         $this->googleReturns($this->start())->assertSessionHasErrors(['google' => __('google.unknown')]);
         $this->assertGuest();
-        $this->assertDatabaseMissing('users', ['email' => 'new@school.edu.ph']);
+        $this->assertNull($s->fresh()->google_sub);
+    }
+
+    public function test_email_match_is_refused_when_student_linked_another_google_account(): void
+    {
+        $s = User::factory()->create(['role' => 'student', 'email' => 'ana@school.edu.ph', 'google_sub' => 'g-owner']);
+        $this->fakeGoogle(['sub' => 'g-attacker']);
+        $this->googleReturns($this->start())->assertSessionHasErrors(['google' => __('google.other_linked')]);
+        $this->assertGuest();
+        $this->assertSame('g-owner', $s->fresh()->google_sub);
+    }
+
+    public function test_domains_require_a_matching_hd_claim(): void
+    {
+        Setting::put('google_domains', 'school.edu.ph');
+        $s = User::factory()->create(['role' => 'student', 'email' => 'ana@school.edu.ph']);
+        foreach ([[], ['hd' => 'other.edu.ph']] as $claims) { // consumer account (no hd) or another Workspace
+            $this->fakeGoogle($claims);
+            $this->googleReturns($this->start())->assertSessionHasErrors(['google' => __('google.domain')]);
+            $this->assertGuest();
+        }
+        $this->fakeGoogle(['hd' => 'school.edu.ph']);
+        $this->googleReturns($this->start())->assertRedirect(route('portal'));
+        $this->assertAuthenticatedAs($s);
+    }
+
+    public function test_two_step_is_required_after_google(): void
+    {
+        Notification::fake();
+        SchoolMail::save(['mail_host' => 'smtp.example.com', 'mail_port' => 587, 'mail_encryption' => 'tls', 'mail_username' => 'u', 'mail_password' => 'p@ss', 'mail_from_address' => 'noreply@example.com', 'mail_from_name' => 'School']);
+        Setting::put('two_step', 'all');
+        $s = User::factory()->create(['role' => 'student', 'email' => 'ana@school.edu.ph']);
+        $this->assertTrue(TwoStep::requiredFor($s->fresh()));
+        $this->fakeGoogle();
+        $this->googleReturns($this->start())->assertRedirect(route('login.verify'))->assertSessionHas('two_step.id', $s->id);
+        $this->assertGuest();
+        $this->assertNull($s->fresh()->last_login_at);
+        $this->assertDatabaseMissing('audit_logs', ['action' => 'login', 'user_id' => $s->id]);
+        Notification::assertSentTo($s, SignInCode::class);
+    }
+
+    public function test_unreadable_secret_says_so(): void
+    {
+        Setting::put('google_client_secret', 'not-encrypted');
+        User::factory()->create(['role' => 'student', 'email' => 'ana@school.edu.ph']);
+        $this->googleReturns($this->start())->assertSessionHasErrors(['google' => __('google.secret')]);
+        $this->assertGuest();
+        Http::assertNothingSent();
     }
 
     public function test_student_links_and_unlinks_from_profile(): void
