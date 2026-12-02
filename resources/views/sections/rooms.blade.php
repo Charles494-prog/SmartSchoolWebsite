@@ -24,13 +24,15 @@
                 @endforeach
             </nav>
             <a href="{{ route('timetable') }}" class="btn min-h-11">Week views</a>
-            <a href="{{ route('crud.index', ['rooms', 'grade_level_id' => $grade]) }}" class="text-sm text-slate-600 hover:text-slate-900 hover:underline dark:text-slate-300">Manage rooms</a>
+            @if($canManage)
+                <a href="{{ route('crud.index', ['rooms', 'grade_level_id' => $grade]) }}" class="text-sm text-slate-600 hover:text-slate-900 hover:underline dark:text-slate-300">Manage rooms</a>
+            @endif
         </div>
 
         @if($levels->isEmpty())
-            <div class="card"><x-empty icon="layers" title="No sections yet" text="Create sections first, then generate their rooms."><a href="{{ route('sections.index') }}" class="btn btn-primary min-h-11">Classes &amp; sections</a></x-empty></div>
+            <div class="card"><x-empty icon="layers" title="No sections yet" text="Create sections first, then generate their rooms.">@if($canManage)<a href="{{ route('sections.index') }}" class="btn btn-primary min-h-11">Classes &amp; sections</a>@endif</x-empty></div>
         @elseif($rooms->isEmpty())
-            <div class="card"><x-empty icon="home" title="{{ $gradeName }} has no rooms yet" text="Generate one room per section from the Rooms page."><a href="{{ route('crud.index', 'rooms') }}" class="btn btn-primary min-h-11">Generate rooms</a></x-empty></div>
+            <div class="card"><x-empty icon="home" title="{{ $gradeName }} has no rooms yet" text="Generate one room per section from the Rooms page.">@if($canManage)<a href="{{ route('crud.index', 'rooms') }}" class="btn btn-primary min-h-11">Generate rooms</a>@endif</x-empty></div>
         @else
             @include('sections._grid', ['cols' => $rooms->mapWithKeys(fn ($r) => [$r => $r])->all(), 'byCol' => $dayByRoom, 'nowCols' => $day === now()->dayOfWeekIso ? $rooms->all() : [],
                 'colLink' => fn ($r) => route('timetable', ['room' => $r]), 'line2' => fn ($s) => $s->classSubject->section->name.' · '.($s->classSubject->teacher?->name ?? 'No teacher')])

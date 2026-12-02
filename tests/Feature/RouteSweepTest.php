@@ -106,6 +106,28 @@ class RouteSweepTest extends TestCase
         }
     }
 
+    public function test_principal_and_dean_do_not_see_honors_or_timetable_write_controls(): void
+    {
+        $this->seed(DemoSeeder::class);
+        $writeRoutes = ['/honors/awards', '/honors/nominations', '/honors/sections/', '/toggle', 'Add to the award list', 'Give this award'];
+        foreach ([Role::PRINCIPAL, Role::DEAN] as $role) {
+            $this->actingAs(User::factory()->create(['role' => $role, 'onboarded_at' => now(), 'is_active' => true, 'must_change_password' => false]));
+            foreach (['/honors', '/honors?scope=section', '/honors?scope=school'] as $url) {
+                $html = $this->get($url)->assertOk()->getContent();
+                foreach ($writeRoutes as $needle) {
+                    $this->assertStringNotContainsString($needle, $html, "$role sees $needle on $url");
+                }
+            }
+            $html = $this->get('/timetable?room=__none__')->assertOk()->getContent();
+            $this->assertStringNotContainsString(route('crud.index', 'rooms'), $html);
+            $this->assertStringNotContainsString(route('sections.index'), $html);
+        }
+
+        // Admin still gets the award controls.
+        $this->actingAs(User::where('role', Role::ADMIN)->first());
+        $this->get('/honors?scope=section')->assertOk()->assertSee('Add to the award list');
+    }
+
     public function test_head_without_a_department_is_not_shown_approval_links_that_would_403(): void
     {
         $this->seed(DemoSeeder::class);

@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'title' => 'Pag-iingat ng personal data',
+    'intro' => 'Ang Superadmin lang ang puwedeng magpalit nito. Tumatakbo ito gabi-gabi kasama ng ibang clean-up rules.',
+    'access_title' => 'Record kung sino ang tumingin o nag-export ng personal data',
+    'access_help' => 'Tuwing may magbubukas ng student profile, health, guidance o discipline record, o mag-e-export ng personal data, nakatala ito sa activity log.',
+    'access_keep' => 'Itago ang mga entry na ito',
+    'forever' => 'Habambuhay (recommended)',
+    'after_years' => 'I-delete pagkalipas ng :n taon',
+    'access_warn' => 'Gabi-gabing nade-delete nang tuluyan ang mas lumang entry. Hindi mo na makikita kung sino ang tumingin sa record bago noon.',
+    'grad_title' => 'Graduated students',
+    'grad_help' => 'Ano ang mangyayari sa record ng student pagka-graduate niya.',
+    'grad_full' => 'Itago ang buong record',
+    'grad_full_help' => 'Walang buburahin.',
+    'grad_minimal' => 'Itago lang ang basic',
+    'grad_minimal_help' => 'Maiiwan ang pangalan, LRN, student number, petsa ng graduation at grades. Buburahin ang guardians at parent logins, ang admission form at mga in-upload na dokumento, health, guidance, discipline, attendance details, measurements, ibang ID numbers, photo, address at contact details. Itatabi ang payment records.',
+    'grad_delete' => 'I-delete ang record pagkalipas ng ilang taon',
+    'grad_delete_help' => 'Ide-delete ang buong record, kasama ang grades at student login, kapag lumipas na ang napiling bilang ng taon mula graduation. Hindi kailanman ide-delete ang graduate na may billing record (payments, receipt o balance): itatabi sila bilang minimal record para kumpleto ang financial records.',
+    'grad_years' => 'I-delete ang record ng graduates',
+    'grad_warn' => 'Hindi na maibabalik ang nabura, maliban sa lumang backup. Laging itinatabi ang payment records.',
+    'confirm' => 'I-save ang rules na ito? Tuluyang mabubura ang data na sakop ng delete rule sa susunod na nightly clean-up. Laging itinatabi ang payment records.',
+    'save' => 'I-save ang rules',
+    'saving' => 'Sine-save…',
+    'saved' => 'Na-save. Gagana ang bagong rules sa susunod na nightly clean-up.',
+];

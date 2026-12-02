@@ -49,6 +49,7 @@ use App\Http\Controllers\PortalEnlistController;
 use App\Http\Controllers\PostCommentController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\QuizController;
+use App\Http\Controllers\RetentionSettingsController;
 use App\Http\Controllers\RoomBookingController;
 use App\Http\Controllers\ScheduleSettingsController;
 use App\Http\Controllers\ScholarshipController;
@@ -528,9 +529,11 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
             $key = $r->validate(['pack' => ['required', Rule::in(array_keys(CountryPack::all()))]])['pack'];
             CountryPack::apply($key);
 
-            return redirect()->route('crud.index', 'identifier-types')->with('ok', 'Country preset switched. Review the IDs below.');
+            return redirect()->route('crud.index', 'identifier-types')->with('ok', __('crud.flash_country_pack'));
         })->name('country-pack.apply');
         Route::get('/settings/data', [DataSettingsController::class, 'edit'])->name('data-settings.edit');
+        Route::get('/settings/retention', [RetentionSettingsController::class, 'edit'])->name('retention.edit');
+        Route::post('/settings/retention', [RetentionSettingsController::class, 'update'])->middleware('throttle:30,1')->name('retention.update');
         Route::get('/settings/data/migrate', [DataMigrationController::class, 'index'])->name('data-migrate.index');
         Route::post('/settings/data/migrate/export', [DataMigrationController::class, 'export'])->middleware('throttle:5,1')->name('data-migrate.export');
         Route::get('/settings/data/migrate/download/{export}', [DataMigrationController::class, 'download'])->middleware(['signed', 'throttle:20,1'])->name('data-migrate.download');

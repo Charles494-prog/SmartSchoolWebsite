@@ -7,7 +7,7 @@
     <div class="mx-auto max-w-3xl">
         <a href="{{ route('crud.index', $slug) }}" class="mb-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-slate-900"><x-icon name="arrow-left" class="h-4 w-4" />{{ $r['title'] }}</a>
         <h1 class="h1">{{ $model ? 'Edit' : 'Add' }} {{ $r['singular'] }}</h1>
-        <p class="muted mt-1 mb-6">Fields marked <span class="text-rose-600">*</span> are required.</p>
+        <p class="muted mt-1 mb-6">{!! __('crud.required_note') !!}</p>
 
         <form method="post" action="{{ $model ? route('crud.update', [$slug, $model->id]) : route('crud.store', $slug) }}" class="space-y-5"
               x-data="{ busy: false, vals: {} @if($sum), get total() { return {{ collect($sum['fields'])->map(fn ($n) => "(Number(this.vals['$n']) || 0)")->implode(' + ') }} }@endif }"
@@ -29,7 +29,7 @@
                                 $inSum = $sum && in_array($f['name'], $sum['fields'], true);
                             @endphp
                             @if($model && ($f['locked'] ?? false))
-                                <div><div class="label">{{ $f['label'] }}</div><div class="flex min-h-11 items-center gap-2 rounded-xl bg-slate-50 px-3.5 text-sm text-slate-700 ring-1 ring-slate-200"><x-icon name="key" class="h-4 w-4 text-slate-400" /> {{ isset($f['options']) ? ($f['options']()[$value] ?? $value) : $value }}</div><p class="mt-1 text-xs text-slate-500">Can't be changed – add a new record instead.</p></div>
+                                <div><div class="label">{{ $f['label'] }}</div><div class="flex min-h-11 items-center gap-2 rounded-xl bg-slate-50 px-3.5 text-sm text-slate-700 ring-1 ring-slate-200"><x-icon name="key" class="h-4 w-4 text-slate-400" /> {{ isset($f['options']) ? ($f['options']()[$value] ?? $value) : $value }}</div><p class="mt-1 text-xs text-slate-500">{{ __('crud.locked_note') }}</p></div>
                                 @continue
                             @endif
                             @if($type === 'checkbox')
@@ -53,7 +53,7 @@
             @endforeach
 
             <div class="sticky bottom-0 z-10 -mx-4 flex items-center justify-end gap-2 border-t border-slate-200 bg-white/90 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-2xl sm:border sm:shadow-sm dark:border-white/10 dark:bg-slate-900/90">
-                <a href="{{ route('crud.index', $slug) }}" class="btn min-h-11">Cancel</a>
+                <a href="{{ route('crud.index', $slug) }}" class="btn min-h-11">{{ __('crud.cancel') }}</a>
                 <button class="btn btn-primary min-h-11" :disabled="busy"><span x-text="busy ? 'Saving…' : 'Save {{ $r['singular'] }}'">Save {{ $r['singular'] }}</span></button>
             </div>
         </form>
@@ -61,10 +61,10 @@
         @if($model)
             <section class="mt-8 rounded-2xl p-5 ring-1 ring-rose-200 dark:ring-rose-500/30">
                 <div class="flex flex-wrap items-center gap-4">
-                    <div class="flex-1"><h2 class="text-sm font-semibold text-slate-900">Delete this {{ $r['singular'] }}</h2><p class="text-sm text-slate-500">This cannot be undone. It is recorded in the activity log.</p></div>
+                    <div class="flex-1"><h2 class="text-sm font-semibold text-slate-900">{{ __('crud.delete_this', ['thing' => $r['singular']]) }}</h2><p class="text-sm text-slate-500">{{ __('crud.delete_note') }}</p></div>
                     <form method="post" action="{{ route('crud.destroy', [$slug, $model->id]) }}" x-data data-confirm="Delete this {{ $r['singular'] }}? This cannot be undone." data-confirm-verb="Delete {{ $r['singular'] }}">
                         @csrf @method('delete')
-                        <button class="btn min-h-11 text-rose-600 ring-rose-200 hover:bg-rose-50"><x-icon name="trash" class="h-4 w-4" /> Delete</button>
+                        <button class="btn min-h-11 text-rose-600 ring-rose-200 hover:bg-rose-50"><x-icon name="trash" class="h-4 w-4" /> {{ __('crud.delete') }}</button>
                     </form>
                 </div>
             </section>
