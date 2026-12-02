@@ -36,7 +36,7 @@
                 <div class="flex-1 text-base font-bold">Chats</div>
                 <button type="button" x-show="canNotify" x-cloak x-on:click="askNotify()" class="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-white/10" title="{{ __('chat.notify_on') }}" aria-label="{{ __('chat.notify_on') }}"><x-icon name="bell" class="h-5 w-5" /></button>
                 <button @click="picking = !picking; if (picking) loadContacts()" class="rounded-lg p-1.5 text-brand-600 hover:bg-brand-50" title="New chat"><x-icon name="plus" class="h-5 w-5" /></button>
-                @unless($full)<button @click="open=false" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100" title="Close"><x-icon name="x" class="h-5 w-5" /></button>@endunless
+                @unless($full)<button @click="open=false" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100" title="{{ __('chat.close') }}"><x-icon name="x" class="h-5 w-5" /></button>@endunless
             </div>
             <div x-show="picking" class="border-b border-slate-100 p-3 dark:border-white/10">
                 <input x-model="q" @input.debounce.250ms="loadContacts()" class="input" placeholder="Search people you can message…">
@@ -62,7 +62,7 @@
                     </button>
                 </template>
                 <div x-show="!list.length && !picking" class="px-4 py-10 text-center text-sm text-slate-500">
-                    No chats yet.<br><button @click="picking=true; loadContacts()" class="link mt-2">Start a chat</button>
+                    {{ __('chat.no_chats') }}<br><button @click="picking=true; loadContacts()" class="link mt-2">{{ __('chat.start_chat') }}</button>
                 </div>
             </div>
         </div>
@@ -71,10 +71,10 @@
         <div x-show="current" class="flex min-h-0 flex-1 flex-col">
             <template x-if="current">
                 <div class="flex items-center gap-3 border-b border-slate-100 px-3 py-2.5 dark:border-white/10">
-                    @unless($full)<button @click="current=null; refreshList()" class="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100" title="Back"><x-icon name="chevron-left" class="h-5 w-5" /></button>@endunless
+                    @unless($full)<button @click="current=null; refreshList()" class="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100" title="{{ __('chat.back') }}"><x-icon name="chevron-left" class="h-5 w-5" /></button>@endunless
                     <span class="flex h-9 w-9 items-center justify-center rounded-full bg-brand-600 text-xs font-bold text-white" x-text="current.with.initials"></span>
                     <span class="min-w-0 flex-1"><span class="block truncate text-sm font-semibold" x-text="current.with.name"></span><span class="block text-xs text-slate-500" x-text="current.with.role"></span></span>
-                    @unless($full)<button @click="open=false" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100" title="Close"><x-icon name="x" class="h-5 w-5" /></button>@endunless
+                    @unless($full)<button @click="open=false" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100" title="{{ __('chat.close') }}"><x-icon name="x" class="h-5 w-5" /></button>@endunless
                 </div>
             </template>
             <div x-ref="scroll" class="flex-1 space-y-1.5 overflow-y-auto bg-slate-50/60 p-3 dark:bg-white/[.02]">
@@ -92,7 +92,7 @@
                         <div x-show="m.mine && i === msgs.length - 1 && m.id !== seenUpto" class="mt-0.5 text-right text-[11px] text-slate-500" x-text="m.id > 0 ? t.delivered : t.sent"></div>
                     </div>
                 </template>
-                <p x-show="current && !msgs.length" class="py-8 text-center text-sm text-slate-500">Say hello to start the conversation.</p>
+                <p x-show="current && !msgs.length" class="py-8 text-center text-sm text-slate-500">{{ __('chat.say_hello') }}</p>
             </div>
             <div x-show="typingName" x-cloak class="flex justify-start px-3 pb-1" aria-live="polite">
                 <span class="sr-only" x-text="typingName && t.typing.replace(':name', typingName)"></span>
@@ -101,7 +101,7 @@
                 </div>
             </div>
             <form @submit.prevent="send()" class="flex items-end gap-2 border-t border-slate-100 p-2.5 dark:border-white/10">
-                <textarea x-model="draft" x-on:input="whisperTyping()" @keydown.enter.prevent="if (!$event.shiftKey) send(); else draft += '\n'" rows="1" class="input max-h-28 resize-none" placeholder="Type a message…"></textarea>
+                <textarea x-model="draft" x-on:input="whisperTyping()" @keydown.enter.prevent="if (!$event.shiftKey) send(); else draft += '\n'" rows="1" class="input max-h-28 resize-none" placeholder="{{ __('chat.type_message') }}"></textarea>
                 <button class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-600 text-white hover:bg-brand-700 disabled:opacity-40" :disabled="!draft.trim() || sending" aria-label="Send">
                     <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>
                 </button>
@@ -109,7 +109,7 @@
         </div>
         @if($full)
             <div x-show="!current" class="hidden flex-1 items-center justify-center text-center text-sm text-slate-500 md:flex">
-                <div><div class="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-500"><x-icon name="message" class="h-7 w-7" /></div>Pick a chat on the left, or press + to start one.</div>
+                <div><div class="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-50 text-brand-500"><x-icon name="message" class="h-7 w-7" /></div>{{ __('chat.pick_chat') }}</div>
             </div>
         @endif
     </div>
