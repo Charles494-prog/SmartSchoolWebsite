@@ -123,7 +123,7 @@
         const posKey = 'chat-pos-' + cfg.uid;
         const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} } };
         return {
-            open: full, list: [], unread: 0, unreadMessages: 0, current: null, msgs: [], draft: '', sending: false, picking: false, contacts: [], q: '', timer: null,
+            open: full, list: [], unread: 0, unreadMessages: 0, current: null, msgs: [], loading: false, reload: false, reloadScroll: false, draft: '', sending: false, picking: false, contacts: [], q: '', timer: null,
             t: cfg.t, pos: null, drag: null, moved: false, preview: null, previewTimer: null, echo: null, typingName: '', typingTimer: null, seenUpto: 0, seenAt: null, lastWhisper: 0, convChannel: null,
             canNotify: 'Notification' in window && Notification.permission === 'default',
             get badge() { return this.unreadMessages > 9 ? '9+' : (this.unreadMessages ? String(this.unreadMessages) : '') },
@@ -237,14 +237,30 @@
                 this.picking = false; this.q = ''; this.select({ id: d.id, with: d.with }); this.refreshList();
             },
             openWith(detail) { this.open = true; if (detail && detail.to) this.startWith({ id: detail.to }) },
-            select(c) { this.current = c; this.msgs = []; this.loadMsgs(true); this.joinConversation(c.id) },
+            select(c) { this.current = c; this.msgs = []; this.reload = false; this.loadMsgs(true); this.joinConversation(c.id) },
+            // Live events, whispers and polling can all ask for new messages at once. Run one fetch at a time
+            // (queue one more if asked meanwhile) and never add a message twice: duplicate x-for keys stop
+            // Alpine from rendering the list, which looked like "messages only arrive after reload".
             async loadMsgs(scroll) {
-                const after = this.msgs.length ? this.msgs[this.msgs.length - 1].id : 0;
+                if (this.loading) { this.reload = true; this.reloadScroll ||= scroll; return }
+                this.loading = true;
+                try { await this.fetchMsgs(scroll) } finally { this.loading = false }
+                if (this.reload) { const s = this.reloadScroll; this.reload = false; this.reloadScroll = false; if (this.current) this.loadMsgs(s) }
+            },
+            addMsgs(list) {
+                const have = new Set(this.msgs.map(m => m.id));
+                const fresh = list.filter(m => !have.has(m.id));
+                if (fresh.length) this.msgs.push(...fresh);
+                return fresh;
+            },
+            async fetchMsgs(scroll) {
+                const after = this.msgs.length ? Math.max(...this.msgs.map(m => m.id)) : 0;
                 const id = this.current.id;
                 const d = await json('{{ url('/chat') }}/' + id + '?with_seen=1&after=' + after);
-                const fresh = d.messages; this.seenUpto = d.seen_upto; this.seenAt = d.seen_at;
                 if (!this.current || this.current.id !== id) return;
-                if (fresh.length) { this.msgs.push(...fresh); scroll = true }
+                this.seenUpto = d.seen_upto; this.seenAt = d.seen_at;
+                const fresh = this.addMsgs(d.messages);
+                if (fresh.length) scroll = true;
                 if (scroll) this.$nextTick(() => this.$refs.scroll.scrollTop = this.$refs.scroll.scrollHeight);
                 const c = this.list.find(x => x.id === id); if (c && c.unread) { c.unread = false; this.unread = Math.max(0, this.unread - 1); this.refreshList(true) }
                 if (fresh.length && fresh.some(m => !m.mine)) { this.typingName = ''; try { this.echo?.private('conversation.' + id).whisper('seen', {}) } catch (e) {} }
@@ -254,7 +270,7 @@
                 this.sending = true;
                 try {
                     const m = await json('{{ url('/chat') }}/' + this.current.id, { method: 'POST', body: JSON.stringify({ body }) });
-                    this.msgs.push(m); this.draft = '';
+                    this.addMsgs([m]); this.draft = '';
                     try { this.echo?.private('conversation.' + this.current.id).whisper('sent', { id: m.id }) } catch (e) {}
                     this.$nextTick(() => this.$refs.scroll.scrollTop = this.$refs.scroll.scrollHeight);
                     this.refreshList();

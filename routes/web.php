@@ -525,7 +525,7 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
             $key = $r->validate(['pack' => ['required', Rule::in(array_keys(CountryPack::all()))]])['pack'];
             CountryPack::apply($key);
 
-            return redirect()->route('crud.index', 'identifier-types')->with('ok', 'Country preset switched. Review the IDs below.');
+            return redirect()->route('crud.index', 'identifier-types')->with('ok', __('crud.flash_country_pack'));
         })->name('country-pack.apply');
         Route::get('/settings/data', [DataSettingsController::class, 'edit'])->name('data-settings.edit');
         Route::get('/settings/data/migrate', [DataMigrationController::class, 'index'])->name('data-migrate.index');

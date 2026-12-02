@@ -187,7 +187,7 @@ class SectionController extends Controller
         $sections = Section::where('school_year_id', SchoolYear::current()?->id)->where('grade_level_id', $g->id)->count();
         $made = Timetable::generateRooms($g, max(1, $sections) + (int) ($d['spare'] ?? 0));
 
-        return back()->with('ok', $made ? 'Created '.implode(', ', $made).'.' : "{$g->name} already has these rooms – nothing new to create.");
+        return back()->with('ok', $made ? __('crud.flash_rooms_created', ['rooms' => implode(', ', $made)]) : __('crud.flash_rooms_exist', ['grade' => $g->name]));
     }
 
     public function removeStudent(Section $section, Enrollment $enrollment)

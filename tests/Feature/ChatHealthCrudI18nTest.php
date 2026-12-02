@@ -2,7 +2,9 @@
 
 namespace Tests\Feature;
 
+use App\Models\Room;
 use App\Models\User;
+use App\Support\CountryPack;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -52,5 +54,31 @@ class ChatHealthCrudI18nTest extends TestCase
 
         $form = $this->actingAs($u)->get(route('crud.create', 'rooms'))->assertOk();
         $this->assertNoEnglish($form, ['are required.', 'class="btn min-h-11">Cancel</a>']);
+    }
+
+    public function test_crud_flash_messages_and_setup_headings_are_in_filipino(): void
+    {
+        $u = $this->filAdmin();
+        $room = Room::create(['name' => 'ZzRoom'.random_int(1000, 9999)]);
+        $this->actingAs($u)->delete(route('crud.destroy', ['rooms', $room->id]))
+            ->assertSessionHas('ok', fn ($m) => str_contains($m, 'Na-delete') || str_contains($m, 'Nailipat sa trash'));
+        $this->actingAs($u)->post(route('crud.bulk-destroy', 'rooms'), [])
+            ->assertSessionHasErrors(['ids' => __('crud.flash_select_rows', [], 'fil')]);
+        $this->actingAs($u)->post(route('country-pack.apply'), ['pack' => array_key_first(CountryPack::all())])
+            ->assertSessionHas('ok', __('crud.flash_country_pack', [], 'fil'));
+        $this->actingAs($u)->get(route('school-setup.edit', 'chat'))->assertOk()
+            ->assertSee(__('setup.sections.chat.desc', [], 'fil'))
+            ->assertSee(__('setup.sections.data.title', [], 'fil'))
+            ->assertDontSee('How chat messages reach people.');
+        $this->assertNotSame(__('crud.flash_in_use', ['thing' => 'x'], 'en'), __('crud.flash_in_use', ['thing' => 'x'], 'fil'));
+    }
+
+    public function test_chat_box_never_adds_the_same_message_twice(): void
+    {
+        $html = $this->actingAs($this->filAdmin())->get('/messages')->assertOk()->getContent();
+        // Concurrent live event + whisper + poll must not push duplicate ids (duplicate x-for keys froze the list).
+        $this->assertStringContainsString('addMsgs(list)', $html);
+        $this->assertStringContainsString('if (this.loading) { this.reload = true', $html);
+        $this->assertStringNotContainsString('this.msgs.push(m)', $html);
     }
 }
