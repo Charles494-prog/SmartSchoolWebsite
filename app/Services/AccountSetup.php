@@ -12,6 +12,7 @@ use App\Notifications\AccountSetupLink;
 use App\Notifications\ParentInvite;
 use App\Support\ParentAccess;
 use App\Support\Role;
+use App\Support\School;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
@@ -38,12 +39,17 @@ class AccountSetup
      * Make sure the student has a login (username = student number; email = theirs, if given)
      * and issue a fresh setup link. Earlier unused links stop working.
      */
-    public static function issueForStudent(Student $student, ?string $email = null): AccountInvite
+    public static function issueForStudent(Student $student, ?string $email = null, bool $reset = false): AccountInvite
     {
-        return DB::transaction(function () use ($student, $email) {
+        abort_if($student->user && ! $student->user->is_active, 422, __('accounts.inactive'));
+
+        $invite = DB::transaction(function () use ($student, $email, $reset) {
             $email = filled($email) ? Str::lower(trim($email)) : null;
             if ($email && User::where('email', $email)->where('id', '!=', $student->user_id)->exists()) {
                 $email = null; // taken by another account: fall back to the student number login
+            }
+            if ($email && $student->guardians()->whereRaw('lower(guardians.email) = ?', [$email])->exists()) {
+                $email = null; // the guardian's email: keep it free for their own parent account
             }
             $user = $student->user;
             if (! $user) {
@@ -58,15 +64,58 @@ class AccountSetup
                 ]);
                 $student->update(['user_id' => $user->id]);
             } else {
-                $user->update(array_filter(['email' => $email, 'username' => $user->username ?: $student->student_no, 'is_active' => true]));
+                $user->update(array_filter(['email' => $email, 'username' => $user->username ?: self::freeUsername($student, $user)]));
+                if ($reset) {
+                    // Staff reset (e.g. a compromised account): the old password stops working and every device is signed out.
+                    $user->forceFill(['password' => Str::random(40), 'must_change_password' => false])->save();
+                    AccountAccess::revokeSessions($user, false);
+                }
             }
 
             $invite = self::newInvite(['kind' => 'student_setup', 'user_id' => $user->id, 'student_id' => $student->id, 'email' => self::deliverTo($student, $user)]);
             AuditLog::record('account_setup_issued', $user, description: "Setup link issued for {$student->full_name} ({$student->student_no})");
-            self::sendSetup($invite);
 
             return $invite;
         });
+        $invite->sent = self::sendSetup($invite);
+
+        return $invite;
+    }
+
+    /** The student number as username, unless another account already uses it. */
+    private static function freeUsername(Student $student, User $user): ?string
+    {
+        return User::where('username', $student->student_no)->where('id', '!=', $user->id)->exists() ? null : $student->student_no;
+    }
+
+    /**
+     * A parent login made by the office (guardian added with an account): a one-time setup link
+     * is emailed instead of a temporary password. Only when email can be sent.
+     */
+    public static function issueForParent(User $parent, Student $student): AccountInvite
+    {
+        $invite = self::newInvite(['kind' => 'user_setup', 'user_id' => $parent->id, 'student_id' => $student->id, 'email' => $parent->email], withCode: false);
+        AuditLog::record('account_setup_issued', $parent, description: "Parent setup link issued for {$student->full_name}");
+        $invite->sent = self::mail($invite->email, new ParentInvite(self::url($invite), $student->first_name, (string) Setting::get('school_name')));
+
+        return $invite;
+    }
+
+    /** Mail only when the school can send email; a failure is reported, never thrown (and never logs the link). */
+    private static function mail(?string $to, $notification): bool
+    {
+        if (! $to || ! AccountAccess::canEmail()) {
+            return false;
+        }
+        try {
+            Notification::route('mail', $to)->notify($notification);
+
+            return true;
+        } catch (\Throwable $e) {
+            report($e);
+
+            return false;
+        }
     }
 
     /** Where the setup link is mailed: the student's own email, else the primary guardian's. */
@@ -79,14 +128,16 @@ class AccountSetup
         return $student->guardians()->whereNotNull('guardians.email')->orderByDesc('guardian_student.is_primary')->first()?->email;
     }
 
-    public static function sendSetup(AccountInvite $invite): void
+    /** Emails the setup link if possible; false means staff hand over the printed slip. */
+    public static function sendSetup(AccountInvite $invite): bool
     {
         if (! $invite->email) {
-            return; // staff hand over the printed slip
+            return false;
         }
         $student = $invite->student;
         $forGuardian = Str::lower((string) $invite->user?->email) !== Str::lower($invite->email);
-        Notification::route('mail', $invite->email)->notify(new AccountSetupLink(self::url($invite), $invite->code, $student->student_no, $student->first_name, $forGuardian, (string) Setting::get('school_name')));
+
+        return self::mail($invite->email, new AccountSetupLink(self::url($invite), $invite->code, $student->student_no, $student->first_name, $forGuardian, (string) Setting::get('school_name')));
     }
 
     /** The latest setup link still usable for this student, if any. */
@@ -101,7 +152,8 @@ class AccountSetup
 
     public static function url(AccountInvite $invite): string
     {
-        return URL::temporarySignedRoute('account.setup', $invite->expires_at, ['token' => $invite->token]);
+        // No expiry in the signature: the invite's own expires_at decides, so an old link shows the friendly page.
+        return URL::signedRoute('account.setup', ['token' => $invite->token]);
     }
 
     /** Look up a usable invite from the raw token in the link. */
@@ -109,14 +161,19 @@ class AccountSetup
     {
         $invite = AccountInvite::where('token_hash', hash('sha256', $token))->first();
 
-        return $invite?->isUsable() ? $invite : null;
+        return $invite?->isUsable() && self::userActive($invite) ? $invite : null;
+    }
+
+    private static function userActive(AccountInvite $invite): bool
+    {
+        return ! $invite->user_id || (bool) $invite->user?->is_active;
     }
 
     /** Student number (or email) + short code from the slip → the invite. */
     public static function findByCode(string $login, string $code): ?AccountInvite
     {
         $invite = AccountInvite::where('code_hash', hash('sha256', self::normalizeCode($code)))->where('kind', 'student_setup')->latest('id')->first();
-        if (! $invite?->isUsable() || ! $invite->user) {
+        if (! $invite?->isUsable() || ! $invite->user || ! $invite->user->is_active) {
             return null;
         }
         $login = Str::lower(trim($login));
@@ -133,26 +190,37 @@ class AccountSetup
      * A student invites a parent. An existing parent account is linked right away;
      * otherwise an invite link is emailed and the account is made when they accept.
      *
-     * @return array{0: string, 1: ?User} [linked|invited, the parent if linked]
+     * @return array{0: string, 1: ?User} [linked|invited|not_sent, the parent if linked]
      */
     public static function inviteParent(Student $student, string $email, ?string $name, ?string $phone, ?string $relationship, array $access): array
     {
         $email = Str::lower(trim($email));
-        abort_if($student->guardians()->whereNotNull('user_id')->count() >= 2, 422, __('accounts.max_parents'));
+        $pending = AccountInvite::where('kind', 'parent_invite')->where('student_id', $student->id)->where('email', '!=', $email)
+            ->whereNull('used_at')->where('expires_at', '>', now())->distinct()->count('email');
+        abort_if(self::parentLogins($student) + $pending >= 2, 422, __('accounts.max_parents'));
         $existing = User::where('email', $email)->first();
         abort_if($existing && $existing->role !== Role::PARENT, 422, __('accounts.email_not_parent'));
         $access = array_values(array_intersect($access, array_keys(ParentAccess::LABELS)));
         if ($existing) {
+            abort_if(self::parentLogins($student) >= 2, 422, __('accounts.max_parents'));
             self::linkParent($student, $existing, $phone, $relationship, $access);
 
             return ['linked', $existing];
         }
+        if (! AccountAccess::canEmail()) {
+            return ['not_sent', null];
+        }
         AccountInvite::where('kind', 'parent_invite')->where('student_id', $student->id)->where('email', $email)->whereNull('used_at')->update(['expires_at' => now()]);
         $invite = self::newInvite(['kind' => 'parent_invite', 'student_id' => $student->id, 'email' => $email, 'name' => $name, 'phone' => $phone, 'relationship' => $relationship ?: 'Parent', 'access' => $access], withCode: false);
         AuditLog::record('parent_invited', $student, description: "Parent invite sent to {$email}");
-        Notification::route('mail', $email)->notify(new ParentInvite(self::url($invite), $student->first_name, (string) Setting::get('school_name')));
+        $sent = self::mail($email, new ParentInvite(self::url($invite), $student->first_name, (string) Setting::get('school_name')));
 
-        return ['invited', null];
+        return [$sent ? 'invited' : 'not_sent', null];
+    }
+
+    private static function parentLogins(Student $student): int
+    {
+        return $student->guardians()->whereNotNull('guardians.user_id')->count();
     }
 
     private static function linkParent(Student $student, User $parent, ?string $phone, ?string $relationship, array $access): Guardian
@@ -171,15 +239,18 @@ class AccountSetup
     {
         return DB::transaction(function () use ($invite, $password, $name) {
             $invite = AccountInvite::lockForUpdate()->findOrFail($invite->id);
-            abort_unless($invite->isUsable(), 410, __('accounts.link_used'));
+            abort_unless($invite->isUsable() && self::userActive($invite), 410, __('accounts.link_used'));
             if ($invite->kind === 'parent_invite') {
+                abort_unless(School::allows('parent_accounts'), 403);
+                abort_if(self::parentLogins($invite->student) >= 2, 422, __('accounts.max_parents'));
                 abort_if(User::where('email', $invite->email)->exists(), 422, __('accounts.email_taken'));
                 $user = User::create(['name' => $name ?: ($invite->name ?: 'Parent of '.$invite->student->first_name), 'email' => $invite->email, 'phone' => $invite->phone,
                     'password' => $password, 'role' => Role::PARENT, 'must_change_password' => false, 'is_active' => true]);
                 self::linkParent($invite->student, $user, $invite->phone, $invite->relationship, (array) $invite->access);
             } else {
                 $user = $invite->user;
-                $user->forceFill(['password' => Hash::make($password), 'must_change_password' => false, 'is_active' => true])->save();
+                $user->forceFill(['password' => Hash::make($password), 'must_change_password' => false])->save();
+                AccountAccess::revokeSessions($user, false); // whoever was signed in before is signed out
             }
             $invite->update(['used_at' => now()]);
             AuditLog::record('account_setup_used', $user, description: $invite->kind === 'parent_invite' ? 'Parent accepted invite' : 'Student set their password');
@@ -190,8 +261,8 @@ class AccountSetup
 
     private static function newInvite(array $attrs, bool $withCode = true): AccountInvite
     {
-        if ($attrs['kind'] === 'student_setup') {
-            AccountInvite::where('user_id', $attrs['user_id'])->where('kind', 'student_setup')->whereNull('used_at')->update(['expires_at' => now()]);
+        if (! empty($attrs['user_id'])) {
+            AccountInvite::where('user_id', $attrs['user_id'])->where('kind', $attrs['kind'])->whereNull('used_at')->update(['expires_at' => now()]);
         }
         $token = Str::random(48);
         $code = $withCode ? self::makeCode() : null;

@@ -17,6 +17,7 @@ use App\Models\SectionAllocation;
 use App\Models\Setting;
 use App\Models\Student;
 use App\Models\User;
+use App\Services\AccountAccess;
 use App\Services\AccountSetup;
 use App\Services\Billing;
 use App\Services\Grading;
@@ -260,13 +261,16 @@ class StudentController extends Controller
             'create_account' => 'boolean',
         ]);
         $password = null;
-        DB::transaction(function () use ($data, $student, &$password) {
+        $newParent = null;
+        // A new parent login gets an emailed setup link (they pick the password); only without email is a temporary password shown.
+        $byLink = AccountAccess::canEmail();
+        DB::transaction(function () use ($data, $student, &$password, &$newParent, $byLink) {
             $user = null;
             if (! empty($data['email'])) {
                 $user = User::where('email', $data['email'])->first();
                 if (! $user && ! empty($data['create_account'])) {
-                    $password = Str::password(10, symbols: false);
-                    $user = User::create(collect($data)->only(['first_name', 'middle_name', 'last_name', 'suffix', 'no_middle_name'])->all() + ['email' => $data['email'], 'phone' => $data['phone'] ?? null, 'password' => $password, 'role' => Role::PARENT, 'must_change_password' => true]);
+                    $password = $byLink ? null : Str::password(10, symbols: false);
+                    $user = $newParent = User::create(collect($data)->only(['first_name', 'middle_name', 'last_name', 'suffix', 'no_middle_name'])->all() + ['email' => $data['email'], 'phone' => $data['phone'] ?? null, 'password' => $password ?? Str::random(40), 'role' => Role::PARENT, 'must_change_password' => ! $byLink]);
                 }
             }
             $guardian = $user ? Guardian::firstOrCreate(['user_id' => $user->id], collect($data)->only(['first_name', 'last_name'])->all()) : new Guardian;
@@ -277,6 +281,14 @@ class StudentController extends Controller
                 'is_emergency_contact' => $data['is_emergency_contact'] ?? false,
             ]]);
         });
+
+        if ($newParent && $byLink) {
+            $invite = AccountSetup::issueForParent($newParent, $student);
+            if ($invite->sent) {
+                return back()->with('ok', __('accounts.guardian_link_sent', ['email' => $newParent->email]));
+            }
+            $password = AccountAccess::resetPassword($newParent)['password']; // email failed: fall back to a temporary password
+        }
 
         return back()->with('ok', 'Guardian added.'.($password ? " Parent portal login: {$data['email']} / temporary password: {$password}" : ''));
     }
@@ -294,9 +306,9 @@ class StudentController extends Controller
     {
         $this->authorizeEdit();
         $request->validate(['email' => ['nullable', 'email', 'max:150', Rule::unique('users', 'email')->ignore($student->user_id)]]);
-        $invite = AccountSetup::issueForStudent($student, $request->email);
+        $invite = AccountSetup::issueForStudent($student, $request->email, reset: true);
 
-        return redirect()->route('students.account.slip', $student)->with('ok', $invite->email ? __('accounts.link_sent', ['email' => $invite->email]) : __('accounts.print_slip'));
+        return redirect()->route('students.account.slip', $student)->with('ok', $invite->sent ? __('accounts.link_sent', ['email' => $invite->email]) : ($invite->email ? __('accounts.not_emailed') : __('accounts.print_slip')));
     }
 
     public function enroll(Request $request, Student $student)

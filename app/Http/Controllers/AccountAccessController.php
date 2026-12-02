@@ -7,6 +7,8 @@ use App\Models\Setting;
 use App\Models\Student;
 use App\Models\User;
 use App\Services\AccountAccess;
+use App\Services\AccountSetup;
+use App\Support\Qr;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -91,6 +93,17 @@ class AccountAccessController extends Controller
             }
             foreach ($users->filter() as $u) {
                 if (! AccountAccess::canManage($actor, $u) || isset($slips[$u->id])) {
+                    continue;
+                }
+                if ($u->is($s->user)) {
+                    // Students get a one-time setup code (they choose the password); no password is printed.
+                    if (! $u->is_active) {
+                        continue;
+                    }
+                    $invite = AccountSetup::issueForStudent($s, reset: true);
+                    $url = AccountSetup::url($invite);
+                    $slips[$u->id] = ['student' => $s, 'user' => $u->fresh(), 'password' => null, 'code' => $invite->code, 'qr' => Qr::dataUri($url, 140)];
+
                     continue;
                 }
                 $slips[$u->id] = ['student' => $s, 'user' => $u, 'password' => AccountAccess::resetPassword($u)['password']];

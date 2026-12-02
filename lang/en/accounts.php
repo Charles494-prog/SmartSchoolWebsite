@@ -77,4 +77,8 @@ return [
     'mail_expires' => 'The link works once and expires in :days days.',
     'mail_invite_subject' => ':school: you are invited to the parent portal',
     'mail_invite_body' => ':name invited you to make a parent portal account.',
+    'inactive' => 'This account is turned off. Restore access first, then make a setup link.',
+    'not_emailed' => 'Email could not be sent – print the account slip and hand it over.',
+    'parent_not_sent' => 'We could not email an invite right now. Ask the school office to add your parent.',
+    'guardian_link_sent' => 'Guardian added. A setup link was emailed to :email so they can choose their own password.',
 ];

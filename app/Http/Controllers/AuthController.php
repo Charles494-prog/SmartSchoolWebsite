@@ -48,16 +48,29 @@ class AuthController extends Controller
             Auth::logout();
             throw ValidationException::withMessages(['email' => 'This account is deactivated. Please contact the school.']);
         }
+
+        return $this->signIn($request, $user, $request->boolean('remember'));
+    }
+
+    /**
+     * The one way into a session once the password checks out (login form or a setup link):
+     * two-step code if required, otherwise last sign-in, audit and the right start page.
+     */
+    public function signIn(Request $request, User $user, bool $remember = false)
+    {
         if (TwoStep::requiredFor($user)) {
             Auth::logout();
             $request->session()->regenerate();
-            $request->session()->put('two_step', ['id' => $user->id, 'remember' => $request->boolean('remember')]);
+            $request->session()->put('two_step', ['id' => $user->id, 'remember' => $remember]);
             if (! $this->sendCode($user)) {
                 $request->session()->forget('two_step');
                 throw ValidationException::withMessages(['email' => 'We could not send your sign-in code by email. Please tell the school office.']);
             }
 
             return redirect()->route('login.verify');
+        }
+        if (! Auth::check()) {
+            Auth::login($user, $remember);
         }
 
         return $this->finishLogin($request, $user);

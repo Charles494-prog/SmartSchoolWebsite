@@ -98,7 +98,11 @@ class WelcomeController extends Controller
         $msg = 'All set! You can change any of this later in My profile → Personal setup.';
         if ($u->role === Role::STUDENT && ! empty($d['parent_email']) && ($student = $u->student) && School::allows('parent_accounts')) {
             [$how, $parent] = AccountSetup::inviteParent($student, $d['parent_email'], $d['parent_name'] ?? null, $d['parent_phone'] ?? null, $d['parent_relationship'] ?? null, $d['new_access'] ?? $keys);
-            $msg = $how === 'linked' ? __('accounts.parent_linked', ['name' => $parent->name]) : __('accounts.parent_invited', ['email' => $d['parent_email']]);
+            $msg = match ($how) {
+                'linked' => __('accounts.parent_linked', ['name' => $parent->name]),
+                'invited' => __('accounts.parent_invited', ['email' => $d['parent_email']]),
+                default => __('accounts.parent_not_sent'),
+            };
         }
 
         return redirect($this->startUrl($u->fresh()))->with('ok', $msg);

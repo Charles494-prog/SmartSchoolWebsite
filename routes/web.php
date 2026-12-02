@@ -104,7 +104,7 @@ Route::middleware('guest')->group(function () {
 // ---------------------------------------------------------------- signed-in
 Route::middleware(['auth', ThrottleWrites::class])->group(function () {
     Route::get('/welcome', [WelcomeController::class, 'show'])->name('welcome');
-    Route::post('/welcome', [WelcomeController::class, 'save'])->name('welcome.save');
+    Route::post('/welcome', [WelcomeController::class, 'save'])->middleware('throttle:10,1')->name('welcome.save');
     Route::post('/dev/unlock', [DevController::class, 'unlock'])->middleware('throttle:5,1')->name('dev.unlock');
     Route::post('/dev/mode', [DevController::class, 'mode'])->name('dev.mode');
     Route::post('/dev/login', [DevController::class, 'login'])->name('dev.login');

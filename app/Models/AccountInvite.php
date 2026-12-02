@@ -15,6 +15,9 @@ class AccountInvite extends Model
 
     protected $hidden = ['token', 'code'];
 
+    /** Not stored: whether the link was emailed just now. */
+    public bool $sent = false;
+
     protected function casts(): array
     {
         return ['token' => 'encrypted', 'code' => 'encrypted', 'access' => 'array', 'expires_at' => 'datetime', 'used_at' => 'datetime'];

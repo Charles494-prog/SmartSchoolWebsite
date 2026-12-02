@@ -77,4 +77,8 @@ return [
     'mail_expires' => 'Isang beses lang gumagana ang link at mag-e-expire sa loob ng :days araw.',
     'mail_invite_subject' => ':school: in-invite ka sa parent portal',
     'mail_invite_body' => 'In-invite ka ni :name na gumawa ng parent portal account.',
+    'inactive' => 'Naka-off ang account na ito. Ibalik muna ang access, saka gumawa ng setup link.',
+    'not_emailed' => 'Hindi naipadala ang email – i-print ang account slip at iabot.',
+    'parent_not_sent' => 'Hindi maipadala ang imbitasyon ngayon. Hilingin sa opisina ng paaralan na idagdag ang iyong magulang.',
+    'guardian_link_sent' => 'Naidagdag ang tagapag-alaga. May setup link na ipinadala sa :email para sila ang pumili ng password.',
 ];

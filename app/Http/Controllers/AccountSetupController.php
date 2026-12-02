@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\AuditLog;
 use App\Models\Student;
 use App\Services\AccountSetup;
 use App\Support\Qr;
 use App\Support\Role;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rules\Password;
 
 /** One-time links to set a password (students) or accept an invite (parents), and the printed account slip. */
@@ -51,10 +51,9 @@ class AccountSetupController extends Controller
             'password' => ['required', 'confirmed', Password::min(8)],
         ]);
         $user = AccountSetup::complete($invite, $d['password'], $d['name'] ?? null);
-        Auth::login($user);
-        $request->session()->regenerate();
+        $request->session()->flash('ok', __('accounts.setup_done'));
 
-        return redirect()->route('portal')->with('ok', __('accounts.setup_done'));
+        return app(AuthController::class)->signIn($request, $user);
     }
 
     // ---- Staff (registrar / admin) ----
@@ -69,6 +68,10 @@ class AccountSetupController extends Controller
     {
         $this->authorizeStaff();
         $invite = AccountSetup::current($student);
+        if ($invite) {
+            // The slip shows a working credential for a minor's account: log who opened it.
+            AuditLog::record('account_slip_viewed', $student->user, description: "Account slip opened for {$student->full_name} ({$student->student_no})");
+        }
         $url = $invite ? AccountSetup::url($invite) : null;
 
         return view('account-setup.slip', [
@@ -81,8 +84,8 @@ class AccountSetupController extends Controller
     public function resend(Student $student)
     {
         $this->authorizeStaff();
-        AccountSetup::issueForStudent($student);
+        $invite = AccountSetup::issueForStudent($student, reset: true);
 
-        return redirect()->route('students.account.slip', $student)->with('ok', __('accounts.resent'));
+        return redirect()->route('students.account.slip', $student)->with('ok', __('accounts.resent').' '.($invite->sent ? __('accounts.link_sent', ['email' => $invite->email]) : __('accounts.print_slip')));
     }
 }

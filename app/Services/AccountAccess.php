@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\AccountInvite;
 use App\Models\AuditLog;
 use App\Models\Setting;
 use App\Models\User;
@@ -74,6 +75,8 @@ class AccountAccess
     {
         $user->update(['is_active' => false, 'deactivation_reason' => $reason]);
         self::revokeSessions($user, false);
+        // Open setup links must not turn the account back on.
+        AccountInvite::where('user_id', $user->id)->whereNull('used_at')->update(['expires_at' => now()]);
         AuditLog::record('access_revoked', $user, [], ['reason' => $reason], 'Access revoked');
     }
 

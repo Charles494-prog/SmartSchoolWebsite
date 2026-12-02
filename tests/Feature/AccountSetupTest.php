@@ -6,15 +6,19 @@ use App\Models\AccountInvite;
 use App\Models\Application;
 use App\Models\AuditLog;
 use App\Models\GradeLevel;
+use App\Models\Guardian;
+use App\Models\Setting;
 use App\Models\Student;
 use App\Models\User;
 use App\Notifications\AccountSetupLink;
 use App\Notifications\ParentInvite;
+use App\Services\AccountAccess;
 use App\Services\AccountSetup;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Notifications\AnonymousNotifiable;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
@@ -29,6 +33,9 @@ class AccountSetupTest extends TestCase
         $this->seed(DemoSeeder::class);
         Storage::fake('local');
         Notification::fake();
+        // Email is available (hosted demo + SMTP set); tests that need it off clear these.
+        Setting::put('mail_host', 'smtp.example.test');
+        Setting::put('mail_from_address', 'office@example.test');
     }
 
     private function apply(array $extra = []): Application
@@ -118,7 +125,8 @@ class AccountSetupTest extends TestCase
         $fresh = AccountSetup::url($invite);
         auth()->logout();
         $this->travel(8)->days();
-        $this->get($fresh)->assertForbidden(); // signature expired
+        $this->get($fresh)->assertStatus(410)->assertSee(__('accounts.expired_title')); // friendly page, not a 403
+        $this->get($fresh.'x')->assertStatus(410); // altered link: same page
         $this->assertNull(AccountSetup::find($invite->token));
     }
 
@@ -152,7 +160,7 @@ class AccountSetupTest extends TestCase
             ->post(route('students.account', $student), ['email' => 'student@school.test'])
             ->assertRedirect(route('students.account.slip', $student))
             ->assertSessionHas('ok', fn ($m) => ! str_contains($m, 'password:'));
-        $this->assertSame($oldHash, $student->user->fresh()->password, 'password untouched until the link is used');
+        $this->assertNotSame($oldHash, $student->user->fresh()->password, 'staff reset: the old password stops working');
         $url = $this->sentTo('student@school.test', AccountSetupLink::class)->url;
         auth()->logout();
         $this->post($url, ['password' => 'New-secret-77', 'password_confirmation' => 'New-secret-77'])->assertRedirect();
@@ -181,5 +189,95 @@ class AccountSetupTest extends TestCase
         $this->assertSame('Guardian', $pivot->relationship);
         $this->assertSame(['grades'], json_decode($pivot->access, true));
         $this->get($url)->assertStatus(410);
+    }
+
+    public function test_deactivated_student_cannot_reactivate_through_a_setup_link(): void
+    {
+        $student = $this->approve($this->apply());
+        $url = $this->sentTo('mama.salonga@example.com', AccountSetupLink::class)->url;
+        AccountAccess::deactivate($student->user, 'Left the school');
+        $this->post(route('students.account.resend', $student))->assertStatus(422);
+        auth()->logout();
+        $this->get($url)->assertStatus(410);
+        $this->post($url, ['password' => 'Lea-secret-9', 'password_confirmation' => 'Lea-secret-9'])->assertStatus(410);
+        $this->assertFalse($student->user->fresh()->is_active);
+        $this->assertGuest();
+    }
+
+    public function test_without_email_nothing_is_mailed_and_approval_still_succeeds(): void
+    {
+        Setting::put('mail_host', '');
+        $student = $this->approve($this->apply(['student_email' => 'lea@example.com']));
+        Notification::assertSentTimes(AccountSetupLink::class, 0);
+        $this->assertNotNull(AccountSetup::current($student), 'slip still printable');
+        $this->assertSame('student', $student->user->role);
+    }
+
+    public function test_setup_link_signs_out_other_devices_and_uses_the_normal_sign_in(): void
+    {
+        $student = User::where('email', 'student@school.test')->first()->student;
+        $this->actingAs(User::where('email', 'registrar@school.test')->first())->post(route('students.account', $student), ['email' => 'student@school.test']);
+        $this->assertNotNull($student->user->fresh()->sessions_revoked_at, 'staff reset signs the student out');
+        $this->assertFalse(Hash::check('Demo12345', $student->user->fresh()->password), 'old password stops working');
+        $url = $this->sentTo('student@school.test', AccountSetupLink::class)->url;
+        auth()->logout();
+        $this->post($url, ['password' => 'New-secret-77', 'password_confirmation' => 'New-secret-77'])->assertRedirect(route('portal'));
+        $this->assertNotNull($student->user->fresh()->last_login_at);
+        $this->assertTrue(AuditLog::where('action', 'login')->where('auditable_id', $student->user_id)->exists());
+    }
+
+    public function test_parent_limit_is_checked_again_when_the_invite_is_used(): void
+    {
+        $su = User::where('email', 'student@school.test')->first();
+        $student = $su->student;
+        $student->guardians()->whereNotNull('guardians.user_id')->get()->each(fn ($g) => $student->guardians()->detach($g->id));
+        $this->actingAs($su)->post('/welcome', ['parent_email' => 'one@example.com'])->assertRedirect();
+        $this->post('/welcome', ['parent_email' => 'two@example.com'])->assertRedirect();
+        $this->post('/welcome', ['parent_email' => 'three@example.com'])->assertStatus(422); // two pending invites already
+        // Two parents get linked another way; the pending invite can no longer add a third.
+        foreach (['p1@example.com', 'p2@example.com'] as $e) {
+            $p = User::factory()->create(['role' => 'parent', 'email' => $e]);
+            $student->guardians()->attach(Guardian::create(['name' => 'P', 'user_id' => $p->id])->id, ['relationship' => 'Parent']);
+        }
+        $url = $this->sentTo('one@example.com', ParentInvite::class)->url;
+        auth()->logout();
+        $this->post($url, ['name' => 'One', 'password' => 'Parent-pass-1', 'password_confirmation' => 'Parent-pass-1'])->assertStatus(422);
+        $this->assertNull(User::where('email', 'one@example.com')->first());
+    }
+
+    public function test_slip_view_is_audited_and_guardian_email_is_not_taken_by_the_student(): void
+    {
+        $student = $this->approve($this->apply(['student_email' => 'mama.salonga@example.com']));
+        $this->assertFalse(AccountSetup::hasRealEmail($student->user->email), 'guardian email kept free for the parent');
+        $this->get(route('students.account.slip', $student))->assertOk();
+        $this->assertTrue(AuditLog::where('action', 'account_slip_viewed')->exists());
+    }
+
+    public function test_welcome_post_is_throttled(): void
+    {
+        $route = app('router')->getRoutes()->getByName('welcome.save');
+        $this->assertContains('throttle:10,1', $route->gatherMiddleware());
+    }
+
+    public function test_office_added_guardian_gets_a_setup_link_not_a_password(): void
+    {
+        $student = User::where('email', 'student@school.test')->first()->student;
+        $this->actingAs(User::where('email', 'registrar@school.test')->first())
+            ->post(route('students.guardians.add', $student), ['first_name' => 'Rosa', 'last_name' => 'Cruz', 'relationship' => 'Aunt', 'email' => 'rosa@example.com', 'create_account' => 1])
+            ->assertSessionHasNoErrors()->assertSessionHas('ok', fn ($m) => str_contains($m, 'setup link') && ! str_contains($m, 'temporary password'));
+        $url = $this->sentTo('rosa@example.com', ParentInvite::class)->url;
+        auth()->logout();
+        $this->post($url, ['password' => 'Rosa-pass-12', 'password_confirmation' => 'Rosa-pass-12'])->assertRedirect();
+        $this->assertAuthenticatedAs(User::where('email', 'rosa@example.com')->first());
+    }
+
+    public function test_existing_students_get_their_student_number_as_username(): void
+    {
+        $student = User::where('email', 'student@school.test')->first()->student;
+        $student->user->forceFill(['username' => null])->saveQuietly();
+        (require database_path('migrations/2026_12_03_020000_backfill_student_usernames.php'))->up();
+        $this->assertSame($student->student_no, $student->user->fresh()->username);
+        $this->post('/login', ['email' => $student->student_no, 'password' => 'Demo12345'])->assertRedirect();
+        $this->assertAuthenticatedAs($student->user);
     }
 }
