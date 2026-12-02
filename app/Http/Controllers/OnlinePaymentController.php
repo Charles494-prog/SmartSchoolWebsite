@@ -11,6 +11,7 @@ use App\Notifications\GeneralNotice;
 use App\Services\Billing;
 use App\Support\AdminAlerts;
 use App\Support\ParentAccess;
+use App\Support\PaymentConfirmation;
 use App\Support\PaymentMethods;
 use App\Support\PayOptions;
 use App\Support\Role;
@@ -31,7 +32,23 @@ class OnlinePaymentController extends Controller
 
     public function channels()
     {
-        return view('finance.channels', ['channels' => PaymentChannel::orderBy('name')->get(), 'cashOn' => PaymentMethods::cashOn()]);
+        return view('finance.channels', ['channels' => PaymentChannel::orderBy('name')->get(), 'cashOn' => PaymentMethods::cashOn(), 'confirmation' => PaymentConfirmation::mode()]);
+    }
+
+    /** Superadmin only: how online payments are confirmed (instant gateways, manual QR + proof, or both). */
+    public function saveConfirmation(Request $request)
+    {
+        self::applyConfirmation($request);
+
+        return back()->with('ok', __('gateways.confirmation_saved'));
+    }
+
+    /** Shared with the setup wizard. Anyone but the Superadmin gets 403, whatever the UI showed. */
+    public static function applyConfirmation(Request $request): void
+    {
+        abort_unless($request->user()?->isSuperadmin(), 403, __('gateways.confirmation_superadmin_only'));
+        $d = $request->validate(['payment_confirmation' => 'required|in:'.implode(',', PaymentConfirmation::OPTIONS)]);
+        Setting::put('payment_confirmation', $d['payment_confirmation']);
     }
 
     /** Turn "pay at the cashier" (cash / over the counter) on or off for families. */
@@ -97,7 +114,7 @@ class OnlinePaymentController extends Controller
 
     public function submit(Request $request, Student $student)
     {
-        abort_unless(School::allows('parent_accounts'), 404);
+        abort_unless(School::allows('parent_accounts') && PaymentConfirmation::manual(), 404);
         $u = $request->user();
         abort_unless($this->canPay($u, $student), 403, 'You are not allowed to pay for this student.');
         $account = $student->currentEnrollment()?->account;

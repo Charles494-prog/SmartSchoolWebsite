@@ -578,6 +578,24 @@
                             <p class="muted text-sm">{{ __('college.generate_help') }}</p>
                             @break
 
+                        @case('payments')
+                            @include('finance.partials.payment-confirmation')
+                            @if(\App\Support\PaymentConfirmation::instant())
+                                <section class="space-y-3">
+                                    <div><h2 class="font-semibold text-slate-900 dark:text-white">{{ __('gateways.auto_title') }}</h2><p class="text-sm text-slate-600 dark:text-slate-300">{{ __('gateways.auto_help') }}</p></div>
+                                    @foreach(['paymongo' => 'PayMongo (card / GCash / Maya)', 'paypal' => 'PayPal'] as $gw => $gwName)
+                                        <div class="rounded-xl border border-slate-200 p-4 dark:border-white/10" data-testid="gateway-{{ $gw }}">
+                                            <h3 class="mb-2 text-sm font-semibold text-slate-900 dark:text-white">{{ $gwName }}</h3>
+                                            @include('finance.partials.gateway-keys', ['provider' => $gw, 'prefix' => $gw])
+                                        </div>
+                                    @endforeach
+                                </section>
+                            @else
+                                <p class="text-sm text-slate-600 dark:text-slate-300">{{ __('gateways.auto_hidden') }}</p>
+                            @endif
+                            <p class="text-xs text-slate-500">{{ __('gateways.save_first') }} {{ __('gateways.skip_note') }}</p>
+                            @break
+
                         @case('review')
                             @include('setup.partials.review')
                             @break
@@ -682,6 +700,18 @@
 
                 @if($step === 'mobile')
                     <div class="mt-6">@include('admin._mobile-settings')</div>
+                @endif
+
+                @if($step === 'payments')
+                    @include('finance.partials.gateway-action-forms')
+                    <section class="mt-6 space-y-3" data-testid="manual-channels">
+                        <div><h2 class="font-semibold text-slate-900 dark:text-white">{{ __('gateways.manual_title') }}</h2><p class="text-sm text-slate-600 dark:text-slate-300">{{ __('gateways.manual_help') }}</p></div>
+                        @if(\App\Support\PaymentConfirmation::manual())
+                            @include('finance.partials.channel-list', ['channels' => \App\Models\PaymentChannel::orderBy('name')->get()])
+                        @else
+                            <p class="text-sm text-slate-600 dark:text-slate-300">{{ __('gateways.manual_hidden') }}</p>
+                        @endif
+                    </section>
                 @endif
 
                 @if($step === 'done')

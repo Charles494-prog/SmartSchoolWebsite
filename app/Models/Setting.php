@@ -33,6 +33,7 @@ class Setting extends Model
         'teacher_assign_by' => 'heads',
         'attendance_grace_minutes' => '10',
         'currency_code' => 'PHP',
+        'payment_confirmation' => 'both',
         'currency_symbol' => '₱',
         'student_no_pattern' => '{YEAR}-{SEQ:5}',
         'student_no_reset' => 'year',

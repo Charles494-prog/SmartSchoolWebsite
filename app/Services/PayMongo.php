@@ -2,13 +2,14 @@
 
 namespace App\Services;
 
+use App\Contracts\PaymentGateway as PaymentGatewayContract;
 use App\Models\GatewayEvent;
 use App\Models\OnlineCheckout;
 use App\Models\PaymentGateway;
 use App\Models\StudentAccount;
 use App\Models\User;
+use App\Services\Payments\CheckoutSettlement;
 use Illuminate\Http\Client\PendingRequest;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\Log;
  * PayMongo (https://developers.paymongo.com): checkout sessions, webhook registration and
  * webhook signature checks. Keys live encrypted on PaymentGateway; never logged.
  */
-class PayMongo
+class PayMongo implements PaymentGatewayContract
 {
     public const API = 'https://api.paymongo.com/v1';
 
@@ -30,6 +31,21 @@ class PayMongo
     public static function make(): self
     {
         return new self(PaymentGateway::paymongo());
+    }
+
+    public function key(): string
+    {
+        return 'paymongo';
+    }
+
+    public function label(): string
+    {
+        return __('gateways.pay_with_paymongo');
+    }
+
+    public function usable(): bool
+    {
+        return $this->gateway->usable();
     }
 
     private function http(?string $mode = null): PendingRequest
@@ -102,7 +118,7 @@ class PayMongo
             throw new PayMongoError(__('payments.checkout_failed'));
         }
         $checkout = OnlineCheckout::create([
-            'student_account_id' => $account?->id, 'user_id' => $user->id, 'checkout_id' => $r->json('data.id'),
+            'provider' => 'paymongo', 'student_account_id' => $account?->id, 'user_id' => $user->id, 'checkout_id' => $r->json('data.id'),
             'amount' => $amount, 'purpose' => $purpose, 'pay_key' => $payKey, 'livemode' => $this->gateway->mode === 'live', 'is_test' => $isTest,
         ]);
 
@@ -171,25 +187,8 @@ class PayMongo
 
             return;
         }
-        DB::transaction(function () use ($event, $checkout, $data) {
-            $checkout = OnlineCheckout::whereKey($checkout->id)->lockForUpdate()->first();
-            if ($checkout->status === 'paid') {
-                $event->update(['status' => 'processed', 'message' => 'Already paid', 'processed_at' => now()]);
-
-                return;
-            }
-            $paymentId = null;
-            if ($checkout->is_test) {
-                PaymentGateway::paymongo()->update(['test_paid_at' => now()]);
-            } elseif ($account = $checkout->account) {
-                $ref = $data['attributes']['payments'][0]['id'] ?? $checkout->checkout_id;
-                $p = $account->payments()->create(['amount' => $checkout->amount, 'method' => 'online', 'reference' => mb_substr((string) $ref, 0, 60),
-                    'paid_on' => today()->toDateString(), 'purpose' => $checkout->purpose, 'or_number' => Billing::nextOrNumber(), 'received_by' => null]);
-                Billing::allocate($p, $checkout->pay_key);
-                $paymentId = $p->id;
-            }
-            $checkout->update(['status' => 'paid', 'payment_id' => $paymentId]);
-            $event->update(['status' => 'processed', 'processed_at' => now()]);
-        });
+        $ref = $data['attributes']['payments'][0]['id'] ?? $checkout->checkout_id;
+        $already = ! CheckoutSettlement::settle($checkout, (string) $ref);
+        $event->update(['status' => 'processed', 'message' => $already ? 'Already paid' : null, 'processed_at' => now()]);
     }
 }

@@ -3,10 +3,11 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Support\PaymentConfirmation;
 use App\Support\School;
 use Illuminate\Database\Eloquent\Model;
 
-/** Online payment gateway settings (PayMongo). Keys are encrypted at rest and never written to the audit log. */
+/** Online payment gateway settings (PayMongo, PayPal). Keys are encrypted at rest and never written to the audit log. */
 class PaymentGateway extends Model
 {
     use Auditable;
@@ -23,9 +24,22 @@ class PaymentGateway extends Model
         'test_webhook_secret' => 'encrypted', 'live_webhook_secret' => 'encrypted',
     ];
 
+    public const PROVIDERS = ['paymongo', 'paypal'];
+
     public static function paymongo(): self
     {
         return static::firstOrCreate(['provider' => 'paymongo'], ['methods' => ['gcash', 'paymaya', 'card']]);
+    }
+
+    /** PayPal: *_public_key holds the client id, *_secret_key the secret; test mode = PayPal Sandbox. */
+    public static function paypal(): self
+    {
+        return static::firstOrCreate(['provider' => 'paypal'], ['methods' => ['paypal']]);
+    }
+
+    public static function for(string $provider): self
+    {
+        return $provider === 'paypal' ? self::paypal() : self::paymongo();
     }
 
     /** Key changes are recorded as "(hidden)", never their values. */
@@ -59,12 +73,24 @@ class PaymentGateway extends Model
 
     public function ready(?string $mode = null): bool
     {
+        if ($this->provider === 'paypal') {
+            // PayPal can confirm on the family's return to E-Skwela, so a webhook is optional.
+            return (bool) ($this->key('public_key', $mode) && $this->key('secret_key', $mode));
+        }
+
         return (bool) ($this->key('secret_key', $mode) && $this->key('webhook_secret', $mode));
     }
 
-    /** Families see PayMongo only when it is on, set up for the current mode, and the school can receive webhooks. */
+    /**
+     * Families see a gateway only when instant payments are allowed (PaymentConfirmation), it is on and set up.
+     * PayMongo also needs the school to receive webhooks; PayPal can capture on return, so it works on a LAN too.
+     */
     public function usable(): bool
     {
-        return $this->enabled && $this->ready() && School::allows('payment_webhooks');
+        if (! PaymentConfirmation::instant() || ! $this->enabled || ! $this->ready()) {
+            return false;
+        }
+
+        return $this->provider === 'paypal' || School::allows('payment_webhooks');
     }
 }
