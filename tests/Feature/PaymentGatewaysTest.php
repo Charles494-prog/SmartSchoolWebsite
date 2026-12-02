@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\Payments\Gateways;
 use App\Services\PayPal;
 use App\Support\PaymentConfirmation;
+use App\Support\School;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -63,9 +64,9 @@ class PaymentGatewaysTest extends TestCase
             'api-m.sandbox.paypal.com/v1/oauth2/token' => Http::response(['access_token' => 'tok', 'expires_in' => 3000]),
             'api-m.sandbox.paypal.com/v2/checkout/orders' => Http::response(['id' => 'ORDER1', 'status' => 'CREATED', 'links' => [['rel' => 'approve', 'href' => 'https://www.sandbox.paypal.com/checkoutnow?token=ORDER1']]], 201),
             'api-m.sandbox.paypal.com/v2/checkout/orders/ORDER1/capture' => Http::sequence()
-                ->push(['id' => 'ORDER1', 'status' => 'COMPLETED', 'purchase_units' => [['payments' => ['captures' => [['id' => 'CAP1']]]]]], 201)
+                ->push(['id' => 'ORDER1', 'status' => 'COMPLETED', 'purchase_units' => [['payments' => ['captures' => [['id' => 'CAP1', 'status' => 'COMPLETED', 'amount' => ['currency_code' => 'PHP', 'value' => '250.00']]]]]]], 201)
                 ->push(['name' => 'UNPROCESSABLE_ENTITY', 'details' => [['issue' => 'ORDER_ALREADY_CAPTURED']]], 422),
-            'api-m.sandbox.paypal.com/v2/checkout/orders/ORDER1' => Http::response(['id' => 'ORDER1', 'status' => 'COMPLETED', 'purchase_units' => [['payments' => ['captures' => [['id' => 'CAP1']]]]]]),
+            'api-m.sandbox.paypal.com/v2/checkout/orders/ORDER1' => Http::response(['id' => 'ORDER1', 'status' => 'COMPLETED', 'purchase_units' => [['payments' => ['captures' => [['id' => 'CAP1', 'status' => 'COMPLETED', 'amount' => ['currency_code' => 'PHP', 'value' => '250.00']]]]]]]),
             'api-m.sandbox.paypal.com/v1/notifications/verify-webhook-signature' => Http::response(['verification_status' => 'FAILURE']),
         ]);
     }
@@ -107,6 +108,10 @@ class PaymentGatewaysTest extends TestCase
     public function test_only_superadmin_changes_confirmation_mode(): void
     {
         $cashier = User::where('role', 'cashier')->first();
+        $otherAdmin = User::factory()->create(['role' => 'admin', 'is_active' => true, 'onboarded_at' => now()]);
+        $this->assertFalse($otherAdmin->isSuperadmin());
+        $this->actingAs($otherAdmin)->post('/settings/payment-confirmation', ['payment_confirmation' => 'manual'])->assertForbidden();
+        $this->actingAs($otherAdmin)->post('/setup-wizard/payments', ['payment_confirmation' => 'manual'])->assertForbidden();
         $this->actingAs($cashier)->post('/settings/payment-confirmation', ['payment_confirmation' => 'manual'])->assertForbidden();
         $this->assertSame('both', PaymentConfirmation::mode());
         $this->actingAs($this->admin())->post('/settings/payment-confirmation', ['payment_confirmation' => 'manual'])->assertSessionHas('ok');
@@ -149,15 +154,55 @@ class PaymentGatewaysTest extends TestCase
 
         $this->get('/portal/pay-online/paypal/return?token=ORDER1')->assertRedirect(route('portal.account'))->assertSessionHas('ok');
         $this->get('/portal/pay-online/paypal/return?token=ORDER1')->assertRedirect(route('portal.account'));
-        // Even if the checkout were reset to pending and captured again (422 already captured), the lock keeps one payment.
-        OnlineCheckout::whereKey($checkout->id)->update(['status' => 'paid']);
+        // Reset to pending and capture again: PayPal answers 422 ORDER_ALREADY_CAPTURED, we GET the order, and the lock keeps one payment.
+        OnlineCheckout::whereKey($checkout->id)->update(['status' => 'pending']);
         $this->assertTrue(PayPal::make()->capture($checkout->fresh()));
+        Http::assertSent(fn ($r) => $r->method() === 'GET' && str_ends_with($r->url(), '/v2/checkout/orders/ORDER1'));
+        Http::assertSent(fn ($r) => str_ends_with($r->url(), '/capture') && $r->header('PayPal-Request-Id') === ['capture-ORDER1']);
 
         $this->assertSame($before + 1, $account->payments()->count());
         $p = $account->payments()->latest('id')->first();
         $this->assertSame('CAP1', $p->reference);
         $this->assertEquals(250, $p->amount);
         $this->assertSame('paid', $checkout->fresh()->status);
+    }
+
+    public function test_pending_or_mismatched_capture_records_no_payment(): void
+    {
+        $this->paypalReady();
+        [$parent, , $account] = $this->family();
+        $before = $account->payments()->count();
+        foreach (['PENDING' => ['PHP', '250.00'], 'COMPLETED' => ['USD', '250.00'], 'X' => ['PHP', '1.00']] as $status => [$cur, $val]) {
+            $status = $status === 'X' ? 'COMPLETED' : $status;
+            $checkout = OnlineCheckout::create(['provider' => 'paypal', 'user_id' => $parent->id, 'checkout_id' => 'ORDP'.$cur.$val, 'amount' => 250, 'purpose' => 'x', 'student_account_id' => $account->id]);
+            Http::fake([
+                'api-m.sandbox.paypal.com/v1/oauth2/token' => Http::response(['access_token' => 'tok', 'expires_in' => 3000]),
+                'api-m.sandbox.paypal.com/v2/checkout/orders/*' => Http::response(['status' => 'COMPLETED', 'purchase_units' => [['payments' => ['captures' => [['id' => 'C', 'status' => $status, 'amount' => ['currency_code' => $cur, 'value' => $val]]]]]]], 201),
+            ]);
+            $this->assertFalse(PayPal::make()->capture($checkout));
+            $this->assertNotSame('paid', $checkout->fresh()->status);
+        }
+        $this->assertSame($before, $account->payments()->count());
+    }
+
+    public function test_lan_mode_keeps_paypal_only_and_warns(): void
+    {
+        $this->paypalReady();
+        PaymentGateway::paymongo()->update(['enabled' => true, 'mode' => 'test', 'test_public_key' => 'pk_test_abc123XYZ', 'test_secret_key' => 'sk_test_abc123XYZ', 'test_webhook_secret' => 'whsk_abc123']);
+        Setting::put('payment_confirmation', 'instant');
+        Setting::put('deployment_mode', School::HOSTED);
+        $this->assertSame(['paymongo', 'paypal'], array_keys(Gateways::usable()));
+        Setting::put('deployment_mode', School::LAN_OUTBOUND);
+        $this->assertSame(['paypal'], array_keys(Gateways::usable()));
+        $this->actingAs($this->admin())->get('/setup-wizard/payments')->assertOk()->assertSee(__('gateways.confirmation_lan'));
+    }
+
+    public function test_manual_mode_wizard_shows_channel_form(): void
+    {
+        Setting::put('payment_confirmation', 'manual');
+        $this->actingAs($this->admin())->get('/setup-wizard/payments')->assertOk()->assertSee(route('channels.store'));
+        Setting::put('payment_confirmation', 'instant');
+        $this->get('/setup-wizard/payments')->assertOk()->assertDontSee(route('channels.store'));
     }
 
     public function test_paypal_return_for_another_users_order_is_404(): void

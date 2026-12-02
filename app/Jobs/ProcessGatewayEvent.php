@@ -28,7 +28,7 @@ class ProcessGatewayEvent implements ShouldQueue
         try {
             $event->provider === 'paypal' ? PayPal::process($event) : PayMongo::process($event);
         } catch (Throwable $e) {
-            Log::error('paymongo.event_failed', ['event' => $event->event_id, 'error' => $e->getMessage()]);
+            Log::error(($event->provider ?: 'paymongo').'.event_failed', ['event' => $event->event_id, 'error' => $e->getMessage()]);
             $event->update(['status' => 'failed', 'message' => mb_substr($e->getMessage(), 0, 255)]);
             throw $e;
         }

@@ -46,7 +46,7 @@ class OnlinePaymentController extends Controller
     /** Shared with the setup wizard. Anyone but the Superadmin gets 403, whatever the UI showed. */
     public static function applyConfirmation(Request $request): void
     {
-        abort_unless($request->user()?->isAdmin(), 403, __('gateways.confirmation_superadmin_only'));
+        abort_unless($request->user()?->isSuperadmin(), 403, __('gateways.confirmation_superadmin_only'));
         $d = $request->validate(['payment_confirmation' => 'required|in:'.implode(',', PaymentConfirmation::OPTIONS)]);
         Setting::put('payment_confirmation', $d['payment_confirmation']);
     }

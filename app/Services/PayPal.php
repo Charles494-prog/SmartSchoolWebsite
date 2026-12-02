@@ -160,7 +160,8 @@ class PayPal implements PaymentGatewayContract
         }
         $mode = $checkout->livemode ? 'live' : 'test';
         $http = $this->http($mode);
-        $r = $http->post('/v2/checkout/orders/'.rawurlencode($checkout->checkout_id).'/capture');
+        $r = $http->withHeaders(['PayPal-Request-Id' => 'capture-'.$checkout->checkout_id])
+            ->post('/v2/checkout/orders/'.rawurlencode($checkout->checkout_id).'/capture');
         if (! $r->successful()) {
             // ORDER_ALREADY_CAPTURED (422) or a retry: ask PayPal for the order's real state.
             $r = $http->get('/v2/checkout/orders/'.rawurlencode($checkout->checkout_id));
@@ -168,10 +169,24 @@ class PayPal implements PaymentGatewayContract
         if (! $r->successful() || $r->json('status') !== 'COMPLETED') {
             return false;
         }
-        $ref = $r->json('purchase_units.0.payments.captures.0.id') ?? $checkout->checkout_id;
-        CheckoutSettlement::settle($checkout, (string) $ref);
+        // An order can be COMPLETED while its capture is still PENDING (review, eCheck, currency not held).
+        // Settle only a COMPLETED capture for the exact amount; otherwise wait for PAYMENT.CAPTURE.COMPLETED.
+        $capture = (array) $r->json('purchase_units.0.payments.captures.0', []);
+        if (! self::captureMatches($checkout, $capture)) {
+            return false;
+        }
+        CheckoutSettlement::settle($checkout, (string) ($capture['id'] ?? $checkout->checkout_id));
 
         return true;
+    }
+
+    /** A capture counts only when COMPLETED and for exactly the checkout's amount in PHP. */
+    public static function captureMatches(OnlineCheckout $checkout, array $capture): bool
+    {
+        return ($capture['status'] ?? null) === 'COMPLETED'
+            && ($capture['amount']['currency_code'] ?? null) === 'PHP'
+            && isset($capture['amount']['value'])
+            && number_format((float) $capture['amount']['value'], 2, '.', '') === number_format((float) $checkout->amount, 2, '.', '');
     }
 
     /** Ask PayPal whether these webhook headers + body are genuine (verify-webhook-signature). Returns the mode, or null. */
@@ -224,6 +239,11 @@ class PayPal implements PaymentGatewayContract
         $already = $checkout->status === 'paid';
         if (! $already) {
             if ($event->type === 'PAYMENT.CAPTURE.COMPLETED') {
+                if (! self::captureMatches($checkout, $resource)) {
+                    $event->update(['status' => 'ignored', 'message' => 'Capture not completed or amount mismatch', 'processed_at' => now()]);
+
+                    return;
+                }
                 CheckoutSettlement::settle($checkout, (string) ($resource['id'] ?? $checkout->checkout_id));
             } else {
                 self::make()->capture($checkout);

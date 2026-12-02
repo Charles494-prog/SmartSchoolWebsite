@@ -1,7 +1,7 @@
 {{-- How online payments are confirmed. Superadmin only; others see the choice read-only. Used on Payment methods and in the setup wizard. --}}
 @php
     $current = old('payment_confirmation', \App\Support\PaymentConfirmation::mode());
-    $canChange = auth()->user()?->isAdmin();
+    $canChange = auth()->user()?->isSuperadmin();
 @endphp
 <fieldset class="space-y-3" @disabled(! $canChange)>
     <legend class="font-semibold text-slate-900 dark:text-white">{{ __('gateways.confirmation_question') }}</legend>

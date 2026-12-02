@@ -36,7 +36,7 @@ class PayMongoController extends Controller
             'webhookWarning' => ! str_starts_with($url, 'https://') || preg_match('#^https?://(localhost|127\.|10\.|192\.168\.|[^/]+\.local\b)#', $url),
             'canReceive' => School::allows('payment_webhooks'),
             'masks' => collect(PaymentGateway::SECRETS)->mapWithKeys(fn ($k) => [$k => PaymentGateway::mask($g->{$k})]),
-            'events' => GatewayEvent::latest()->take(20)->get(),
+            'events' => GatewayEvent::where('provider', 'paymongo')->latest()->take(20)->get(),
         ]);
     }
 
