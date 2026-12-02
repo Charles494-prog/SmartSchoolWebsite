@@ -26,7 +26,8 @@ class ChatController extends Controller
     {
         $initials = collect(explode(' ', $u->name))->filter()->map(fn ($p) => mb_substr($p, 0, 1))->take(2)->implode('');
 
-        return ['id' => $u->id, 'name' => $u->name, 'role' => $u->roleLabel(), 'initials' => mb_strtoupper($initials)];
+        return ['id' => $u->id, 'name' => $u->name, 'role' => $u->roleLabel(), 'initials' => mb_strtoupper($initials),
+            'photo' => $u->avatar_path ? route('profile.photo', ['user' => $u->id, 'v' => substr(md5($u->avatar_path), 0, 8)]) : null];
     }
 
     public function index(Request $request)
