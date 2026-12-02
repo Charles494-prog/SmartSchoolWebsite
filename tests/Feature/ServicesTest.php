@@ -6,6 +6,7 @@ use App\Models\AccountInvite;
 use App\Models\AuditLog;
 use App\Models\SchoolService;
 use App\Models\ServiceRequest;
+use App\Models\Setting;
 use App\Models\StudentAccount;
 use App\Models\User;
 use App\Services\AccountSetup;
@@ -13,6 +14,7 @@ use App\Services\DocumentRequests;
 use App\Support\Nav;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class ServicesTest extends TestCase
@@ -144,6 +146,9 @@ class ServicesTest extends TestCase
 
     public function test_student_can_add_at_most_two_parent_accounts(): void
     {
+        Notification::fake();
+        Setting::put('mail_host', 'smtp.example.test'); // invites are only sent when the school can email
+        Setting::put('mail_from_address', 'office@example.test');
         $student = User::where('email', 'student@school.test')->first();
         $this->actingAs($student)->post('/welcome', ['parent_email' => 'p2@example.com', 'parent_name' => 'P2', 'parent_phone' => '0917'])->assertSessionHasNoErrors()->assertSessionHas('ok', fn ($m) => str_contains($m, 'p2@'));
         AccountSetup::complete(AccountInvite::where('email', 'p2@example.com')->firstOrFail(), 'Secret-pass-1');
