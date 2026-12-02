@@ -18,7 +18,7 @@ class Student extends Model
 
     protected $guarded = ['id'];
 
-    protected $casts = ['birthdate' => 'date'];
+    protected $casts = ['birthdate' => 'date', 'student_can_pay' => 'boolean'];
 
     protected static function booted(): void
     {

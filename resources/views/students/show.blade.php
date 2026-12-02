@@ -87,6 +87,16 @@
                             <div class="sm:col-span-3"><button class="btn btn-primary">Add guardian</button></div>
                         </form>
                     </details>
+                    @if($s->guardians->isNotEmpty())
+                        <details class="mt-4">
+                            <summary class="cursor-pointer font-semibold text-brand-700">{{ __('parents.title_staff') }}</summary>
+                            <form method="post" action="{{ route('students.parent-access', $s) }}" class="mt-3 space-y-3">
+                                @csrf
+                                @include('parents._access', ['parents' => $s->guardians()->withPivot('access')->with('user')->get(), 'payer' => \App\Support\ParentAccess::payer($s)])
+                                <button class="btn btn-primary">{{ __('parents.save') }}</button>
+                            </form>
+                        </details>
+                    @endif
                 @endif
             </div>
 

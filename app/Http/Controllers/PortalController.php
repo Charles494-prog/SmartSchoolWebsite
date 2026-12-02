@@ -53,7 +53,7 @@ class PortalController extends Controller
         $child = $this->child($request);
         $need = self::ACCESS[$view] ?? null;
         if ($child && $need && $request->user()->role === 'parent' && ! in_array($need, ParentAccess::for($request->user(), $child), true)) {
-            return view('portal.no-access', ['children' => $this->children(), 'child' => $child, 'enrollment' => $child->currentEnrollment(), 'what' => ParentAccess::LABELS[$need]]);
+            return response()->view('portal.no-access', ['children' => $this->children(), 'child' => $child, 'enrollment' => $child->currentEnrollment(), 'what' => ParentAccess::LABELS[$need]], 403);
         }
 
         return view($view, ['children' => $this->children(), 'child' => $child, 'enrollment' => $child?->currentEnrollment()] + ($child ? $data($child, $child->currentEnrollment()) : []));
@@ -62,7 +62,7 @@ class PortalController extends Controller
     /** May this user pick the plan for this child? Students for themselves; parents only with the "pay" permission. */
     private function canChoosePlan(Request $request, ?Student $child): bool
     {
-        return $child !== null && ($request->user()->role === 'student' || in_array('pay', ParentAccess::for($request->user(), $child), true));
+        return $child !== null && ($request->user()->role === 'student' ? ParentAccess::studentMayPay($child) : in_array('pay', ParentAccess::for($request->user(), $child), true));
     }
 
     public function home(Request $request)
@@ -125,7 +125,8 @@ class PortalController extends Controller
 
     public function account(Request $request)
     {
-        return $this->view($request, 'portal.account', fn ($c, $e) => ['a' => $e?->account?->load('installments', 'payments', 'ledger')]);
+        return $this->view($request, 'portal.account', fn ($c, $e) => ['a' => $e?->account?->load('installments', 'payments', 'ledger'),
+            'canPay' => $request->user()->role !== 'student' || ParentAccess::studentMayPay($c)]);
     }
 
     /** First sign-in after assessment: pick how to pay. */

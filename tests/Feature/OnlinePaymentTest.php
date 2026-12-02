@@ -49,7 +49,7 @@ class OnlinePaymentTest extends TestCase
         $parent = User::where('email', 'parent@school.test')->first();
         $kid = $parent->children()->first();
         $kid->guardians()->updateExistingPivot($kid->guardians()->where('user_id', $parent->id)->first()->id, ['access' => json_encode(['grades'])]);
-        $this->actingAs($parent)->get('/portal/account')->assertOk()->assertSee('Not shared with you');
+        $this->actingAs($parent)->get('/portal/account')->assertForbidden()->assertSee('Not shared with you');
         $this->post("/portal/pay/{$kid->id}", ['amount' => 1])->assertForbidden();
         $this->get('/portal/grades')->assertOk()->assertDontSee('Not shared with you');
     }

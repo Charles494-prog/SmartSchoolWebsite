@@ -97,19 +97,9 @@
                     <h2 class="text-xl font-bold">Your parents or guardian</h2>
                     <label class="flex items-start gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700"><input type="hidden" name="live_reports" value="0"><input type="checkbox" name="live_reports" value="1" class="mt-1" @checked($u->pref('live_reports', true))>
                         <span><b class="block">Send my grades to my parents live</b><span class="text-sm text-slate-500">They get a notice each time a teacher scores your work.</span></span></label>
-                    @php $labels = \App\Support\ParentAccess::LABELS; @endphp
-                    @foreach($parents as $g)
-                        @php $acc = $g->pivot->access === null ? array_keys($labels) : (array) json_decode($g->pivot->access, true); @endphp
-                        <div class="rounded-xl border border-slate-200 p-4 dark:border-slate-700">
-                            <p class="font-semibold">{{ $g->name }} <span class="text-sm font-normal text-slate-500">{{ $g->pivot->relationship }}{{ $g->user ? ' · '.$g->user->email : ' · no account yet' }}</span></p>
-                            <input type="hidden" name="access[{{ $g->id }}][]" value="_">
-                            <div class="mt-2 grid gap-1.5 sm:grid-cols-2">
-                                @foreach($labels as $k => $label)
-                                    <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="access[{{ $g->id }}][]" value="{{ $k }}" @checked(in_array($k, $acc, true))> {{ $label }}</label>
-                                @endforeach
-                            </div>
-                        </div>
-                    @endforeach
+                    <h3 class="font-semibold">{{ __('parents.title') }}</h3>
+                    <p class="text-sm text-slate-500">{{ __('parents.intro') }}</p>
+                    @include('parents._access', ['parents' => $parents, 'payer' => $student ? \App\Support\ParentAccess::payer($student) : 'both'])
                     @if(\App\Support\School::allows('parent_accounts'))
                         <div class="rounded-xl border border-slate-200 p-4 dark:border-slate-700">
                             <p class="font-semibold">Give a parent their own account <span class="font-normal text-slate-500">(optional)</span></p>
@@ -126,8 +116,8 @@
                             @endif
                             <p class="mt-3 text-sm font-medium">What they can do</p>
                             <div class="mt-1 grid gap-1.5 sm:grid-cols-2">
-                                @foreach(\App\Support\ParentAccess::LABELS as $k => $label)
-                                    <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="new_access[]" value="{{ $k }}" checked> {{ $label }}</label>
+                                @foreach(array_keys(\App\Support\ParentAccess::LABELS) as $k)
+                                    <label class="flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" name="new_access[]" value="{{ $k }}" checked> {{ __('parents.'.$k) }}</label>
                                 @endforeach
                             </div>
                         </div>
@@ -140,14 +130,6 @@
                             </div>
                         </div>
                     @endif
-                </section>
-            @endif
-            @if(isset($steps['payments']))
-                <section x-show="keys[i] === 'payments'" x-cloak class="space-y-3">
-                    <h2 class="text-xl font-bold">Who pays your school fees?</h2>
-                    @foreach(['parent' => 'My parent / guardian pays (from their account)', 'student' => 'I pay from my own account', 'in_person' => 'We pay in person at the school'] as $k => $label)
-                        <label class="flex items-center gap-3 rounded-xl border border-slate-200 p-4 has-[:checked]:border-brand-500 dark:border-slate-700"><input type="radio" name="payer" value="{{ $k }}" @checked($u->pref('payer', 'parent') === $k)> {{ $label }}</label>
-                    @endforeach
                 </section>
             @endif
             @if(isset($steps['teaching']))

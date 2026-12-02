@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\AuditLog;
 use App\Models\Student;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -29,5 +30,55 @@ class ParentAccess
     public static function allows(User $parent, Student $student, string $what): bool
     {
         return in_array($what, self::for($parent, $student), true);
+    }
+
+    /** Who pays fees for this student: parent, student or both. */
+    public static function payer(Student $student): string
+    {
+        $parentPays = $student->guardians()->withPivot('access')->get()
+            ->contains(fn ($g) => $g->pivot->access === null || in_array('pay', (array) json_decode($g->pivot->access, true), true));
+        if (! self::studentMayPay($student)) {
+            return 'parent';
+        }
+
+        return $parentPays ? 'both' : 'student';
+    }
+
+    /** May the student's own account pay fees? */
+    public static function studentMayPay(Student $student): bool
+    {
+        return (bool) ($student->student_can_pay ?? true);
+    }
+
+    /**
+     * Save what each linked parent may do and who pays. Changes are written to the audit log.
+     *
+     * @param  array<int|string, mixed>  $access  guardian id => list of LABELS keys (missing ids keep their current list)
+     */
+    public static function apply(Student $student, array $access, ?string $payer): void
+    {
+        $keys = array_keys(self::LABELS);
+        $links = $student->guardians()->withPivot('access')->get();
+        $old = $new = [];
+        foreach ($links as $g) {
+            $old[$g->id] = $g->pivot->access === null ? $keys : array_values((array) json_decode($g->pivot->access, true));
+            $new[$g->id] = array_key_exists($g->id, $access) ? array_values(array_intersect((array) $access[$g->id], $keys)) : $old[$g->id];
+        }
+        if ($payer === 'student') {
+            $new = array_map(fn ($l) => array_values(array_diff($l, ['pay'])), $new);
+        } elseif (in_array($payer, ['parent', 'both'], true) && $new !== [] && ! collect($new)->contains(fn ($l) => in_array('pay', $l, true))) {
+            $new = array_map(fn ($l) => array_values(array_unique([...$l, 'pay'])), $new);
+        }
+        foreach ($new as $gid => $list) {
+            if ($list !== $old[$gid]) {
+                $student->guardians()->updateExistingPivot($gid, ['access' => json_encode($list)]);
+            }
+        }
+        if ($new !== $old) {
+            AuditLog::record('updated', $student, ['parent_access' => $old], ['parent_access' => $new], 'Parent access changed');
+        }
+        if ($payer !== null) {
+            $student->update(['student_can_pay' => $payer !== 'parent']);
+        }
     }
 }

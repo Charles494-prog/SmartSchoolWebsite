@@ -62,6 +62,21 @@
             </div>
         </form>
 
+        @if($u->role === \App\Support\Role::STUDENT && $u->student)
+            {{-- What my parents can see and do, and who pays --}}
+            <form x-show="tab === 'profile'" method="post" action="{{ route('students.parent-access', $u->student) }}" class="mt-6 grid gap-6 lg:grid-cols-[16rem_1fr]">
+                @csrf
+                <div>
+                    <h2 class="text-base font-semibold text-slate-900">{{ __('parents.title') }}</h2>
+                    <p class="mt-1 text-sm text-slate-500">{{ __('parents.intro') }}</p>
+                </div>
+                <div class="card space-y-4">
+                    @include('parents._access', ['parents' => $u->student->guardians()->withPivot('access')->with('user')->get(), 'payer' => \App\Support\ParentAccess::payer($u->student)])
+                    <div class="flex justify-end border-t border-slate-100 pt-5 dark:border-white/10"><button class="btn btn-primary">{{ __('parents.save') }}</button></div>
+                </div>
+            </form>
+        @endif
+
         {{-- Security --}}
         <form x-show="tab === 'security'" x-cloak method="post" action="{{ route('profile.password') }}" class="mt-6 grid gap-6 lg:grid-cols-[16rem_1fr]">
             @csrf @method('put')

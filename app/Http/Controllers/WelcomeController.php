@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Guardian;
 use App\Models\SchoolService;
-use App\Models\Setting;
 use App\Models\User;
 use App\Support\Nav;
 use App\Support\ParentAccess;
@@ -24,9 +23,6 @@ class WelcomeController extends Controller
         $steps = ['hello' => 'Welcome', 'look' => 'Look & start page', 'menu' => 'Your menu'];
         if ($u->role === Role::STUDENT) {
             $steps += ['classes' => 'My classes', 'parents' => 'Parents'];
-            if (Setting::get('school_type') === 'private') {
-                $steps['payments'] = 'Payments';
-            }
         }
         if ($u->role === Role::TEACHER) {
             $steps['teaching'] = 'Teaching';
@@ -65,7 +61,7 @@ class WelcomeController extends Controller
         $d = $request->validate([
             'theme' => 'nullable|in:light,dark,system', 'start' => 'nullable|string|max:80',
             'hidden' => 'array', 'hidden.*' => 'string',
-            'hide_turned_in' => 'boolean', 'todo_home' => 'boolean', 'live_reports' => 'boolean', 'payer' => 'nullable|in:parent,student,in_person',
+            'hide_turned_in' => 'boolean', 'todo_home' => 'boolean', 'live_reports' => 'boolean', 'payer' => 'nullable|in:parent,student,both',
             'notify_submissions' => 'boolean', 'notify_grades' => 'boolean', 'notify_attendance' => 'boolean',
             'access' => 'array', 'access.*' => 'array', 'new_access' => 'array',
             'parent_name' => 'nullable|max:120', 'parent_phone' => 'nullable|max:30', 'parent_email' => 'nullable|email|max:150', 'parent_relationship' => 'nullable|max:40',
@@ -74,7 +70,7 @@ class WelcomeController extends Controller
         $prefs = array_merge($u->preferences ?? [], [
             'theme' => $d['theme'] ?? 'system', 'start' => in_array($d['start'] ?? '', $labels, true) ? $d['start'] : 'Home', 'hidden' => $hidden,
             'hide_turned_in' => $request->boolean('hide_turned_in'), 'todo_home' => $request->boolean('todo_home', true), 'live_reports' => $request->boolean('live_reports'),
-            'payer' => $d['payer'] ?? null, 'notify_submissions' => $request->boolean('notify_submissions', true),
+            'notify_submissions' => $request->boolean('notify_submissions', true),
             'notify_grades' => $request->boolean('notify_grades', true), 'notify_attendance' => $request->boolean('notify_attendance', true),
         ]);
         $u->update(['preferences' => $prefs, 'onboarded_at' => now()]);
@@ -88,13 +84,6 @@ class WelcomeController extends Controller
 
         $keys = array_keys(ParentAccess::LABELS);
         $clean = fn ($list) => array_values(array_intersect((array) $list, $keys));
-        if ($u->role === Role::STUDENT && ($student = $u->student)) {
-            foreach ((array) ($d['access'] ?? []) as $gid => $list) {
-                if ($student->guardians()->where('guardians.id', (int) $gid)->exists()) {
-                    $student->guardians()->updateExistingPivot((int) $gid, ['access' => json_encode($clean($list))]);
-                }
-            }
-        }
         // A student invites a parent: the account is made here and linked to the student.
         $msg = 'All set! You can change any of this later in My profile → Personal setup.';
         if ($u->role === Role::STUDENT && ! empty($d['parent_email']) && ($student = $u->student) && School::allows('parent_accounts')) {
@@ -111,6 +100,12 @@ class WelcomeController extends Controller
             $student->guardians()->syncWithoutDetaching([$g->id => ['relationship' => ($d['parent_relationship'] ?? null) ?: 'Parent', 'is_primary' => $student->guardians()->doesntExist(),
                 'access' => json_encode($clean($d['new_access'] ?? $keys))]]);
             $msg = $existing ? $parent->name.' is now linked to your account.' : 'Parent account made for '.$parent->email.' – temporary password: '.$temp.' (they change it on first sign-in).';
+        }
+
+        // What each parent may see and do, and who pays – saved after a new parent is linked so it covers them too.
+        if ($u->role === Role::STUDENT && ($student = $u->student)) {
+            $access = collect((array) ($d['access'] ?? []))->mapWithKeys(fn ($list, $gid) => [(int) $gid => (array) $list])->all();
+            ParentAccess::apply($student->fresh(), $access, $d['payer'] ?? null);
         }
 
         return redirect($this->startUrl($u->fresh()))->with('ok', $msg);

@@ -41,6 +41,7 @@ use App\Http\Controllers\ModuleController;
 use App\Http\Controllers\OfficialFormController;
 use App\Http\Controllers\OnboardingController;
 use App\Http\Controllers\OnlinePaymentController;
+use App\Http\Controllers\ParentAccessController;
 use App\Http\Controllers\PayMongoController;
 use App\Http\Controllers\PayrollController;
 use App\Http\Controllers\PortalController;
@@ -107,6 +108,7 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('/profile/password', [ProfileController::class, 'password'])->middleware('throttle:10,1')->name('profile.password');
+    Route::post('/students/{student}/parent-access', [ParentAccessController::class, 'update'])->middleware(['role:admin,registrar,student', 'throttle:20,1'])->name('students.parent-access');
     Route::get('/profile/photo/{user}', [ProfileController::class, 'photo'])->name('profile.photo');
     Route::post('/language', [OnboardingController::class, 'locale'])->middleware('throttle:30,1')->name('locale.update');
     Route::get('/getting-started/{item}', [OnboardingController::class, 'go'])->name('onboarding.go');

@@ -115,7 +115,7 @@ class PayMongoController extends Controller
         abort_unless(School::allows('parent_accounts') && $g->usable(), 404);
         $u = $request->user();
         $allowed = match ($u->role) {
-            Role::STUDENT => $student->user_id === $u->id,
+            Role::STUDENT => $student->user_id === $u->id && ParentAccess::studentMayPay($student),
             Role::PARENT => ParentAccess::allows($u, $student, 'pay'),
             default => false,
         };

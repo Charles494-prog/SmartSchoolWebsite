@@ -89,7 +89,7 @@ class OnlinePaymentController extends Controller
     private function canPay(User $u, Student $s): bool
     {
         return match ($u->role) {
-            Role::STUDENT => $s->user_id === $u->id,
+            Role::STUDENT => $s->user_id === $u->id && ParentAccess::studentMayPay($s),
             Role::PARENT => ParentAccess::allows($u, $s, 'pay'),
             default => false,
         };
