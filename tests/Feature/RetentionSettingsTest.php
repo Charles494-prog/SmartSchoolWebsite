@@ -8,6 +8,8 @@ use App\Models\Setting;
 use App\Models\Student;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class RetentionSettingsTest extends TestCase
@@ -93,5 +95,63 @@ class RetentionSettingsTest extends TestCase
         $this->assertNull(Student::find($old->id));
         $this->assertNotNull(Student::find($recent->id));
         $this->assertSame(1, AuditLog::where('action', 'retention_graduates_deleted')->count());
+    }
+
+    private function billed(Student $s): int
+    {
+        $sy = DB::table('school_years')->insertGetId(['name' => '2020-2021', 'starts_on' => '2020-06-01', 'ends_on' => '2021-03-31']);
+        $gl = DB::table('grade_levels')->insertGetId(['name' => 'Grade 12', 'department' => 'shs']);
+        $en = DB::table('enrollments')->insertGetId(['student_id' => $s->id, 'school_year_id' => $sy, 'grade_level_id' => $gl, 'enrolled_on' => '2020-06-01']);
+        $acct = DB::table('student_accounts')->insertGetId(['enrollment_id' => $en, 'gross_amount' => 1000, 'net_amount' => 1000]);
+
+        return DB::table('payments')->insertGetId(['student_account_id' => $acct, 'or_number' => 'OR-1', 'amount' => 500, 'paid_on' => '2020-07-01']);
+    }
+
+    public function test_delete_mode_never_deletes_payment_records_and_minimizes_billed_graduates(): void
+    {
+        $billed = $this->graduate(['graduated_at' => now()->subYears(6)->toDateString()]);
+        $payment = $this->billed($billed);
+        $plain = $this->graduate(['first_name' => 'Ben', 'lrn' => '123456789013', 'graduated_at' => now()->subYears(6)->toDateString()]);
+        Setting::put('graduate_retention', 'delete');
+        Setting::put('graduate_retention_years', '5');
+        $this->artisan('eschool:prune')->assertSuccessful();
+
+        $this->assertNull(Student::find($plain->id));
+        $kept = Student::find($billed->id);
+        $this->assertNotNull($kept);
+        $this->assertNotNull($kept->minimized_at);
+        $this->assertNull($kept->address);
+        $this->assertTrue(DB::table('payments')->where('id', $payment)->where('or_number', 'OR-1')->exists());
+        $this->assertSame(1, DB::table('student_accounts')->count());
+    }
+
+    public function test_minimal_mode_clears_application_documents_measurements_ids_and_parent_login(): void
+    {
+        Storage::fake('local');
+        $s = $this->graduate();
+        $parent = User::factory()->create(['role' => 'parent']);
+        Guardian::where('name', 'Parent Cruz')->update(['user_id' => $parent->id]);
+        $sy = DB::table('school_years')->insertGetId(['name' => '2020-2021', 'starts_on' => '2020-06-01', 'ends_on' => '2021-03-31']);
+        $gl = DB::table('grade_levels')->insertGetId(['name' => 'Grade 12', 'department' => 'shs']);
+        $app = DB::table('applications')->insertGetId(['reference_no' => 'APP-1', 'school_year_id' => $sy, 'grade_level_id' => $gl, 'first_name' => 'Ana', 'last_name' => 'Cruz',
+            'sex' => 'F', 'birthdate' => '2008-01-01', 'address' => 'Manila', 'guardian_name' => 'Parent Cruz', 'guardian_relationship' => 'mother', 'guardian_phone' => '0918',
+            'guardian_email' => 'p@example.com', 'consent_at' => now(), 'student_id' => $s->id]);
+        Storage::disk('local')->put('applications/birth.pdf', 'x');
+        DB::table('application_documents')->insert(['application_id' => $app, 'type' => 'birth_certificate', 'path' => 'applications/birth.pdf', 'original_name' => 'birth.pdf']);
+        DB::table('learner_measurements')->insert(['student_id' => $s->id, 'school_year_id' => $sy, 'checkpoint' => 'baseline', 'measured_on' => '2020-07-01', 'weight_kg' => 40, 'height_cm' => 150]);
+        $other = DB::table('identifier_types')->insertGetId(['key' => 'philsys', 'label' => 'PhilSys']);
+        DB::table('person_identifiers')->insert(['identifier_type_id' => $other, 'person_type' => Student::class, 'person_id' => $s->id, 'value' => '1234']);
+        $lrnRows = DB::table('person_identifiers')->where('person_id', $s->id)->where('identifier_type_id', '!=', $other)->count();
+
+        Setting::put('graduate_retention', 'minimal');
+        $this->artisan('eschool:prune')->assertSuccessful();
+
+        $this->assertSame(0, DB::table('applications')->where('student_id', $s->id)->count());
+        $this->assertSame(0, DB::table('application_documents')->count());
+        Storage::disk('local')->assertMissing('applications/birth.pdf');
+        $this->assertSame(0, DB::table('learner_measurements')->count());
+        $this->assertSame(0, DB::table('person_identifiers')->where('identifier_type_id', $other)->count());
+        $this->assertSame($lrnRows, DB::table('person_identifiers')->where('person_id', $s->id)->count());
+        $this->assertNull(User::find($parent->id));
     }
 }

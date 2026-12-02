@@ -103,6 +103,24 @@ class ChatDeliveryTest extends TestCase
         $this->actingAs($b)->getJson('/chat/'.$c->id)->assertOk()->assertJsonFragment(['body' => 'Hello']);
     }
 
+    public function test_live_event_and_fetch_deliver_each_message_once(): void
+    {
+        [$a, $b, $c] = $this->pair();
+        Event::fake([MessageSent::class]);
+        $first = $this->actingAs($a)->postJson('/chat/'.$c->id, ['body' => 'One'])->json('id');
+        $this->actingAs($a)->postJson('/chat/'.$c->id, ['body' => 'Two'])->assertOk();
+        Event::assertDispatched(MessageSent::class, fn ($e) => $e->recipients === [$b->id] && $e->broadcastAs() === 'message.sent');
+
+        $rows = $this->actingAs($b)->getJson('/chat/'.$c->id.'?with_seen=1&after='.$first)->assertOk()->json('messages');
+        $this->assertSame(['Two'], array_column($rows, 'body'));
+
+        // The receiver's list must survive the live event, the 'sent' whisper and polling arriving together:
+        // fetches are serialized and de-duplicated by id (a duplicate x-for key froze the list until reload).
+        $html = $this->actingAs($b)->get('/messages')->assertOk()->getContent();
+        $this->assertStringContainsString('if (this.loading) { this.reload = true', $html);
+        $this->assertStringContainsString('!this.msgs.some(x => x.id === m.id)', $html);
+    }
+
     public function test_unread_count_and_badge(): void
     {
         [$a, $b, $c] = $this->pair();

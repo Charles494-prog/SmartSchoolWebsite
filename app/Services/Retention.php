@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\AuditLog;
 use App\Models\Setting;
+use App\Models\Student;
 use App\Support\Role;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -63,6 +64,7 @@ class Retention
         } elseif ($mode === 'delete') {
             $years = (int) self::setting('graduate_retention_years');
             $result['deleted'] = $this->deleteGraduates(in_array($years, self::YEAR_CHOICES, true) ? $years : 5);
+            $result['minimized'] = $this->minimizeGraduates(true);
         }
 
         return $result;
@@ -73,22 +75,27 @@ class Retention
         return DB::table('students')->where('status', 'graduated');
     }
 
-    private function minimizeGraduates(): int
+    /** @param bool $billedOnly delete mode: only graduates kept back from deletion because of billing records */
+    private function minimizeGraduates(bool $billedOnly = false): int
     {
         $total = 0;
-        $this->graduates()->whereNull('minimized_at')->orderBy('id')->chunkById(self::CHUNK, function ($rows) use (&$total) {
-            $ids = $rows->pluck('id')->all();
-            DB::transaction(function () use ($rows, $ids) {
-                $this->purgeRelated($rows, $ids);
-                foreach ($rows as $row) {
-                    DB::table('students')->where('id', $row->id)->update(
-                        array_fill_keys(self::PERSONAL_COLUMNS, null)
-                        + ['graduated_at' => $row->graduated_at ?? substr((string) $row->updated_at, 0, 10), 'minimized_at' => now(), 'updated_at' => now()]
-                    );
-                }
+        $this->graduates()->whereNull('minimized_at')
+            ->when($billedOnly, fn ($q) => $q->whereExists(fn ($q) => $q->select(DB::raw(1))->from('enrollments')
+                ->join('student_accounts', 'student_accounts.enrollment_id', '=', 'enrollments.id')
+                ->whereColumn('enrollments.student_id', 'students.id')))
+            ->orderBy('id')->chunkById(self::CHUNK, function ($rows) use (&$total) {
+                $ids = $rows->pluck('id')->all();
+                DB::transaction(function () use ($rows, $ids) {
+                    $this->purgeRelated($rows, $ids);
+                    foreach ($rows as $row) {
+                        DB::table('students')->where('id', $row->id)->update(
+                            array_fill_keys(self::PERSONAL_COLUMNS, null)
+                            + ['graduated_at' => $row->graduated_at ?? substr((string) $row->updated_at, 0, 10), 'minimized_at' => now(), 'updated_at' => now()]
+                        );
+                    }
+                });
+                $total += count($ids);
             });
-            $total += count($ids);
-        });
         if ($total) {
             AuditLog::record('retention_graduates_minimized', null, [], ['students' => $total], "Kept only name, LRN and date graduated for {$total} graduates");
         }
@@ -100,7 +107,12 @@ class Retention
     {
         $cutoff = now()->subYears($years)->toDateString();
         $total = 0;
+        // Graduates with any billing record are never deleted: payments, OR numbers and balances are financial
+        // records the school must keep. They are reduced to the minimal record instead (see minimizeGraduates).
         $this->graduates()->where(fn ($q) => $q->where('graduated_at', '<', $cutoff)->orWhere(fn ($q) => $q->whereNull('graduated_at')->where('updated_at', '<', $cutoff)))
+            ->whereNotExists(fn ($q) => $q->select(DB::raw(1))->from('enrollments')
+                ->join('student_accounts', 'student_accounts.enrollment_id', '=', 'enrollments.id')
+                ->whereColumn('enrollments.student_id', 'students.id'))
             ->orderBy('id')->chunkById(self::CHUNK, function ($rows) use (&$total) {
                 $ids = $rows->pluck('id')->all();
                 DB::transaction(function () use ($rows, $ids) {
@@ -118,18 +130,38 @@ class Retention
         return $total;
     }
 
-    /** Guardians (when no other student uses them), health, guidance, discipline, attendance and photos. */
+    /**
+     * Guardians and their parent logins (when no other student uses them), the admission application and its
+     * uploaded documents, health, guidance, discipline, attendance, measurements, non-LRN identifiers and photos.
+     */
     private function purgeRelated($rows, array $ids): void
     {
         $guardianIds = DB::table('guardian_student')->whereIn('student_id', $ids)->pluck('guardian_id')->unique()->all();
         DB::table('guardian_student')->whereIn('student_id', $ids)->delete();
         if ($guardianIds) {
             $stillUsed = DB::table('guardian_student')->whereIn('guardian_id', $guardianIds)->pluck('guardian_id')->all();
-            DB::table('guardians')->whereIn('id', array_diff($guardianIds, $stillUsed))->delete();
+            $unused = array_values(array_diff($guardianIds, $stillUsed));
+            $parentUsers = DB::table('guardians')->whereIn('id', $unused)->whereNotNull('user_id')->pluck('user_id')->unique()->all();
+            DB::table('guardians')->whereIn('id', $unused)->delete();
+            if ($parentUsers) {
+                $linked = DB::table('guardians')->whereIn('user_id', $parentUsers)->pluck('user_id')->all();
+                DB::table('users')->whereIn('id', array_diff($parentUsers, $linked))->where('role', Role::PARENT)->delete();
+            }
         }
-        foreach (['clinic_visits', 'guidance_records', 'attendance_records', 'discipline_incidents'] as $table) {
+        $appIds = DB::table('applications')->whereIn('student_id', $ids)->pluck('id')->all();
+        if ($appIds) {
+            foreach (DB::table('application_documents')->whereIn('application_id', $appIds)->pluck('path') as $path) {
+                Storage::disk('local')->delete($path);
+            }
+            DB::table('application_documents')->whereIn('application_id', $appIds)->delete();
+            DB::table('applications')->whereIn('id', $appIds)->delete();
+        }
+        foreach (['clinic_visits', 'guidance_records', 'attendance_records', 'discipline_incidents', 'learner_measurements'] as $table) {
             DB::table($table)->whereIn('student_id', $ids)->delete();
         }
+        $lrnType = DB::table('identifier_types')->where('key', 'lrn')->value('id');
+        DB::table('person_identifiers')->where('person_type', Student::class)->whereIn('person_id', $ids)
+            ->when($lrnType, fn ($q) => $q->where('identifier_type_id', '!=', $lrnType))->delete();
         foreach ($rows as $row) {
             if ($row->photo_path) {
                 Storage::disk('local')->delete($row->photo_path);
