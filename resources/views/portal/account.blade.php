@@ -50,14 +50,9 @@
             </div>
 
             @php
-<<<<<<< HEAD
                 // The student chose who pays: with "my parent pays" the student account shows no Pay buttons.
                 $online = \App\Support\School::allows('parent_accounts') && ($canPay ?? true);
-                $channels = $online ? \App\Models\PaymentChannel::where('is_active', true)->orderBy('name')->get() : collect();
-=======
-                $online = \App\Support\School::allows('parent_accounts');
                 $channels = $online && \App\Support\PaymentConfirmation::manual() ? \App\Models\PaymentChannel::where('is_active', true)->orderBy('name')->get() : collect();
->>>>>>> worktree-wf_f4631c67-422-1
                 $proofs = \App\Models\PaymentProof::with('channel')->where('student_account_id', $a->id)->latest()->take(5)->get();
                 $next = $a->installments->sortBy('due_on')->first(fn ($i) => $i->due_on->isPast() || true);
                 $suggest = $a->overdueAmount() > 0 ? $a->overdueAmount() : min($a->balance(), (float) ($a->installments->first()?->amount ?? $a->balance()));
