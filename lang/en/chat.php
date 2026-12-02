@@ -37,4 +37,11 @@ return [
     'seen' => 'Seen',
     'delivered' => 'Delivered',
     'sent' => 'Sent',
+    'close' => 'Close',
+    'back' => 'Back',
+    'no_chats' => 'No chats yet.',
+    'start_chat' => 'Start a chat',
+    'say_hello' => 'Say hello to start the conversation.',
+    'type_message' => 'Type a message…',
+    'pick_chat' => 'Pick a chat on the left, or press + to start one.',
 ];

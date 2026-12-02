@@ -25,7 +25,7 @@ class OnlinePaymentTest extends TestCase
 
     public function test_parent_pays_online_and_cashier_approves_with_receipt(): void
     {
-        $this->actingAs(User::where('role', 'admin')->first())->post('/payment-methods', ['name' => 'GCash', 'kind' => 'gcash', 'account_name' => 'Sampaguita IS', 'account_number' => '09171234567', 'qr' => UploadedFile::fake()->image('qr.png')])->assertRedirect();
+        $this->actingAs(User::where('role', 'admin')->first())->post('/payment-methods', ['name' => 'GCash', 'kind' => 'gcash', 'provider' => 'gcash', 'account_name' => 'Sampaguita IS', 'account_number' => '09171234567', 'qr' => UploadedFile::fake()->image('qr.png')])->assertRedirect();
         $ch = PaymentChannel::first();
 
         $account = StudentAccount::get()->first(fn ($a) => $a->balance() > 600);

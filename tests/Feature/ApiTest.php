@@ -47,7 +47,7 @@ class ApiTest extends TestCase
         $this->withToken($t)->getJson('/api/v1/me')->assertOk()
             ->assertJsonPath('user.role', 'student')->assertJsonPath('students.0.id', $s->id)
             ->assertJsonMissingPath('students.0.birthdate');
-        $this->assertSame('Test phone', $u->tokens()->first()->name);
+        $this->assertSame('Test phone', \App\Models\MobileDevice::where('user_id', $u->id)->value('name'));
         $this->withToken($t)->postJson('/api/v1/logout')->assertNoContent();
         $this->assertSame(0, $u->tokens()->count());
     }

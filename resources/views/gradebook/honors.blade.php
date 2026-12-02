@@ -104,7 +104,7 @@
 
         {{-- TOP N --}}
         <div x-show="tab === 'top'">
-            @if($canSetN && $scope === 'section')
+            @if($canWrite && $canSetN && $scope === 'section')
                 <form method="post" action="{{ route('honors.top', $section) }}" class="mb-4 flex flex-wrap items-center gap-2 text-sm print:hidden" x-data>@csrf
                     <span class="text-slate-500">List length for {{ $section->name }}:</span>
                     <select name="n" class="input h-9 w-auto py-0" x-on:change="$el.form.submit()">
@@ -222,7 +222,7 @@
         {{-- SPECIAL AWARDS --}}
         <div x-show="tab === 'awards'" x-cloak x-data="{ give: null }">
             <div class="mb-5 flex flex-wrap items-center gap-3">
-                <p class="mr-auto text-sm text-slate-500">{{ $section?->label() }} · {{ $period }}. {{ $isAdmin ? 'Give an award to a student.' : 'Give an award to a student in your advisory class.' }}</p>
+                <p class="mr-auto text-sm text-slate-500">{{ $section?->label() }} · {{ $period }}. {{ ! $canWrite ? __('honors.read_only') : ($isAdmin ? 'Give an award to a student.' : 'Give an award to a student in your advisory class.') }}</p>
             </div>
 
             @if($pending->isNotEmpty())
@@ -264,7 +264,7 @@
                                 <p class="mb-2 text-sm text-slate-400">No one yet this period.</p>
                             @endforelse
                         </div>
-                        @if($a->is_active && $nominees->isNotEmpty())
+                        @if($canWrite && $a->is_active && $nominees->isNotEmpty())
                             <div class="border-t border-slate-100 p-4 dark:border-slate-800">
                                 <button type="button" x-show="give !== {{ $a->id }}" class="w-full rounded-xl border border-brand-200 py-2 text-sm font-semibold text-brand-700 hover:bg-brand-50 dark:border-brand-500/30 dark:text-brand-300" x-on:click="give = {{ $a->id }}">+ Give this award</button>
                                 <form x-show="give === {{ $a->id }}" x-cloak method="post" action="{{ route('honors.nominate') }}" class="space-y-2">@csrf
@@ -279,6 +279,7 @@
                 @endforeach
 
                 {{-- Add a custom award (advisers and admin) --}}
+                @if($canWrite)
                 <form method="post" action="{{ route('honors.awards.store') }}" class="flex flex-col justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-300 p-5 dark:border-slate-700">@csrf
                     <p class="font-semibold">+ New award</p>
                     <p class="text-xs text-slate-500">e.g. Best in Science Fair, Most Improved, Kindness Award</p>
@@ -286,6 +287,7 @@
                     <input name="description" class="input" placeholder="Short description (optional)">
                     <button class="btn btn-sm">Add to the award list</button>
                 </form>
+                @endif
             </div>
         </div>
     </div>

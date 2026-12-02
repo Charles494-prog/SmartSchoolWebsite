@@ -18,13 +18,18 @@ class Student extends Model
 
     protected $guarded = ['id'];
 
-    protected $casts = ['birthdate' => 'date', 'student_can_pay' => 'boolean'];
+    protected $casts = ['birthdate' => 'date', 'graduated_at' => 'date', 'minimized_at' => 'datetime', 'student_can_pay' => 'boolean'];
 
     protected static function booted(): void
     {
         static::creating(function (Student $s) {
             $s->qr_token ??= Str::random(32);
             $s->student_no ??= static::nextStudentNo();
+        });
+        static::saving(function (Student $s) {
+            if ($s->isDirty('status') && $s->status === 'graduated' && ! $s->graduated_at) {
+                $s->graduated_at = now()->toDateString();
+            }
         });
         // The old lrn column still feeds older screens; keep the identifier registry in step.
         static::saved(function (Student $s) {
