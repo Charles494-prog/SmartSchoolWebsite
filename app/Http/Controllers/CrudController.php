@@ -106,14 +106,14 @@ class CrudController extends Controller
         $model->save();
         $extra = isset($r['after_save']) ? $r['after_save']($model) : null;
 
-        return redirect()->route('crud.index', $slug)->with('ok', ucfirst($r['singular']).' saved.'.(is_string($extra) ? ' '.$extra : ''));
+        return redirect()->route('crud.index', $slug)->with('ok', __('crud.flash_saved', ['thing' => ucfirst($r['singular'])]).(is_string($extra) ? ' '.$extra : ''));
     }
 
     /** Delete several selected rows at once. Rows still in use, or protected, are skipped and reported. */
     public function bulkDestroy(Request $request, string $resource)
     {
         $r = $this->resource($resource);
-        $ids = $request->validate(['ids' => 'required|array|min:1|max:500', 'ids.*' => 'integer|min:1'], ['ids.required' => 'Select at least one row first.'])['ids'];
+        $ids = $request->validate(['ids' => 'required|array|min:1|max:500', 'ids.*' => 'integer|min:1'], ['ids.required' => __('crud.flash_select_rows')])['ids'];
         $deleted = 0;
         $skipped = 0;
         $trashed = [];
@@ -143,9 +143,9 @@ class CrudController extends Controller
                 $skipped++;
             }
         }
-        $msg = $deleted.' '.Str::plural($r['singular'], $deleted).($type ? ' moved to the trash.' : ' deleted.');
+        $msg = __($type ? 'crud.flash_bulk_trashed' : 'crud.flash_bulk_deleted', ['count' => $deleted, 'things' => Str::plural($r['singular'], $deleted)]);
         if ($skipped) {
-            $msg .= ' '.$skipped.' could not be deleted because '.($skipped === 1 ? 'it is' : 'they are').' still in use or protected.';
+            $msg .= ' '.trans_choice('crud.flash_bulk_skipped', $skipped, ['count' => $skipped]);
         }
 
         $back = redirect()->route('crud.index', $resource)->with($deleted ? 'ok' : 'error', $msg);
@@ -158,23 +158,23 @@ class CrudController extends Controller
         $r = $this->resource($resource);
         $m = $r['model']::findOrFail($id);
         if (isset($r['can_delete']) && ! $r['can_delete']($m)) {
-            return back()->with('error', 'This record cannot be deleted.');
+            return back()->with('error', __('crud.flash_cannot_delete'));
         }
         if ($type = Trash::typeFor($m)) {
             if (Trash::inUse($m)) {
-                return back()->with('error', 'This '.$r['singular'].' is still in use by other records, so it cannot be deleted.');
+                return back()->with('error', __('crud.flash_in_use', ['thing' => $r['singular']]));
             }
             Trash::moveToTrash($m, $request->user()->id);
 
-            return redirect()->route('crud.index', $resource)->with('ok', ucfirst($r['singular']).' moved to the trash.')
+            return redirect()->route('crud.index', $resource)->with('ok', __('crud.flash_trashed', ['thing' => ucfirst($r['singular'])]))
                 ->with('undo', ['type' => $type, 'ids' => [$m->id]]);
         }
         try {
             $m->delete();
         } catch (QueryException) {
-            return back()->with('error', 'This '.$r['singular'].' is still in use by other records, so it cannot be deleted.');
+            return back()->with('error', __('crud.flash_in_use', ['thing' => $r['singular']]));
         }
 
-        return redirect()->route('crud.index', $resource)->with('ok', ucfirst($r['singular']).' deleted.');
+        return redirect()->route('crud.index', $resource)->with('ok', __('crud.flash_deleted', ['thing' => ucfirst($r['singular'])]));
     }
 }

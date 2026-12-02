@@ -62,4 +62,15 @@ return [
     'worker_failed' => 'It did not start. Please try again.',
     'school_setup_title' => 'School setup',
     'school_setup_subtitle' => 'Everything from the setup wizard, in one place. Changes apply right away.',
+    'sections' => [
+        'connect' => ['title' => 'Internet and network', 'desc' => 'Which internet features can work at your school.'],
+        'country' => ['title' => 'Country and ID numbers', 'desc' => 'Country conventions and how student numbers look.'],
+        'type' => ['title' => 'School type', 'desc' => 'Private, public or college.'],
+        'modules' => ['title' => 'Modules', 'desc' => 'The parts of E-Skwela your school uses.'],
+        'profile' => ['title' => 'School profile', 'desc' => 'Details printed on forms, ID cards and certificates.'],
+        'access' => ['title' => 'Sign-in and alerts', 'desc' => 'Where students may sign in and what you are told about.'],
+        'chat' => ['title' => 'Chat delivery', 'desc' => 'How chat messages reach people.'],
+        'data' => ['title' => 'Data and backups', 'desc' => 'Activity log, backups and how long things are kept.'],
+        'roles' => ['title' => 'Roles and heads', 'desc' => 'Who reports to whom, and department heads.'],
+    ],
 ];
