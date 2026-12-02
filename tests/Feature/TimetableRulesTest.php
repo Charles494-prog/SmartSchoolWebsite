@@ -67,4 +67,18 @@ class TimetableRulesTest extends TestCase
         $this->artisan('timetable:schedule --reset-demo --force')->assertSuccessful();
         $this->assertCount(0, Timetable::conflicts());
     }
+
+    public function test_room_grid_hides_management_links_from_non_staff(): void
+    {
+        foreach (['principal', 'dean', 'teacher'] as $role) {
+            $this->actingAs(User::factory()->create(['role' => $role, 'is_active' => true]));
+            $this->get('/timetable?room=__all')->assertOk()->assertDontSee('Manage rooms')->assertDontSee('Generate rooms');
+        }
+        Room::query()->delete();
+        Section::query()->update(['room' => null]);
+        $this->actingAs(User::factory()->create(['role' => 'principal', 'is_active' => true]));
+        $this->get('/timetable?room=__all')->assertOk()->assertDontSee('Generate rooms');
+        $this->actingAs(User::where('email', 'admin@school.test')->first());
+        $this->get('/timetable?room=__all')->assertOk()->assertSee('Generate rooms')->assertSee('Manage rooms');
+    }
 }

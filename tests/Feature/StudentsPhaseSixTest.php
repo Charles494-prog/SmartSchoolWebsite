@@ -168,4 +168,15 @@ class StudentsPhaseSixTest extends TestCase
         $this->post(route('rooms.bookings.store'), ['room_id' => $room->id, 'date' => $date, 'starts_at' => substr($slot->starts_at, 0, 5), 'ends_at' => substr($slot->ends_at, 0, 5), 'purpose' => 'Over a class'])
             ->assertSessionHasErrors('starts_at');
     }
+
+    public function test_students_hub_hides_office_only_tools_from_principal_and_dean(): void
+    {
+        foreach (['principal', 'dean'] as $role) {
+            $this->actingAs(User::factory()->create(['role' => $role, 'is_active' => true]));
+            $this->get(route('students.hub'))->assertOk()->assertDontSee('Move up a grade')->assertDontSee(route('applications.index'))
+                ->assertDontSee(route('allocation.index'))->assertDontSee(route('students.lrn'))->assertSee('Room reservations');
+        }
+        $this->as('registrar@school.test');
+        $this->get(route('students.hub'))->assertSee('Move up a grade')->assertSee(route('applications.index'));
+    }
 }

@@ -3,12 +3,16 @@
         <a href="{{ route('students.index') }}" class="btn btn-primary min-h-11"><x-icon name="search" class="h-4 w-4" /> Find a student</a>
     </x-page-header>
 
+    @php
+        $office = auth()->user()->hasRole(\App\Support\Role::ADMIN, \App\Support\Role::REGISTRAR);
+        $scholar = auth()->user()->hasRole(\App\Support\Role::ADMIN, \App\Support\Role::REGISTRAR, \App\Support\Role::PRINCIPAL);
+    @endphp
     <h2 class="sr-only">Needs attention</h2>
     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <x-stat label="Active students" :value="number_format($counts['active'])" icon="users" :href="route('students.index')" />
-        <x-stat label="Enrolled without a section" :value="number_format($counts['unsectioned'])" icon="layers" :tone="$counts['unsectioned'] ? 'amber' : 'slate'" :href="route('allocation.index')" />
-        <x-stat label="Missing learner ID (LRN)" :value="number_format($counts['no_lrn'])" icon="key" :tone="$counts['no_lrn'] ? 'amber' : 'slate'" :href="route('students.lrn')" />
-        <x-stat label="Scholarship applications to review" :value="number_format($counts['scholarships'])" icon="award" :tone="$counts['scholarships'] ? 'amber' : 'slate'" :href="route('scholarships.index')" />
+        <x-stat label="Enrolled without a section" :value="number_format($counts['unsectioned'])" icon="layers" :tone="$counts['unsectioned'] ? 'amber' : 'slate'" :href="$office ? route('allocation.index') : null" />
+        <x-stat label="Missing learner ID (LRN)" :value="number_format($counts['no_lrn'])" icon="key" :tone="$counts['no_lrn'] ? 'amber' : 'slate'" :href="$office ? route('students.lrn') : null" />
+        <x-stat label="Scholarship applications to review" :value="number_format($counts['scholarships'])" icon="award" :tone="$counts['scholarships'] ? 'amber' : 'slate'" :href="$scholar ? route('scholarships.index') : null" />
     </div>
 
     <div class="mt-6 grid gap-6 lg:grid-cols-5">
@@ -36,15 +40,15 @@
         <section class="card lg:col-span-2" aria-labelledby="tools">
             <h2 id="tools" class="h2">Tools</h2>
             @php
-                $tools = [
-                    ['Applications', 'applications.index', 'inbox', $counts['applications'] ? $counts['applications'].' waiting' : 'Online admission forms'],
-                    ['Move up a grade', 'promotion.index', 'trending', 'End-of-year promotion, step by step'],
-                    ['Assign sections', 'allocation.index', 'layers', $counts['windows'] ? $counts['windows'].' choice window(s) open' : 'Random, students choose, or drag and drop'],
-                    ['QR ID cards', 'qr.cards', 'qr', $counts['no_photo'] ? $counts['no_photo'].' without a photo' : 'Print ID cards by section'],
-                    ['Enter learner IDs', 'students.lrn', 'key', 'Type or paste each LRN'],
-                    ['Scholarships', 'scholarships.index', 'award', 'Review applications'],
+                $tools = array_filter([
+                    $office ? ['Applications', 'applications.index', 'inbox', $counts['applications'] ? $counts['applications'].' waiting' : 'Online admission forms'] : null,
+                    $office ? ['Move up a grade', 'promotion.index', 'trending', 'End-of-year promotion, step by step'] : null,
+                    $office ? ['Assign sections', 'allocation.index', 'layers', $counts['windows'] ? $counts['windows'].' choice window(s) open' : 'Random, students choose, or drag and drop'] : null,
+                    $office ? ['QR ID cards', 'qr.cards', 'qr', $counts['no_photo'] ? $counts['no_photo'].' without a photo' : 'Print ID cards by section'] : null,
+                    $office ? ['Enter learner IDs', 'students.lrn', 'key', 'Type or paste each LRN'] : null,
+                    $scholar ? ['Scholarships', 'scholarships.index', 'award', 'Review applications'] : null,
                     ['Room reservations', 'rooms.bookings', 'calendar', 'Reserve a room for an event'],
-                ];
+                ]);
             @endphp
             <ul class="mt-2 divide-y divide-slate-100 dark:divide-white/10">
                 @foreach($tools as [$label, $route, $icon, $desc])

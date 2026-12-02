@@ -326,6 +326,8 @@ class GradebookController extends Controller
             'section' => $section, 'scope' => $scope, 'terms' => $terms, 'term' => $term, 'n' => $n, 'levels' => $levels, 'levelId' => $levelId, 'isAdmin' => $isAdmin,
             'levelRank' => $levelRank, 'levelSubject' => $levelSubject, 'levelN' => Honors::topN(), 'byLevel' => $byLevel,
             'canPlay' => $scope === 'section' || $seesAll,
+            // Same rule as the write routes: principals and deans only read this page.
+            'canWrite' => $u->hasRole(Role::ADMIN, Role::REGISTRAR, Role::TEACHER),
             'canSetN' => $section && ($u->hasRole(Role::ADMIN, Role::REGISTRAR) || $section->adviser_id === $u->id),
             'top' => Honors::top($rows, $n),
             'ranked' => $rows->whereNotNull('average')->where('failed', false)->count(),
