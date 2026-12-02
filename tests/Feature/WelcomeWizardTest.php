@@ -3,12 +3,15 @@
 namespace Tests\Feature;
 
 use App\Models\AccountInvite;
+use App\Models\Setting;
 use App\Models\User;
+use App\Notifications\GeneralNotice;
 use App\Services\AccountSetup;
 use App\Support\LiveReports;
 use App\Support\Nav;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Tests\TestCase;
 
 class WelcomeWizardTest extends TestCase
@@ -36,6 +39,9 @@ class WelcomeWizardTest extends TestCase
 
     public function test_student_hides_a_feature_turns_on_live_reports_and_invites_a_parent(): void
     {
+        Notification::fake();
+        Setting::put('mail_host', 'smtp.example.test'); // invites are only sent when the school can email
+        Setting::put('mail_from_address', 'office@example.test');
         $student = User::where('email', 'student@school.test')->first();
         $this->actingAs($student)->post('/welcome', ['hidden' => ['Attendance'], 'live_reports' => 1, 'todo_home' => 1, 'parent_name' => 'Lorna Santos', 'parent_email' => 'lorna@example.com', 'parent_relationship' => 'Mother'])
             ->assertRedirect()->assertSessionHas('ok', fn ($m) => str_contains($m, 'Invite sent'));
@@ -49,6 +55,6 @@ class WelcomeWizardTest extends TestCase
         $this->assertTrue($parent->children()->get()->contains('id', $student->student->id));
 
         LiveReports::send($student->student, 'Quiz 9', '18/20');
-        $this->assertTrue($parent->notifications()->exists(), 'parent got the live score');
+        Notification::assertSentTo($parent, GeneralNotice::class); // the parent got the live score
     }
 }
