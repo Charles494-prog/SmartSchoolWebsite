@@ -21,6 +21,13 @@ class CheckoutSettlement
             if (! $checkout || $checkout->status === 'paid') {
                 return false;
             }
+            // Already posted (payment_id kept) or the same gateway reference already on the ledger: mark paid, never post twice.
+            $existing = $checkout->payment_id ?: $checkout->account?->payments()->where('method', 'online')->where('reference', mb_substr($reference, 0, 60))->value('id');
+            if ($existing) {
+                $checkout->update(['status' => 'paid', 'payment_id' => $existing]);
+
+                return false;
+            }
             $paymentId = null;
             if ($checkout->is_test) {
                 PaymentGateway::for($checkout->provider)->update(['test_paid_at' => now()]);

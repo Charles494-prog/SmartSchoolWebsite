@@ -200,9 +200,9 @@ class PaymentGatewaysTest extends TestCase
     public function test_manual_mode_wizard_shows_channel_form(): void
     {
         Setting::put('payment_confirmation', 'manual');
-        $this->actingAs($this->admin())->get('/setup-wizard/payments')->assertOk()->assertSee(route('channels.store'));
+        $this->actingAs($this->admin())->get('/setup-wizard/payments')->assertOk()->assertSee('action="'.route('channels.store').'"', false);
         Setting::put('payment_confirmation', 'instant');
-        $this->get('/setup-wizard/payments')->assertOk()->assertDontSee(route('channels.store'));
+        $this->get('/setup-wizard/payments')->assertOk()->assertDontSee('action="'.route('channels.store').'"', false);
     }
 
     public function test_paypal_return_for_another_users_order_is_404(): void
@@ -236,7 +236,7 @@ class PaymentGatewaysTest extends TestCase
             'api-m.sandbox.paypal.com/v1/notifications/verify-webhook-signature' => Http::response(['verification_status' => 'SUCCESS']),
         ]);
         $before = $account->payments()->count();
-        $body = json_encode(['id' => 'WH-EVT-9', 'event_type' => 'PAYMENT.CAPTURE.COMPLETED', 'resource' => ['id' => 'CAP9', 'supplementary_data' => ['related_ids' => ['order_id' => 'ORDER9']]]]);
+        $body = json_encode(['id' => 'WH-EVT-9', 'event_type' => 'PAYMENT.CAPTURE.COMPLETED', 'resource' => ['id' => 'CAP9', 'status' => 'COMPLETED', 'amount' => ['currency_code' => 'PHP', 'value' => '120.00'], 'supplementary_data' => ['related_ids' => ['order_id' => 'ORDER9']]]]);
         $headers = ['CONTENT_TYPE' => 'application/json', 'HTTP_PAYPAL_AUTH_ALGO' => 'a', 'HTTP_PAYPAL_CERT_URL' => 'c', 'HTTP_PAYPAL_TRANSMISSION_ID' => 'i', 'HTTP_PAYPAL_TRANSMISSION_SIG' => 's', 'HTTP_PAYPAL_TRANSMISSION_TIME' => 't'];
         $this->call('POST', '/api/webhooks/paypal', [], [], [], $headers, $body)->assertOk();
         $this->call('POST', '/api/webhooks/paypal', [], [], [], $headers, $body)->assertOk()->assertJson(['duplicate' => true]);
