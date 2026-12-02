@@ -35,3 +35,8 @@ git push origin roadmap-security-site
 - User check: dark mode (Vercel-style), chat live delivery in two real browsers (reload both).
 - Phase 14 final security hardening (last). PayMongo live test payment (needs keys, very last).
 - Portfolio 3D (needs storyboard).
+
+## Update (end of session)
+- Student accounts branch `worktree-wf_9b033cb9-6e3-1`: fixes DONE + verified. Merge into main CONFLICTS in WelcomeController.php and welcome/wizard.blade.php (parent-access merged first) and 6 welcome/invite tests failed after merge. Merge was ABORTED. Its migrations (account_invites, users.username, backfill) ALREADY RAN on the live DB — harmless. Next: merge again, keep both welcome changes (parent-access partial + invite-parent partial), fix the 6 tests.
+- Google sign-in branch `worktree-wf_bd5903be-8e7-1`: built + reviewed + fixed (c233676). Not merged yet.
+- Payments branch: fix workflow result unknown — check its log.
