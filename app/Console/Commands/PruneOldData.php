@@ -6,6 +6,7 @@ use App\Models\AuditLog;
 use App\Models\Message;
 use App\Models\Setting;
 use App\Models\VisitorPass;
+use App\Services\Retention;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -31,7 +32,13 @@ class PruneOldData extends Command
             'notifications' => DB::table('notifications')->whereNotNull('read_at')->where('read_at', '<', now()->subDays($days('notification_retention_days')))->delete(),
             'visitor_passes' => VisitorPass::where('expires_at', '<', now()->subDays($days('visitor_pass_retention_days')))->delete(),
         ];
+        $retention = app(Retention::class);
+        $counts['access_logs'] = $retention->pruneAccessLogs();
+        $graduates = $retention->applyGraduates();
+        $counts['graduates_minimized'] = $graduates['minimized'];
+        $counts['graduates_deleted'] = $graduates['deleted'];
         Log::info('prune.done', $counts);
+        $this->info("Access log: {$counts['access_logs']} removed. Graduates: {$counts['graduates_minimized']} reduced to minimum, {$counts['graduates_deleted']} deleted.");
         $this->info("Removed {$counts['messages']} old messages, {$counts['audit_logs']} old activity rows, {$counts['notifications']} read notifications and {$counts['visitor_passes']} expired visitor passes.");
 
         return self::SUCCESS;

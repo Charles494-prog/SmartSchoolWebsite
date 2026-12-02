@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'title' => 'Keeping personal data',
+    'intro' => 'Only the Superadmin can change these rules. They run each night with the other clean-up rules.',
+    'access_title' => 'Record of who viewed or exported personal data',
+    'access_help' => 'Each time someone opens a student profile, a health, guidance or discipline record, or exports personal data, the activity log notes it.',
+    'access_keep' => 'Keep these entries',
+    'forever' => 'Forever (recommended)',
+    'after_years' => 'Delete after :n year(s)',
+    'access_warn' => 'Older entries are deleted for good each night. You can no longer check who viewed a record before then.',
+    'grad_title' => 'Graduated students',
+    'grad_help' => 'What happens to a student\'s record after they graduate.',
+    'grad_full' => 'Keep the full record',
+    'grad_full_help' => 'Nothing is removed.',
+    'grad_minimal' => 'Keep only the basics',
+    'grad_minimal_help' => 'Keep the name, LRN, student number, date graduated and grades. Remove guardians and parent logins, the admission form and its uploaded documents, health, guidance, discipline, attendance details, measurements, other ID numbers, photo, address and contact details. Payment records are kept.',
+    'grad_delete' => 'Delete the record after some years',
+    'grad_delete_help' => 'The whole record, including grades and the student login, is deleted once the chosen number of years has passed since graduation. Graduates with any billing record (payments, receipts or balances) are never deleted: they are kept as the minimal record so financial records stay complete.',
+    'grad_years' => 'Delete graduates\' records',
+    'grad_warn' => 'Removed details cannot be brought back, except from an older backup. Payment records are always kept.',
+    'confirm' => 'Save these rules? Data that falls under a delete rule is removed for good at the next nightly clean-up. Payment records are always kept.',
+    'save' => 'Save rules',
+    'saving' => 'Saving…',
+    'saved' => 'Saved. The new rules apply at the next nightly clean-up.',
+];
