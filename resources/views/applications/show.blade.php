@@ -5,7 +5,7 @@
             <div class="flex items-center justify-between"><h1 class="h1">{{ $app->full_name }}</h1><x-status :value="$app->status" /></div>
             <p class="muted">{{ $app->reference_no }} · {{ $app->gradeLevel->name }} · S.Y. {{ $app->schoolYear->name }} · {{ ucfirst($app->applicant_type) }}</p>
             <dl class="mt-4 grid gap-3 text-sm sm:grid-cols-2">
-                @foreach(['LRN' => $app->lrn, 'Sex' => $app->sex, 'Birthdate' => $app->birthdate->format('M d, Y').' ('.$app->birthdate->age.' yrs)', 'Birthplace' => $app->birthplace, 'Address' => $app->address, 'Previous school' => $app->previous_school, 'Guardian' => $app->guardian_name.' ('.$app->guardian_relationship.')', 'Guardian mobile' => $app->guardian_phone, 'Guardian email' => $app->guardian_email, 'Privacy consent' => $app->consent_at->format('M d, Y g:i A')] as $k => $v)
+                @foreach(['LRN' => $app->lrn, 'Sex' => $app->sex, 'Birthdate' => $app->birthdate->format('M d, Y').' ('.$app->birthdate->age.' yrs)', 'Birthplace' => $app->birthplace, 'Address' => $app->address, 'Student email' => $app->student_email, 'Previous school' => $app->previous_school, 'Guardian' => $app->guardian_name.' ('.$app->guardian_relationship.')', 'Guardian mobile' => $app->guardian_phone, 'Guardian email' => $app->guardian_email, 'Privacy consent' => $app->consent_at->format('M d, Y g:i A')] as $k => $v)
                     <div><dt class="muted">{{ $k }}</dt><dd class="font-medium">{{ $v ?: '—' }}</dd></div>
                 @endforeach
             </dl>

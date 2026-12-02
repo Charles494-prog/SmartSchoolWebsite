@@ -31,6 +31,14 @@ class Student extends Model
                 $s->graduated_at = now()->toDateString();
             }
         });
+        // A newly linked login can also sign in with the student number (if no one else uses it).
+        static::saved(function (Student $s) {
+            if ($s->wasChanged('user_id') || $s->wasRecentlyCreated) {
+                if ($s->user_id && $s->student_no && ! User::where('username', $s->student_no)->exists()) {
+                    User::whereKey($s->user_id)->whereNull('username')->update(['username' => $s->student_no]);
+                }
+            }
+        });
         // The old lrn column still feeds older screens; keep the identifier registry in step.
         static::saved(function (Student $s) {
             if ($s->wasChanged('lrn') || $s->wasRecentlyCreated) {

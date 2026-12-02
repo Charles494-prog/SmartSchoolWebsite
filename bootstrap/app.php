@@ -14,6 +14,7 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Exceptions\InvalidSignatureException;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -59,6 +60,12 @@ return Application::configure(basePath: dirname(__DIR__))
             $frame = collect($e->getTrace())->first(fn ($f) => isset($f['file']) && str_starts_with($f['file'], app_path()));
             if ($frame) {
                 Log::withContext(['origin' => str_replace(base_path().'/', '', $frame['file']).':'.$frame['line']]);
+            }
+        });
+        // An old or altered setup link: the friendly "this link no longer works" page, not a bare 403.
+        $exceptions->render(function (InvalidSignatureException $e, Request $request) {
+            if ($request->routeIs('account.setup', 'account.setup.store')) {
+                return response()->view('account-setup.expired', [], 410);
             }
         });
         // Never leak internals: JSON errors get a message + request ID only.

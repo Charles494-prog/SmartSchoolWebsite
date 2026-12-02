@@ -45,7 +45,14 @@
         </section>
 
         <section class="{{ $sec }}">
-            <div><h2 class="font-semibold text-slate-900">Parent or guardian</h2><p class="mt-1 text-sm text-slate-500">We'll send the parent portal login to this email.</p></div>
+            <div><h2 class="font-semibold text-slate-900">{{ __('accounts.apply_student_email_title') }}</h2><p class="mt-1 text-sm text-slate-500">{{ __('accounts.apply_student_email_hint') }}</p></div>
+            <div class="grid gap-5 sm:grid-cols-2 md:col-span-2">
+                <x-field name="student_email" :label="__('accounts.student_email')" type="email" />
+            </div>
+        </section>
+
+        <section class="{{ $sec }}">
+            <div><h2 class="font-semibold text-slate-900">Parent or guardian</h2><p class="mt-1 text-sm text-slate-500">{{ __('accounts.apply_guardian_hint') }}</p></div>
             <div class="grid gap-5 sm:grid-cols-2 md:col-span-2">
                 <x-field name="guardian_name" label="Full name" required />
                 <x-field name="guardian_relationship" label="Relationship" type="select" :options="['Mother' => 'Mother', 'Father' => 'Father', 'Guardian' => 'Guardian', 'Grandparent' => 'Grandparent', 'Sibling' => 'Sibling', 'Other' => 'Other']" required />

@@ -2,11 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Models\AccountInvite;
 use App\Models\AuditLog;
 use App\Models\SchoolService;
 use App\Models\ServiceRequest;
 use App\Models\StudentAccount;
 use App\Models\User;
+use App\Services\AccountSetup;
 use App\Services\DocumentRequests;
 use App\Support\Nav;
 use Database\Seeders\DemoSeeder;
@@ -144,6 +146,7 @@ class ServicesTest extends TestCase
     {
         $student = User::where('email', 'student@school.test')->first();
         $this->actingAs($student)->post('/welcome', ['parent_email' => 'p2@example.com', 'parent_name' => 'P2', 'parent_phone' => '0917'])->assertSessionHasNoErrors()->assertSessionHas('ok', fn ($m) => str_contains($m, 'p2@'));
+        AccountSetup::complete(AccountInvite::where('email', 'p2@example.com')->firstOrFail(), 'Secret-pass-1');
         $this->assertSame(2, $student->student->guardians()->whereNotNull('user_id')->count());
         $this->post('/welcome', ['parent_email' => 'p3@example.com', 'parent_name' => 'P3'])->assertStatus(422);
     }

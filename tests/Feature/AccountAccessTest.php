@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\AuditLog;
 use App\Models\Student;
 use App\Models\User;
+use App\Services\AccountSetup;
 use Database\Seeders\DemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
@@ -133,7 +134,10 @@ class AccountAccessTest extends TestCase
         $student = Student::where('user_id', $this->studentUser->id)->firstOrFail();
         $res = $this->actingAs($this->user('registrar@school.test'))->post(route('students.bulk-reset'), ['student_ids' => [$student->id], 'include_guardians' => 1]);
         $res->assertOk()->assertHeader('Content-Type', 'application/pdf');
-        $this->assertTrue($this->studentUser->fresh()->must_change_password);
+        // Students get a one-time setup code; the old password stops working and devices are signed out.
+        $this->assertFalse(Hash::check('Demo12345', $this->studentUser->fresh()->password));
+        $this->assertNotNull($this->studentUser->fresh()->sessions_revoked_at);
+        $this->assertNotNull(AccountSetup::current($student));
         $this->assertDatabaseHas('audit_logs', ['action' => 'bulk_password_reset']);
     }
 

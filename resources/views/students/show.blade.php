@@ -176,12 +176,15 @@
 
             @if($canEdit)
                 <div class="card">
-                    <h2 class="h2 mb-2">Student portal login</h2>
+                    <h2 class="h2 mb-1">{{ __('accounts.student_login') }}</h2>
+                    @if($s->user)<p class="mb-2 text-sm text-slate-500">{{ __('accounts.signs_in_with', ['no' => $s->user->username ?: $s->student_no]) }}@if(\App\Services\AccountSetup::hasRealEmail($s->user->email)) · {{ $s->user->email }}@endif</p>@endif
                     <form method="post" action="{{ route('students.account', $s) }}" class="space-y-2">
                         @csrf
-                        <x-field name="email" label="Login email" type="email" :value="$s->user?->email ?? $s->email" required />
-                        <button class="btn w-full">{{ $s->user ? 'Save email and reset password' : 'Create login' }}</button>
+                        @php $em = $s->user ? (\App\Services\AccountSetup::hasRealEmail($s->user->email) ? $s->user->email : null) : $s->email; @endphp
+                        <x-field name="email" :label="__('accounts.student_email')" type="email" :value="$em" :help="__('accounts.email_optional_help')" />
+                        <button class="btn w-full">{{ $s->user ? __('accounts.reset_link') : __('accounts.create_login') }}</button>
                     </form>
+                    @if($s->user)<a class="link mt-2 inline-block text-sm" href="{{ route('students.account.slip', $s) }}">{{ __('accounts.open_slip') }}</a>@endif
                 </div>
                 @if($s->user && \App\Services\AccountAccess::canManage(auth()->user(), $s->user))
                     @include('accounts._panel', ['account' => $s->user, 'title' => 'Student account access'])
