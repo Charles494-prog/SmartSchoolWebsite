@@ -32,7 +32,7 @@
             <label class="sr-only" for="tt-pick">Choose</label>
             @if($mode === 'room')
                 <select id="tt-pick" x-data class="input min-h-11 w-auto" x-on:change="location='?room='+encodeURIComponent($el.value)">@foreach($rooms as $r)<option @selected(request('room') === $r)>{{ $r }}</option>@endforeach</select>
-                @if($rooms->isEmpty())<span class="muted">No rooms yet. <a class="link" href="{{ route('crud.index', 'rooms') }}">Add rooms</a></span>@endif
+                @if($rooms->isEmpty())<span class="muted">No rooms yet.@if(auth()->user()->hasRole(\App\Support\Role::ADMIN, \App\Support\Role::REGISTRAR)) <a class="link" href="{{ route('crud.index', 'rooms') }}">Add rooms</a>@endif</span>@endif
             @elseif($mode === 'section')
                 <select id="tt-pick" x-data class="input min-h-11 w-auto" x-on:change="location='?section_id='+$el.value">@foreach($sections as $k => $v)<option value="{{ $k }}" @selected(request('section_id') == $k)>{{ $v }}</option>@endforeach</select>
             @elseif($mode === 'subject')
@@ -43,8 +43,12 @@
         </div>
 
         @if($slots->isEmpty())
+            @if(! auth()->user()->hasRole(\App\Support\Role::ADMIN, \App\Support\Role::REGISTRAR))
+            <div class="card"><x-empty icon="clock" title="Nothing scheduled here yet" text="Class times are added inside each section." /></div>
+            @else
             <div class="card"><x-empty icon="clock" title="Nothing scheduled here yet" text="Class times are added inside each section." action="Open Classes & sections" :href="route('sections.index')"
                 :steps="['Open <b>Classes &amp; sections</b> and click a section.', 'In <b>Subjects &amp; teachers</b>, add the subjects and teachers.', 'Open the <b>Schedule</b> tab and click <b>+ Time</b> for each class.', 'Come back here to see the weekly timetable.']" /></div>
+            @endif
         @elseif($mode === 'subject')
             <div class="space-y-5">
                 @foreach($subjectRows as $level => $rows)
