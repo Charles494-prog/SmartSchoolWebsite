@@ -4,7 +4,7 @@
     $chatCfg = ['live' => \App\Support\ChatDelivery::client(), 'uid' => auth()->id(), 'me' => auth()->user()->name,
         't' => ['open' => __('chat.open_chat'), 'openUnread' => __('chat.open_chat_unread'), 'typing' => __('chat.typing'), 'seen' => __('chat.seen'), 'delivered' => __('chat.delivered'), 'sent' => __('chat.sent'), 'newFrom' => __('chat.new_from'), 'notifyDone' => __('chat.notify_done')]];
 @endphp
-<div @if($full) data-chat-page @endif x-data="chatBox({{ $full ? 'true' : 'false' }}, @js($chatCfg))" x-init="init()" @open-chat.window="openWith($event.detail)"
+<div @if($full) data-chat-page @endif x-data="chatBox({{ $full ? 'true' : 'false' }}, @js($chatCfg))" @open-chat.window="openWith($event.detail)"
      class="{{ $full ? 'h-[calc(100vh-12rem)] min-h-[28rem]' : 'fixed right-4 bottom-4 z-40 lg:right-6 lg:bottom-6' }}"
      @unless($full) x-bind:style="!open && pos ? { left: pos.x + 'px', top: pos.y + 'px', right: 'auto', bottom: 'auto' } : {}" @endunless>
 
@@ -124,11 +124,13 @@
         const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)) } catch (e) { return null } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)) } catch (e) {} } };
         return {
             open: full, list: [], unread: 0, unreadMessages: 0, current: null, msgs: [], draft: '', sending: false, picking: false, contacts: [], q: '', timer: null,
-            t: cfg.t, pos: null, drag: null, moved: false, preview: null, previewTimer: null, echo: null, typingName: '', typingTimer: null, seenUpto: 0, seenAt: null, lastWhisper: 0, convChannel: null,
+            t: cfg.t, pos: null, drag: null, moved: false, preview: null, previewTimer: null, started: false, loading: false, reload: false, echo: null, typingName: '', typingTimer: null, seenUpto: 0, seenAt: null, lastWhisper: 0, convChannel: null,
             canNotify: 'Notification' in window && Notification.permission === 'default',
             get badge() { return this.unreadMessages > 9 ? '9+' : (this.unreadMessages ? String(this.unreadMessages) : '') },
             get liveUp() { return !!(this.echo && this.echo.connector?.pusher?.connection?.state === 'connected') },
             init() {
+                // Alpine calls init() itself; never add x-init="init()" (it would start two pollers and two live listeners).
+                if (this.started) return; this.started = true;
                 // One chat box per page: the floating bubble steps aside when the full Messages page is shown.
                 if (!full && document.querySelector('[data-chat-page]')) { this.$root.remove(); return }
                 if (!full) { this.pos = this.clamp(store.get(posKey)); window.addEventListener('resize', () => { if (this.pos) this.pos = this.clamp(this.pos) }) }
@@ -240,13 +242,22 @@
                 this.picking = false; this.q = ''; this.select({ id: d.id, with: d.with }); this.refreshList();
             },
             openWith(detail) { this.open = true; if (detail && detail.to) this.startWith({ id: detail.to }) },
-            select(c) { this.current = c; this.msgs = []; this.loadMsgs(true); this.joinConversation(c.id) },
+            select(c) { this.current = c; this.msgs = []; this.reload = false; this.loadMsgs(true); this.joinConversation(c.id) },
             async loadMsgs(scroll) {
+                // One request at a time: poll, live event and whispers can fire together and would append the same messages twice
+                // (duplicate x-for keys stop the list from updating until reload).
+                if (this.loading) { this.reload = true; return }
+                this.loading = true;
+                try { await this.fetchMsgs(scroll) } catch (e) {} finally { this.loading = false }
+                if (this.reload) { this.reload = false; this.loadMsgs(false) }
+            },
+            async fetchMsgs(scroll) {
                 const after = this.msgs.length ? this.msgs[this.msgs.length - 1].id : 0;
                 const id = this.current.id;
                 const d = await json('{{ url('/chat') }}/' + id + '?with_seen=1&after=' + after);
                 if (!this.current || this.current.id !== id) return;
-                const fresh = d.messages; this.seenUpto = d.seen_upto; this.seenAt = d.seen_at;
+                const have = new Set(this.msgs.map(m => m.id));
+                const fresh = d.messages.filter(m => !have.has(m.id)); this.seenUpto = d.seen_upto; this.seenAt = d.seen_at;
                 if (fresh.length) { this.msgs.push(...fresh); scroll = true }
                 if (scroll) this.$nextTick(() => this.$refs.scroll.scrollTop = this.$refs.scroll.scrollHeight);
                 const c = this.list.find(x => x.id === id); if (c && c.unread) { c.unread = false; this.unread = Math.max(0, this.unread - 1); this.refreshList(true) }
@@ -257,7 +268,7 @@
                 this.sending = true;
                 try {
                     const m = await json('{{ url('/chat') }}/' + this.current.id, { method: 'POST', body: JSON.stringify({ body }) });
-                    this.msgs.push(m); this.draft = '';
+                    if (!this.msgs.some(x => x.id === m.id)) this.msgs.push(m); this.draft = '';
                     try { this.echo?.private('conversation.' + this.current.id).whisper('sent', { id: m.id }) } catch (e) {}
                     this.$nextTick(() => this.$refs.scroll.scrollTop = this.$refs.scroll.scrollHeight);
                     this.refreshList();
