@@ -22,6 +22,7 @@ use App\Services\Tuition;
 use App\Support\Admission;
 use App\Support\GradeComponents;
 use App\Support\GradeScale;
+use App\Support\PaymentConfirmation;
 use App\Support\Role;
 use App\Support\School;
 use App\Support\SchoolMail;
@@ -56,6 +57,7 @@ class SetupWizardController extends Controller
         'sections' => ['Sections', "Let's create your sections."],
         'college' => ['Enrollment and offerings', 'How do college students get their classes?'],
         'fees' => ['Fees', 'Is your school public or private?'],
+        'payments' => ['Online payments', 'How will families pay online?'],
         'documents' => ['Admission documents', 'Which documents should families submit?'],
         'email' => ['Email & sign-in', 'Which email account should E-Skwela send from?'],
         'access' => ['Sign-in and alerts', 'Where may students sign in, and what should I tell you about?'],
@@ -73,7 +75,7 @@ class SetupWizardController extends Controller
         'How E-Skwela runs' => ['connect', 'country', 'type', 'modules'],
         'Your school' => ['school', 'year', 'levels', 'schedule', 'rooms'],
         'Classes and grading' => ['subjects', 'staff', 'sections'],
-        'Families and fees' => ['fees', 'documents', 'email'],
+        'Families and fees' => ['fees', 'payments', 'documents', 'email'],
         'People and safety' => ['access', 'chat', 'data', 'roles', 'students'],
         'Mobile apps' => ['mobile', 'review'],
     ];
@@ -113,6 +115,9 @@ class SetupWizardController extends Controller
         }
         if (! Tertiary::enabled()) {
             unset($steps['college']); // only schools with a college division
+        }
+        if (! School::module('online_payments')) {
+            unset($steps['payments']); // only when the Online payments module is on
         }
 
         return $steps;
@@ -474,6 +479,34 @@ class SetupWizardController extends Controller
         }
 
         return "Saved {$n} section(s). Assign subject teachers in Classes & sections.";
+    }
+
+    /** Payments part: how payments are confirmed (Superadmin only), then each gateway's on/off and keys. Channels save through their own forms. */
+    private function savePayments(Request $r): string
+    {
+        if ($r->has('payment_confirmation')) {
+            OnlinePaymentController::applyConfirmation($r);
+        }
+        $messages = [];
+        if (PaymentConfirmation::instant()) {
+            foreach (['paymongo' => PayMongoController::class, 'paypal' => PayPalController::class] as $key => $controller) {
+                $input = $r->input($key);
+                if (! is_array($input) || ! isset($input['mode'])) {
+                    continue;
+                }
+                try {
+                    $msg = $controller::apply($input);
+                } catch (ValidationException $e) {
+                    throw ValidationException::withMessages(collect($e->errors())->mapWithKeys(fn ($v, $k) => [$key.'.'.$k => $v])->all());
+                }
+                if (str_starts_with($msg, '!')) {
+                    throw ValidationException::withMessages([$key.'.mode' => substr($msg, 1)]);
+                }
+                $messages[] = $msg;
+            }
+        }
+
+        return $messages ? implode(' ', $messages) : __('gateways.confirmation_saved');
     }
 
     private function saveFees(Request $r): string

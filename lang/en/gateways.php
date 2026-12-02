@@ -1,0 +1,58 @@
+<?php
+
+return [
+    'pay_with_paymongo' => 'Pay with card / GCash (PayMongo)',
+    'pay_with_paypal' => 'Pay with PayPal',
+    'pay_online_help' => 'Your receipt is issued automatically once the payment goes through.',
+
+    // How payments are confirmed (Superadmin only)
+    'confirmation_title' => 'How are online payments confirmed?',
+    'confirmation_question' => 'Do you want payments to post instantly?',
+    'confirmation_help' => 'Instant needs a webhook: your server must be reachable from the internet (Online mode) so PayMongo or PayPal can tell E-Skwela a payment went through.',
+    'confirmation_instant' => 'Instant only',
+    'confirmation_instant_help' => 'Families pay through PayMongo or PayPal. The payment is recorded and receipted automatically.',
+    'confirmation_manual' => 'Manual only',
+    'confirmation_manual_help' => 'Families scan your QR code (GCash, Maya, bank), then send the reference number and a screenshot. The cashier checks it before the receipt is issued.',
+    'confirmation_both' => 'Both',
+    'confirmation_both_help' => 'Families choose: pay instantly online, or pay by QR and send proof.',
+    'confirmation_lan' => 'This school runs on the school network only, so webhooks from PayMongo or PayPal cannot reach it. We recommend Manual. PayPal can still confirm a payment when the family comes back to E-Skwela after paying.',
+    'confirmation_superadmin_only' => 'Only the Superadmin can change how payments are confirmed.',
+    'confirmation_locked' => 'Only the Superadmin can change this.',
+    'confirmation_saved' => 'Payment confirmation setting saved.',
+    'save_confirmation' => 'Save',
+
+    // Wizard part
+    'auto_title' => 'Automatic online payments',
+    'auto_help' => 'Turn on each gateway your school has an account with. Families see one button per gateway.',
+    'manual_title' => 'Manual: QR PH / bank / e-wallet',
+    'manual_help' => 'Upload your GCash, Maya or bank QR code. Families pay with their app, then type the reference number and attach a screenshot. The cashier reviews it before the receipt is issued, so this is not automatic.',
+    'manual_hidden' => 'Manual payments are off because payments are set to Instant only.',
+    'auto_hidden' => 'Gateways are off because payments are set to Manual only.',
+    'turn_on' => 'Use :name',
+    'setup_link' => 'Full :name settings',
+    'skip_note' => 'You can skip this and set up payments later in Settings → Payment methods.',
+    'save_first' => 'Save this part first to see the matching sections.',
+
+    // PayPal
+    'paypal_title' => 'PayPal',
+    'paypal_intro' => 'Families pay with their PayPal account or a VISA / Mastercard through PayPal. Start in Sandbox to try it with test accounts – no real money moves.',
+    'paypal_mode' => 'Environment',
+    'paypal_sandbox' => 'Sandbox (test accounts, no real money)',
+    'paypal_live' => 'Live (real payments)',
+    'paypal_client_id' => 'Client ID',
+    'paypal_secret' => 'Secret',
+    'paypal_keys_help' => 'Copy them from developer.paypal.com → Apps & Credentials.',
+    'paypal_enabled' => 'Show PayPal to families',
+    'paypal_saved' => 'PayPal settings saved.',
+    'paypal_saved_not_ready' => 'Saved. Families will see PayPal once the client ID and secret are set for this environment.',
+    'paypal_need_keys' => 'Add the client ID and secret for this environment first.',
+    'paypal_key_format' => 'That does not look like a PayPal key. Check you copied the whole value.',
+    'paypal_test_ok' => 'Connected to PayPal.',
+    'paypal_auth_failed' => 'PayPal did not accept the client ID and secret.',
+    'paypal_unreachable' => 'Could not reach PayPal. Check the internet connection.',
+    'paypal_refused' => 'PayPal refused the request (error :code).',
+    'paypal_webhook_help' => 'Optional. With a webhook, PayPal confirms payments even if the family closes the page before coming back.',
+    'paypal_paid' => 'Thank you! Your PayPal payment was recorded and your receipt is ready.',
+    'paypal_not_captured' => 'We could not confirm the PayPal payment yet. If money was taken, it will be recorded once PayPal confirms it.',
+    'webhook_id' => 'Webhook',
+];

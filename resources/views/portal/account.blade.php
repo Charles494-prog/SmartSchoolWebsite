@@ -51,7 +51,7 @@
 
             @php
                 $online = \App\Support\School::allows('parent_accounts');
-                $channels = $online ? \App\Models\PaymentChannel::where('is_active', true)->orderBy('name')->get() : collect();
+                $channels = $online && \App\Support\PaymentConfirmation::manual() ? \App\Models\PaymentChannel::where('is_active', true)->orderBy('name')->get() : collect();
                 $proofs = \App\Models\PaymentProof::with('channel')->where('student_account_id', $a->id)->latest()->take(5)->get();
                 $next = $a->installments->sortBy('due_on')->first(fn ($i) => $i->due_on->isPast() || true);
                 $suggest = $a->overdueAmount() > 0 ? $a->overdueAmount() : min($a->balance(), (float) ($a->installments->first()?->amount ?? $a->balance()));
@@ -60,13 +60,18 @@
             @if($a->balance() > 0 && \App\Support\PaymentMethods::cashOn())<p class="mt-3 text-sm text-slate-600 dark:text-slate-400">{{ __('payments.cash_family_note') }}</p>@endif
 
             @if(request()->boolean('paid'))<p class="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-200" role="status">{{ __('payments.returned') }}</p>@endif
-            @if($a->balance() > 0 && $online && \App\Support\School::module('online_payments') && \App\Models\PaymentGateway::paymongo()->usable())
-                <form method="post" action="{{ route('portal.paymongo', $child) }}" class="mt-4 space-y-3 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">@csrf
-                    <div><h3 class="font-semibold">{{ __('payments.pay_online') }}</h3><p class="text-sm text-slate-600 dark:text-slate-400">{{ __('payments.pay_online_help') }}</p></div>
+            @php $gateways = $a->balance() > 0 && $online && \App\Support\School::module('online_payments') ? \App\Services\Payments\Gateways::usable() : []; @endphp
+            @if($gateways)
+                <form method="post" action="{{ route('portal.gateway', [$child, array_key_first($gateways)]) }}" class="mt-4 space-y-3 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900" data-testid="gateway-pay">@csrf
+                    <div><h3 class="font-semibold">{{ __('payments.pay_online') }}</h3><p class="text-sm text-slate-600 dark:text-slate-400">{{ __('gateways.pay_online_help') }}</p></div>
                     <label class="block text-sm"><span class="font-medium">{{ __('payments.amount') }}</span>
                         <input type="number" name="amount" step="0.01" min="20" max="{{ $a->balance() }}" value="{{ old('amount', number_format($suggest, 2, '.', '')) }}" class="input mt-1 w-full tabular-nums" required></label>
                     @error('amount')<p class="field-error">{{ $message }}</p>@enderror
-                    <button class="btn btn-primary min-h-11 w-full sm:w-auto">{{ __('payments.continue') }}</button>
+                    <div class="flex flex-wrap gap-2">
+                        @foreach($gateways as $gk => $gw)
+                            <button formaction="{{ route('portal.gateway', [$child, $gk]) }}" class="btn {{ $loop->first ? 'btn-primary' : '' }} min-h-11 w-full sm:w-auto">{{ $gw->label() }}</button>
+                        @endforeach
+                    </div>
                 </form>
             @endif
             @if($a->balance() > 0 && $channels->isNotEmpty())
@@ -160,7 +165,16 @@
                                     </div>
                                     @foreach($channels as $c)
                                         <div x-show="ch === {{ $c->id }}" class="flex flex-wrap gap-5 rounded-xl bg-slate-50 p-4 dark:bg-white/5">
-                                            @if($c->qr_path)<img src="{{ route('channels.qr', $c) }}" alt="QR code for {{ $c->name }}" class="h-48 w-48 rounded-xl border border-slate-200 bg-white object-contain p-2">@endif
+                                            @if($c->qr_path)
+                                                <div x-data="{ big: false }">
+                                                    <button type="button" class="block rounded-xl" x-on:click="big = true" aria-label="{{ __('payments.qr_alt', ['name' => $c->name]) }}">
+                                                        <img src="{{ route('channels.qr', $c) }}" alt="QR code for {{ $c->name }}" class="h-48 w-48 rounded-xl border border-slate-200 bg-white object-contain p-2">
+                                                    </button>
+                                                    <div x-show="big" x-cloak class="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4" x-on:click="big = false" x-on:keydown.escape.window="big = false" role="dialog" aria-modal="true">
+                                                        <img src="{{ route('channels.qr', $c) }}" alt="QR code for {{ $c->name }}" class="max-h-full w-full max-w-md rounded-xl bg-white object-contain p-3">
+                                                    </div>
+                                                </div>
+                                            @endif
                                             <div class="min-w-0 flex-1 space-y-2 text-sm">
                                                 <p class="text-xs text-slate-400">Send exactly</p>
                                                 <p class="text-3xl font-bold tabular-nums" x-text="peso(amount)"></p>

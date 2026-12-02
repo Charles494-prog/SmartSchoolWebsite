@@ -7,6 +7,7 @@ use App\Models\GatewayEvent;
 use App\Models\PaymentGateway;
 use App\Models\Student;
 use App\Services\Billing;
+use App\Services\Payments\Gateways;
 use App\Services\PayMongo;
 use App\Services\PayMongoError;
 use App\Support\ParentAccess;
@@ -17,6 +18,7 @@ use App\Support\School;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Validator;
 
 /** PayMongo guided setup (admin), hosted checkout (families) and the signed webhook. */
 class PayMongoController extends Controller
@@ -40,8 +42,20 @@ class PayMongoController extends Controller
 
     public function update(Request $request)
     {
+        $msg = self::apply($request->all());
+
+        return str_starts_with($msg, '!') ? back()->withErrors(['mode' => substr($msg, 1)]) : back()->with('ok', $msg);
+    }
+
+    /**
+     * Validate and save PayMongo settings (Settings page and the setup wizard's Payments part).
+     * Blank key fields keep the saved key (keys are never sent back to the browser).
+     * Returns the message; one starting with "!" is a refusal.
+     */
+    public static function apply(array $input): string
+    {
         $g = PaymentGateway::paymongo();
-        $d = $request->validate([
+        $d = Validator::make($input, [
             'mode' => 'required|in:test,live',
             'enabled' => 'boolean',
             'methods' => 'array|min:1', 'methods.*' => 'in:'.implode(',', array_keys(PaymentMethods::PAYMONGO)),
@@ -49,12 +63,11 @@ class PayMongoController extends Controller
             'test_public_key' => ['nullable', 'string', 'max:200', 'regex:/^pk_test_[A-Za-z0-9]+$/'],
             'live_secret_key' => ['nullable', 'string', 'max:200', 'regex:/^sk_live_[A-Za-z0-9]+$/'],
             'live_public_key' => ['nullable', 'string', 'max:200', 'regex:/^pk_live_[A-Za-z0-9]+$/'],
-        ], ['*.regex' => __('payments.key_format')]);
-        $enabled = $request->boolean('enabled');
+        ], ['*.regex' => __('payments.key_format')])->validate();
+        $enabled = filter_var($input['enabled'] ?? false, FILTER_VALIDATE_BOOLEAN);
         if ($d['mode'] === 'live' && ! $g->test_paid_at) {
-            return back()->withErrors(['mode' => __('payments.live_needs_test')]);
+            return '!'.__('payments.live_needs_test');
         }
-        // Blank key fields keep the saved key (they are never sent back to the browser).
         $data = ['mode' => $d['mode'], 'enabled' => $enabled, 'methods' => $d['methods'] ?? $g->methods];
         foreach (['test_secret_key', 'test_public_key', 'live_secret_key', 'live_public_key'] as $k) {
             if (! empty($d[$k])) {
@@ -62,11 +75,8 @@ class PayMongoController extends Controller
             }
         }
         $g->update($data);
-        if ($enabled && ! $g->ready()) {
-            return back()->with('ok', __('payments.saved_not_ready'));
-        }
 
-        return back()->with('ok', __('payments.saved'));
+        return $enabled && ! $g->ready() ? __('payments.saved_not_ready') : __('payments.saved');
     }
 
     public function test()
@@ -109,10 +119,11 @@ class PayMongoController extends Controller
 
     // ------------------------------------------------------------ family: hosted checkout
 
-    public function checkout(Request $request, Student $student)
+    /** Hosted checkout through any switched-on gateway (PayMongo, PayPal). */
+    public function checkout(Request $request, Student $student, string $gateway = 'paymongo')
     {
-        $g = PaymentGateway::paymongo();
-        abort_unless(School::allows('parent_accounts') && $g->usable(), 404);
+        $g = Gateways::make($gateway);
+        abort_unless(School::allows('parent_accounts') && $g && $g->usable(), 404);
         $u = $request->user();
         $allowed = match ($u->role) {
             Role::STUDENT => $student->user_id === $u->id,
@@ -130,8 +141,9 @@ class PayMongoController extends Controller
             return back()->withInput()->withErrors(['pay_key' => __('payments.already_pending')]);
         }
         try {
-            [, $url] = (new PayMongo($g))->checkout($account, (float) $d['amount'], ($d['purpose'] ?? null) ?: __('payments.default_purpose', ['name' => $student->first_name]),
-                $u, route('portal.account', ['paid' => 1]), route('portal.account'), $d['pay_key'] ?? null);
+            $success = $gateway === 'paypal' ? route('portal.paypal.return') : route('portal.account', ['paid' => 1]);
+            [, $url] = $g->checkout($account, (float) $d['amount'], ($d['purpose'] ?? null) ?: __('payments.default_purpose', ['name' => $student->first_name]),
+                $u, $success, route('portal.account'), $d['pay_key'] ?? null);
         } catch (PayMongoError $e) {
             return back()->withInput()->withErrors(['amount' => $e->getMessage()]);
         }
