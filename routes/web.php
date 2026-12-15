@@ -188,6 +188,7 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::get('/quiz/{assignment}', [QuizController::class, 'take'])->name('quiz.take');
         Route::post('/quiz/{assignment}/start', [QuizController::class, 'start'])->name('quiz.start');
         Route::post('/quiz-attempts/{attempt}', [QuizController::class, 'submit'])->name('quiz.submit');
+        Route::post('/quiz-attempts/{attempt}/away', [QuizController::class, 'away'])->middleware('throttle:120,1')->name('quiz.away');
         Route::get('/classes/{class}', [PortalController::class, 'classroom'])->name('portal.class');
         Route::post('/classes/{class}/color', [PortalController::class, 'color'])->name('portal.color');
     });
@@ -254,6 +255,7 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
     Route::get('/payment-proofs/{proof}', [OnlinePaymentController::class, 'screenshot'])->name('proofs.screenshot');
     Route::get('/finance/soa/{enrollment}', [FinanceController::class, 'soa'])->name('finance.soa');
     Route::get('/assignments/{assignment}/attachment', [AssignmentController::class, 'attachment'])->name('assignments.attachment');
+    Route::get('/assignments/{assignment}/attachment/preview', [AssignmentController::class, 'attachmentPreview'])->name('assignments.attachment.preview');
     Route::get('/assignments/{assignment}/content', [AssignmentController::class, 'content'])->name('assignments.content');
     Route::middleware('throttle:30,1')->group(function () {
         Route::post('/posts/{assignment}/comments', [PostCommentController::class, 'store'])->name('posts.comments.store');
@@ -382,12 +384,15 @@ Route::middleware(['auth', ThrottleWrites::class])->group(function () {
         Route::get('/assignments/{assignment}/quiz', [QuizController::class, 'edit'])->name('quiz.edit');
         Route::put('/assignments/{assignment}/quiz', [QuizController::class, 'save'])->name('quiz.save');
         Route::post('/assignments/{assignment}/quiz/import', [QuizController::class, 'import'])->name('quiz.import');
+        Route::post('/assignments/{assignment}/quiz/import/preview', [QuizController::class, 'previewImport'])->middleware('throttle:60,1')->name('quiz.import.preview');
         Route::get('/assignments/{assignment}/quiz/export', [QuizController::class, 'export'])->name('quiz.export');
         Route::get('/assignments/{assignment}/quiz/results', [QuizController::class, 'results'])->name('quiz.results');
         Route::post('/quiz-attempts/{attempt}/review', [QuizController::class, 'review'])->name('quiz.review');
         Route::get('/assignments/{assignment}', [AssignmentController::class, 'show'])->name('assignments.show');
         Route::post('/submissions/{submission}/grade', [AssignmentController::class, 'grade'])->name('assignments.grade');
         Route::get('/submissions/{submission}/file', [AssignmentController::class, 'file'])->name('assignments.file');
+        Route::get('/submissions/{submission}/view', [AssignmentController::class, 'submissionView'])->name('assignments.file.view');
+        Route::get('/submissions/{submission}/preview', [AssignmentController::class, 'filePreview'])->name('assignments.file.preview');
     });
 
     // Phase 11a: official forms for advisers and teachers (record checks in the controller)

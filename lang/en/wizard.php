@@ -65,4 +65,21 @@ return [
     'preset_preview' => 'Preview changes',
     'checking' => 'Checking…',
     'close' => 'Close',
+    'unsaved' => [
+        'title' => "You have answers you haven't saved",
+        'body' => "I kept a draft, but it isn't applied to your school yet. What should I do?",
+        'keep' => 'Keep editing',
+        'discard' => 'Discard changes',
+        'save' => 'Save and close',
+    ],
+    'rail' => [
+        'all' => 'All parts',
+        'count' => ':done of :total done',
+        'current' => 'current part',
+        'done' => 'done',
+        'todo' => 'not set up yet',
+        'review_title' => 'Still to set up',
+        'review_help' => 'These parts are not done yet. Open each one to finish it.',
+        'review_none' => 'Every part is done.',
+    ],
 ];

@@ -4,7 +4,7 @@
     $chatCfg = ['live' => \App\Support\ChatDelivery::client(), 'uid' => auth()->id(), 'me' => auth()->user()->name,
         't' => ['open' => __('chat.open_chat'), 'openUnread' => __('chat.open_chat_unread'), 'typing' => __('chat.typing'), 'seen' => __('chat.seen'), 'delivered' => __('chat.delivered'), 'sent' => __('chat.sent'), 'newFrom' => __('chat.new_from'), 'notifyDone' => __('chat.notify_done')]];
 @endphp
-<div @if($full) data-chat-page @endif x-data="chatBox({{ $full ? 'true' : 'false' }}, @js($chatCfg))" @open-chat.window="openWith($event.detail)"
+<div @if($full) data-chat-page @else data-chat-float @endif x-data="chatBox({{ $full ? 'true' : 'false' }}, @js($chatCfg))" @open-chat.window="openWith($event.detail)"
      class="{{ $full ? 'h-[calc(100vh-12rem)] min-h-[28rem]' : 'fixed right-4 bottom-4 z-40 lg:right-6 lg:bottom-6' }}"
      @unless($full) x-bind:style="!open && pos ? { left: pos.x + 'px', top: pos.y + 'px', right: 'auto', bottom: 'auto' } : {}" @endunless>
 

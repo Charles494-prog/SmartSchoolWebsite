@@ -55,6 +55,7 @@ class Setting extends Model
         'school_email' => '',
         'school_phone' => '',
         'logo_path' => '',
+        'brand_color' => '#2f6f62',
         'use_transmutation' => '0',
         'transmutation_table' => '',
         'passing_grade' => '75',

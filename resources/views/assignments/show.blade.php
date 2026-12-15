@@ -34,7 +34,8 @@
                 </div>
             </div>
             @if($a->instructions)<p class="mt-4 whitespace-pre-line text-slate-700 dark:text-slate-300">{{ $a->instructions }}</p>@endif
-            @if($a->attachment_path)<a class="mt-3 inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50 dark:border-slate-700" href="{{ route('assignments.attachment', $a) }}"><x-icon name="clip" class="h-4 w-4" /> {{ basename($a->attachment_path) }}</a>@endif
+            @if($a->attachment_path && \App\Services\FilePreview::kind($a->attachment_path))<x-file-viewer class="mt-3" :path="$a->attachment_path" :preview="route('assignments.attachment.preview', $a)" :download="route('assignments.attachment', $a)" />
+            @elseif($a->attachment_path)<a class="mt-3 inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm hover:bg-slate-50 dark:border-slate-700" href="{{ route('assignments.attachment', $a) }}"><x-icon name="clip" class="h-4 w-4" /> {{ basename($a->attachment_path) }}</a>@endif
             @if(filled($a->body_html))<iframe src="{{ route('assignments.content', $a) }}" data-ss-frame="{{ $a->id }}" sandbox="allow-scripts allow-popups allow-forms allow-modals" class="mt-4 block h-48 w-full rounded-xl border border-slate-200 dark:border-slate-700" title="Teacher's content"></iframe>@endif
 
             {{-- Edit --}}
@@ -94,7 +95,7 @@
                                     @else<span class="{{ $late ? 'text-amber-600' : 'text-emerald-600' }}">{{ $late ? 'Late' : 'On time' }}</span> <span class="text-slate-400">· {{ $sub->submitted_at->format('M d, g:i A') }}</span>@endif
                                 </p>
                                 @if($sub?->body || $sub?->file_path)
-                                    <p class="mt-1 line-clamp-2 text-sm text-slate-600 dark:text-slate-300">{{ $sub->body }} @if($sub->file_path)<a class="link whitespace-nowrap" href="{{ route('assignments.file', $sub) }}"><x-icon name="clip" class="inline h-3.5 w-3.5" /> file</a>@endif</p>
+                                    <p class="mt-1 line-clamp-2 text-sm text-slate-600 dark:text-slate-300">{{ $sub->body }} @if($sub->file_path)<a class="link whitespace-nowrap" href="{{ \App\Services\FilePreview::kind($sub->file_path) ? route('assignments.file.view', $sub) : route('assignments.file', $sub) }}"><x-icon name="clip" class="inline h-3.5 w-3.5" /> file</a>@endif</p>
                                 @endif
                             </div>
                             @if($a->type === 'quiz')

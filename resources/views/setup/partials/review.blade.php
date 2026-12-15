@@ -20,6 +20,22 @@
     ];
     $steps = \App\Http\Controllers\SetupWizardController::steps();
 @endphp
+@php
+    $todo = array_values(array_diff($parts ?? [], $doneSteps ?? [], ['review', 'done']));
+@endphp
+<section class="rounded-xl border p-4 {{ $todo ? 'border-amber-200 bg-amber-50 dark:border-amber-500/30 dark:bg-amber-500/10' : 'border-emerald-200 bg-emerald-50 dark:border-emerald-500/30 dark:bg-emerald-500/10' }}" data-testid="review-todo" aria-labelledby="review-todo-title">
+    @if($todo)
+        <h2 id="review-todo-title" class="text-sm font-semibold text-amber-900 dark:text-amber-100">{{ __('wizard.rail.review_title') }} ({{ count($todo) }})</h2>
+        <p class="mt-0.5 text-sm text-amber-900 dark:text-amber-200">{{ __('wizard.rail.review_help') }}</p>
+        <ul class="mt-2 flex flex-wrap gap-2">
+            @foreach($todo as $k)
+                <li><a href="{{ route('setup.wizard', $k) }}" class="btn btn-sm min-h-11">{{ array_search($k, $parts, true) + 1 }}. {{ $steps[$k][0] }}</a></li>
+            @endforeach
+        </ul>
+    @else
+        <h2 id="review-todo-title" class="text-sm font-semibold text-emerald-900 dark:text-emerald-100">{{ __('wizard.rail.review_none') }}</h2>
+    @endif
+</section>
 <ul class="divide-y divide-slate-100 rounded-xl border border-slate-200 dark:divide-white/10 dark:border-white/10">
     @foreach($rows as $k => $summary)
         @continue(! isset($steps[$k]))

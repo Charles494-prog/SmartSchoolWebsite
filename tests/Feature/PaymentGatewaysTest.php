@@ -133,10 +133,62 @@ class PaymentGatewaysTest extends TestCase
         $this->get('/portal/account')->assertOk()->assertSee(__('gateways.pay_with_paypal'))->assertDontSee(route('channels.qr', $ch));
         $this->post("/portal/pay/{$kid->id}", ['payment_channel_id' => $ch->id, 'amount' => 100, 'reference' => 'R1', 'screenshot' => UploadedFile::fake()->image('r.jpg')])->assertNotFound();
 
-        // Instant hides the wizard's channel list; Manual hides the gateway cards.
-        $this->actingAs($this->admin())->get('/setup-wizard/payments')->assertSee('gateway-paypal')->assertSee(__('gateways.manual_hidden'));
-        Setting::put('payment_confirmation', 'manual');
-        $this->get('/setup-wizard/payments')->assertDontSee('gateway-paypal')->assertSee(__('gateways.auto_hidden'));
+    }
+
+    public function test_payment_mode_choice_switches_sections_without_saving(): void
+    {
+        $this->actingAs($this->admin());
+        $hidden = fn (string $id) => '/data-testid="'.$id.'"[^>]*x-show="[^"]+"[^>]*style="display: none;?"/';
+        $live = '/x-on:change="\$dispatch\(\'payment-mode\', \$el.value\)"/';
+
+        foreach (['/setup-wizard/payments', route('channels.index')] as $url) {
+            Setting::put('payment_confirmation', 'instant');
+            $html = $this->get($url)->assertOk()->assertDontSee('Save this part first')->getContent();
+            $this->assertMatchesRegularExpression($live, $html);
+            $this->assertMatchesRegularExpression($hidden('manual-channels'), $html);
+            $this->assertDoesNotMatchRegularExpression($hidden('instant-gateways'), $html);
+
+            Setting::put('payment_confirmation', 'manual');
+            $html = $this->get($url)->assertOk()->getContent();
+            $this->assertMatchesRegularExpression($hidden('instant-gateways'), $html);
+            $this->assertDoesNotMatchRegularExpression($hidden('manual-channels'), $html);
+
+            Setting::put('payment_confirmation', 'both');
+            $html = $this->get($url)->assertOk()->getContent();
+            $this->assertDoesNotMatchRegularExpression($hidden('instant-gateways'), $html);
+            $this->assertDoesNotMatchRegularExpression($hidden('manual-channels'), $html);
+        }
+
+        Setting::put('payment_confirmation', 'both');
+        $this->post('/setup-wizard/payments', ['payment_confirmation' => 'manual', 'paypal' => ['mode' => 'test', 'test_secret_key' => 'bad key!']])->assertSessionHasNoErrors();
+        $this->assertSame('manual', PaymentConfirmation::mode());
+        $this->post('/setup-wizard/payments', ['payment_confirmation' => 'instant', 'paypal' => ['mode' => 'test', 'test_secret_key' => 'bad key!']])->assertSessionHasErrors('paypal.test_secret_key');
+    }
+
+    public function test_failed_save_keeps_ticked_gateway_boxes(): void
+    {
+        Setting::put('modules', json_encode(['finance', 'online_payments']));
+        $this->actingAs($this->admin());
+        $this->assertFalse((bool) PaymentGateway::paypal()->enabled);
+        $this->from('/setup-wizard/payments')->post('/setup-wizard/payments', [
+            'payment_confirmation' => 'instant',
+            'paypal' => ['enabled' => 1, 'mode' => 'live', 'test_secret_key' => 'bad key!'],
+            'paymongo' => ['enabled' => 1, 'mode' => 'test'],
+        ])->assertSessionHasErrors('paypal.test_secret_key');
+        $html = $this->get('/setup-wizard/payments')->assertOk()->getContent();
+        $this->assertStringContainsString('{ on: true, mode: \'live\' }', $html);
+        $this->assertStringContainsString('{ on: true, mode: \'test\' }', $html);
+        $this->assertStringNotContainsString('{ on: false', $html);
+    }
+
+    public function test_unsaved_dialog_follows_app_language(): void
+    {
+        Setting::put('modules', json_encode(['finance', 'online_payments']));
+        $this->actingAs($this->admin());
+        $this->get('/setup-wizard/payments')->assertSee(__('wizard.unsaved.title'));
+        app()->setLocale('fil');
+        $this->assertNotSame(__('wizard.unsaved.title'), trans('wizard.unsaved.title', [], 'en'));
+        $this->assertNotSame('wizard.unsaved.keep', __('wizard.unsaved.keep'));
     }
 
     public function test_paypal_checkout_and_double_capture_records_one_payment(): void
@@ -201,8 +253,6 @@ class PaymentGatewaysTest extends TestCase
     {
         Setting::put('payment_confirmation', 'manual');
         $this->actingAs($this->admin())->get('/setup-wizard/payments')->assertOk()->assertSee('action="'.route('channels.store').'"', false);
-        Setting::put('payment_confirmation', 'instant');
-        $this->get('/setup-wizard/payments')->assertOk()->assertDontSee('action="'.route('channels.store').'"', false);
     }
 
     public function test_paypal_return_for_another_users_order_is_404(): void

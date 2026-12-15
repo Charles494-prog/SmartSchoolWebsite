@@ -51,6 +51,11 @@
             <p class="mt-1.5 text-xs text-slate-500">{{ \App\Support\SchoolProfile::has('sig_registrar') ? 'Saved. Upload again to replace.' : 'PNG or JPG on white, up to 1 MB.' }}</p>
         </div>
     @endif
+    <fieldset class="space-y-3 rounded-xl border border-slate-200 p-4 dark:border-white/10" data-wizard-brand>
+        <legend class="px-1 text-sm font-semibold text-slate-900">{{ __('settings.brand_title') }}</legend>
+        <p class="text-xs text-slate-500">{{ __('settings.brand_desc') }}</p>
+        <x-brand-picker />
+    </fieldset>
     <p class="text-xs text-slate-500">Signatures are kept private and printed only on generated forms.</p>
 
     @if($blocked)

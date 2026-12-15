@@ -30,7 +30,7 @@ class QuizController extends Controller
     {
         $this->teacherOwns($assignment);
 
-        return view('quiz.edit', ['a' => $assignment->load('classSubject.subject', 'classSubject.section'), 'questions' => $assignment->questions()->get(), 'attemptCount' => $assignment->attempts()->count()]);
+        return view('quiz.edit', ['a' => $assignment->load('classSubject.subject', 'classSubject.section'), 'questions' => $assignment->questions()->get(), 'parts' => Quiz::partList($assignment), 'attemptCount' => $assignment->attempts()->count()]);
     }
 
     public function save(Request $request, Assignment $assignment)
@@ -39,22 +39,39 @@ class QuizController extends Controller
         $data = $request->validate([
             'time_limit' => 'nullable|integer|min:1|max:600', 'attempts_allowed' => 'required|integer|min:0|max:20',
             'shuffle_questions' => 'boolean', 'shuffle_answers' => 'boolean', 'show_results' => 'required|in:after_submit,after_due,never',
-            'questions' => 'required|json',
+            'questions' => 'required|json', 'parts' => 'nullable|json', 'quiz_allow_back' => 'boolean',
             'attempt_grading' => ['nullable', Rule::in(array_keys(Assignment::ATTEMPT_GRADING))], 'attempt_cooldown' => 'nullable|integer|min:1|max:10080',
         ]);
         $data['attempt_grading'] = $data['attempt_grading'] ?? $assignment->attempt_grading ?? 'highest';
         $data['attempt_cooldown'] = $data['attempt_cooldown'] ?? null;
         $questions = json_decode($data['questions'], true) ?: [];
+        $parts = collect(json_decode($data['parts'] ?? '[]', true) ?: [])->filter(fn ($p) => is_array($p))
+            ->map(fn ($p) => ['name' => trim((string) ($p['name'] ?? '')), 'instructions' => trim((string) ($p['instructions'] ?? ''))])->values();
+        foreach ($parts as $i => $p) {
+            validator($p, ['name' => 'max:120', 'instructions' => 'max:1000'], ['name.max' => __('quizparts.name_too_long', ['n' => $i + 1]), 'instructions.max' => __('quizparts.instructions_too_long', ['n' => $i + 1])])->validate();
+        }
+        $data['quiz_parts'] = $parts->count() > 1 || ($parts->count() === 1 && ($parts[0]['name'] !== '' || $parts[0]['instructions'] !== '')) ? $parts->all() : null;
+        $data['quiz_allow_back'] = (bool) ($data['quiz_allow_back'] ?? true);
+        $lastPart = max(0, $parts->count() - 1);
         foreach ($questions as $i => $q) {
             validator($q, ['type' => ['required', Rule::in(array_keys(QuizQuestion::TYPES))], 'text' => 'required|string|max:5000', 'points' => 'required|numeric|min:0|max:100', 'data' => 'array'],
                 ['text.required' => 'Question '.($i + 1).' has no text.'])->validate();
         }
-        DB::transaction(function () use ($assignment, $data, $questions) {
-            $assignment->update(collect($data)->except('questions')->all() + ['shuffle_questions' => (bool) ($data['shuffle_questions'] ?? false), 'shuffle_answers' => (bool) ($data['shuffle_answers'] ?? false)]);
-            $assignment->questions()->delete();
+        DB::transaction(function () use ($assignment, $data, $questions, $lastPart) {
+            $assignment->update(collect($data)->except(['questions', 'parts'])->all() + ['shuffle_questions' => (bool) ($data['shuffle_questions'] ?? false), 'shuffle_answers' => (bool) ($data['shuffle_answers'] ?? false)]);
+            $existing = $assignment->questions()->get()->keyBy('id');
+            $kept = [];
             foreach (array_values($questions) as $i => $q) {
-                $assignment->questions()->create(['position' => $i, 'type' => $q['type'], 'title' => $q['title'] ?? null, 'text' => $q['text'], 'data' => $q['data'] ?? [], 'points' => $q['points'], 'feedback' => $q['feedback'] ?? null]);
+                $fields = ['position' => $i, 'type' => $q['type'], 'title' => $q['title'] ?? null, 'text' => $q['text'], 'data' => $q['data'] ?? [], 'points' => $q['points'], 'feedback' => $q['feedback'] ?? null, 'part' => $data['quiz_parts'] ? min(max(0, (int) ($q['part'] ?? 0)), $lastPart) : 0];
+                $id = is_numeric($q['id'] ?? null) ? (int) $q['id'] : null;
+                if ($id && isset($existing[$id]) && ! isset($kept[$id])) {
+                    $existing[$id]->update($fields);
+                    $kept[$id] = true;
+                } else {
+                    $assignment->questions()->create($fields);
+                }
             }
+            $existing->except(array_keys($kept))->each->delete();
         });
 
         return back()->with('ok', 'Quiz saved – '.count($questions).' '.str('question')->plural(count($questions)).'.');
@@ -65,16 +82,46 @@ class QuizController extends Controller
         $this->teacherOwns($assignment);
         $request->validate(['gift' => 'nullable|string|max:500000|required_without:file', 'file' => 'nullable|file|max:2048']);
         $text = $request->hasFile('file') ? file_get_contents($request->file('file')->getRealPath()) : $request->input('gift');
-        $parsed = Quiz::parseGift((string) $text);
+        $parsed = Quiz::parseGiftWithParts((string) $text);
         if (! $parsed) {
             return back()->with('error', 'No questions found. Check that it is GIFT format (questions separated by a blank line, answers in { }).');
         }
         $start = (int) $assignment->questions()->max('position') + 1;
-        foreach ($parsed as $i => $q) {
-            $assignment->questions()->create($q + ['position' => $start + $i, 'points' => 1]);
+        $parts = $assignment->quiz_parts ? Quiz::partList($assignment) : [];
+        $withParts = collect($parsed)->contains(fn ($x) => $x['part'] !== null);
+        if ($withParts && ! $parts && $assignment->questions()->exists()) {
+            $parts[] = ['name' => '', 'instructions' => ''];
         }
+        DB::transaction(function () use ($assignment, $parsed, $start, $withParts, &$parts) {
+            foreach ($parsed as $i => $x) {
+                $index = max(0, count($parts) - 1);
+                if ($withParts) {
+                    $name = (string) ($x['part'] ?? '');
+                    $found = $x['part'] === null ? ($parts ? $index : null) : collect($parts)->search(fn ($p) => $name !== '' && mb_strtolower($p['name']) === mb_strtolower($name));
+                    if ($found === false || $found === null) {
+                        $parts[] = ['name' => $name, 'instructions' => ''];
+                        $found = count($parts) - 1;
+                    }
+                    $index = $found;
+                }
+                $assignment->questions()->create($x['question'] + ['position' => $start + $i, 'points' => 1, 'part' => $index]);
+            }
+            if ($withParts) {
+                $assignment->update(['quiz_parts' => $parts]);
+            }
+        });
 
         return back()->with('ok', count($parsed).' '.str('question')->plural(count($parsed)).' imported from GIFT.');
+    }
+
+    public function previewImport(Request $request, Assignment $assignment)
+    {
+        $this->teacherOwns($assignment);
+        $request->validate(['gift' => 'required|string|max:500000', 'part' => 'nullable|string|max:120']);
+        $items = collect(Quiz::previewGift((string) $request->input('gift'), $request->has('part') ? (string) $request->input('part') : null))
+            ->map(fn ($x) => $x + ['reason' => $x['problem'] ? __('quizimport.problem.'.$x['problem']) : null]);
+
+        return response()->json(['items' => $items->values()]);
     }
 
     public function export(Assignment $assignment)
@@ -145,7 +192,7 @@ class QuizController extends Controller
                 mt_srand($open->id);
                 $ordered = $ordered->map(function ($q) {
                     $d = $q->data;
-                    if (in_array($q->type, ['mc', 'multi'], true)) {
+                    if (in_array($q->type, ['mc', 'multi'], true) && empty($d['keep_order'])) {
                         $keys = array_keys($d['options'] ?? []);
                         shuffle($keys);
                         $q->setAttribute('optionOrder', $keys);
@@ -156,7 +203,10 @@ class QuizController extends Controller
                 mt_srand();
             }
 
-            return view('quiz.take', ['a' => $assignment, 'attempt' => $open, 'questions' => $ordered]);
+            $groups = Quiz::groups($assignment, $ordered);
+            $current = min((int) $open->part_reached, count($groups) - 1);
+
+            return view('quiz.take', ['a' => $assignment, 'attempt' => $open, 'questions' => $ordered, 'groups' => $groups, 'hasParts' => Quiz::hasParts($assignment), 'current' => $current, 'allowBack' => $assignment->quiz_allow_back !== false]);
         }
         $this->ensureVisible($assignment, $s);
         $canRetry = $questions->isNotEmpty() && ($assignment->attempts_allowed === 0 || $attempts->count() < $assignment->attempts_allowed);
@@ -182,9 +232,9 @@ class QuizController extends Controller
         if ($next = Quiz::nextAttemptAt($assignment, $assignment->attempts()->where('student_id', $s->id)->get())) {
             return redirect()->route('quiz.take', $assignment)->with('error', 'You can try again on '.$next->format('M j').' at '.$next->format('g:i A').'.');
         }
-        $ids = $assignment->questions()->pluck('id');
-        abort_if($ids->isEmpty(), 422, 'This quiz has no questions yet.');
-        $assignment->attempts()->create(['student_id' => $s->id, 'attempt_no' => $count + 1, 'order' => ($assignment->shuffle_questions ? $ids->shuffle() : $ids)->values()->all(), 'answers' => [], 'started_at' => now()]);
+        $questions = $assignment->questions()->get();
+        abort_if($questions->isEmpty(), 422, 'This quiz has no questions yet.');
+        $assignment->attempts()->create(['student_id' => $s->id, 'attempt_no' => $count + 1, 'order' => Quiz::newOrder($assignment, $questions), 'answers' => [], 'started_at' => now()]);
 
         return redirect()->route('quiz.take', $assignment);
     }
@@ -193,14 +243,50 @@ class QuizController extends Controller
     {
         $s = $this->student($request, $attempt->assignment);
         abort_unless($attempt->student_id === $s->id && ! $attempt->finished_at, 403);
-        $answers = (array) $request->input('answers', []);
+        $a = $attempt->assignment;
+        $incoming = (array) $request->input('answers', []);
         $late = ($d = $attempt->deadline()) && now()->greaterThan($d->copy()->addSeconds(30)); // small grace for slow networks
-        $attempt->update(['answers' => $answers]);
+        $groups = Quiz::groups($a, $a->questions()->get());
+        $allowBack = $a->quiz_allow_back !== false;
+        $reached = min((int) $attempt->part_reached, count($groups) - 1);
+        $answers = (array) ($attempt->answers ?? []);
+        foreach ($groups as $g) {
+            if (! $allowBack && $g['index'] < $reached) {
+                continue;
+            }
+            foreach ($g['questions'] as $q) {
+                if (array_key_exists($q->id, $incoming) && $incoming[$q->id] !== null) {
+                    $answers[$q->id] = $incoming[$q->id];
+                } else {
+                    unset($answers[$q->id]);
+                }
+            }
+        }
+        if ($request->filled('part')) {
+            $part = min(max(0, (int) $request->input('part')), count($groups) - 1);
+            $reached = $allowBack ? $part : max($reached, min($part, $reached + 1));
+        }
+        $attempt->update(['answers' => $answers, 'part_reached' => $reached]);
         if ($request->boolean('save_only') && ! $late) {
             return response()->noContent();
         }
         Quiz::finish($attempt);
 
         return redirect()->route('quiz.take', $attempt->assignment)->with('ok', $late ? 'Time was up – your answers were turned in.' : 'Quiz turned in!');
+    }
+
+    public function away(Request $request, QuizAttempt $attempt)
+    {
+        $s = $this->student($request, $attempt->assignment);
+        abort_unless($attempt->student_id === $s->id && ! $attempt->finished_at, 403);
+        $d = $request->validate(['seconds' => 'required|integer|min:0|max:86400']);
+        $log = (array) ($attempt->away_log ?? []);
+        if (count($log) < 500) {
+            $log[] = ['at' => now()->subSeconds($d['seconds'])->toIso8601String(), 'seconds' => (int) $d['seconds']];
+            $attempt->timestamps = false;
+            $attempt->forceFill(['away_log' => $log])->saveQuietly();
+        }
+
+        return response()->noContent();
     }
 }

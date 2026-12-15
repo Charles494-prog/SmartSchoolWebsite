@@ -12,7 +12,7 @@
     <div class="grid gap-2 sm:grid-cols-3">
         @foreach(\App\Support\PaymentConfirmation::OPTIONS as $opt)
             <label class="flex cursor-pointer flex-col gap-1 rounded-xl border border-slate-200 p-4 has-[:checked]:border-brand-600 has-[:checked]:ring-1 has-[:checked]:ring-brand-600 dark:border-white/10">
-                <span class="flex min-h-11 items-center gap-2"><input type="radio" name="payment_confirmation" value="{{ $opt }}" class="h-5 w-5" @checked($current === $opt)>
+                <span class="flex min-h-11 items-center gap-2"><input type="radio" name="payment_confirmation" value="{{ $opt }}" class="h-5 w-5" x-data x-on:change="$dispatch('payment-mode', $el.value)" @checked($current === $opt)>
                     <span class="font-semibold">{{ __('gateways.confirmation_'.$opt) }}</span></span>
                 <span class="text-sm text-slate-600 dark:text-slate-300">{{ __('gateways.confirmation_'.$opt.'_help') }}</span>
             </label>

@@ -35,4 +35,8 @@ return [
         ],
     ],
 
+    'soffice' => [
+        'path' => env('SOFFICE_PATH', '/usr/bin/soffice'),
+    ],
+
 ];

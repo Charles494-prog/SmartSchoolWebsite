@@ -9,6 +9,7 @@ use App\Models\SchoolYear;
 use App\Models\Section;
 use App\Models\Substitution;
 use App\Services\AcademicCalendar;
+use App\Services\AdvisoryMonitor;
 use App\Services\Attendance;
 use App\Support\Role;
 use App\Support\School;
@@ -122,23 +123,10 @@ class ClassAttendanceController extends Controller
         $sections = Section::where('school_year_id', SchoolYear::current()?->id)
             ->when(! $u->hasRole(Role::ADMIN, Role::REGISTRAR, Role::PRINCIPAL), fn ($q) => $q->where('adviser_id', $u->id))
             ->with('gradeLevel')->orderBy('name')->get();
-        $section = $sections->firstWhere('id', (int) $request->query('section')) ?? $sections->first();
-        $days = (int) $request->query('days', 30);
-        $rows = collect();
-        $subjects = collect();
-        if ($section) {
-            $subjects = $section->classSubjects()->with('subject')->get()->sortBy('subject.name')->values();
-            $stats = AttendanceRecord::where('section_id', $section->id)->whereNotNull('class_subject_id')->where('date', '>=', today()->subDays($days))
-                ->whereIn('status', ['absent', 'late'])->selectRaw('student_id, class_subject_id, status, count(*) n')->groupBy('student_id', 'class_subject_id', 'status')->get()
-                ->groupBy('student_id');
-            $rows = $section->enrollments()->with('student')->get()->pluck('student')->filter()->sortBy(['last_name', 'first_name'])->map(function ($s) use ($stats) {
-                $mine = $stats->get($s->id, collect());
+        $days = in_array((int) $request->query('days', 30), [7, 30, 90], true) ? (int) $request->query('days', 30) : 30;
+        $section = $sections->firstWhere('id', (int) $request->query('section')) ?? AdvisoryMonitor::defaultSection($sections, $u->id, $days);
+        $data = $section ? (new AdvisoryMonitor)->build($section, $days) : ['rows' => collect(), 'subjects' => collect(), 'taken' => false, 'rule' => AdvisoryMonitor::rule(), 'attention' => 0, 'main' => 'absent'];
 
-                return ['student' => $s, 'cells' => $mine->groupBy('class_subject_id')->map(fn ($g) => ['absent' => (int) $g->where('status', 'absent')->sum('n'), 'late' => (int) $g->where('status', 'late')->sum('n')]),
-                    'absent' => (int) $mine->where('status', 'absent')->sum('n'), 'late' => (int) $mine->where('status', 'late')->sum('n')];
-            })->values();
-        }
-
-        return view('attendance.advisory', compact('sections', 'section', 'rows', 'subjects', 'days'));
+        return view('attendance.advisory', ['sections' => $sections, 'section' => $section, 'days' => $days, ...$data]);
     }
 }

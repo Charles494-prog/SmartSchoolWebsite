@@ -31,7 +31,6 @@ return [
     'turn_on' => 'Use :name',
     'setup_link' => 'Full :name settings',
     'skip_note' => 'You can skip this and set up payments later in Settings → Payment methods.',
-    'save_first' => 'Save this part first to see the matching sections.',
 
     // PayPal
     'paypal_title' => 'PayPal',

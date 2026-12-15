@@ -16,7 +16,8 @@
                 </div>
                 <div x-show="open" x-cloak class="mt-3 border-t pt-3 text-sm">
                     <p class="whitespace-pre-line">{{ $a->instructions }}</p>
-                    @if($a->attachment_path)<p class="mt-2"><a class="link" href="{{ route('assignments.attachment', $a) }}"><x-icon name="clip" class="inline h-4 w-4" /> Download attachment</a></p>@endif
+                    @if($a->attachment_path && \App\Services\FilePreview::kind($a->attachment_path))<x-file-viewer class="mt-2" :path="$a->attachment_path" :preview="route('assignments.attachment.preview', $a)" :download="route('assignments.attachment', $a)" />
+                    @elseif($a->attachment_path)<p class="mt-2"><a class="link" href="{{ route('assignments.attachment', $a) }}"><x-icon name="clip" class="inline h-4 w-4" /> Download attachment</a></p>@endif
                     @if($s?->feedback)<p class="mt-2 rounded bg-green-50 p-2"><b>Teacher feedback:</b> {{ $s->feedback }}</p>@endif
                     @if(auth()->user()->role === 'student' && $s?->score === null)
                         <form method="post" action="{{ route('portal.submit', $a) }}" enctype="multipart/form-data" class="mt-3 space-y-2">

@@ -6,6 +6,7 @@
     <title>{{ $title ?? 'Welcome' }} · {{ \App\Models\Setting::get('school_name') }}</title>
     @include('components.layouts._favicon', ['logo' => \App\Models\Setting::logoUrl()])
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <x-brand-style />
 </head>
 <body class="min-h-full bg-slate-50 font-sans text-slate-800 antialiased">
 @if(\App\Support\School::isSandbox())

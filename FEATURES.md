@@ -24,3 +24,4 @@ Ticked only with evidence. Evidence for 2026-12-15: `.verify/report.html` (kept 
 - Payments and receipts: test a cash payment on a test student by hand before real use. Status: untested by user.
 - Package updates (Laravel 13.46): run the full test suite once (about 104 minutes) before deploying. Status: not run.
 - Late-enrollment schedules now start on the enrollment date; the last payment can fall after the school year ends. Needs the owner's decision.
+- Blank quiz answers re-score (`php artisan eschool:quiz-rescore`): changes scores students already saw. On the live server: 1) back up the database, 2) run without --apply and read the list, 3) run with --apply, 4) open two listed students' results and check the new score. Status: not run on any real data.

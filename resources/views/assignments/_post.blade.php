@@ -58,6 +58,8 @@
                 <a href="{{ $src }}" target="_blank" rel="noopener" class="block overflow-hidden rounded-xl border border-slate-200 bg-slate-50 dark:border-slate-700 dark:bg-white/5"><img src="{{ $src }}" alt="Picture attached to {{ $p->title }}" loading="lazy" class="mx-auto max-h-[28rem] w-auto object-contain"></a>
             @elseif(in_array($ext, ['mp4', 'webm', 'mov'], true))
                 <video src="{{ $src }}" controls preload="metadata" class="max-h-[28rem] w-full rounded-xl border border-slate-200 bg-black dark:border-slate-700"><track kind="captions"></video>
+            @elseif(\App\Services\FilePreview::kind($p->attachment_path))
+                <x-file-viewer :path="$p->attachment_path" :preview="route('assignments.attachment.preview', $p)" :download="route('assignments.attachment', $p)" />
             @else
                 <a class="inline-flex items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-white/5" href="{{ route('assignments.attachment', $p) }}">
                     <x-icon name="clip" class="h-4 w-4" /> {{ basename($p->attachment_path) }}

@@ -65,4 +65,21 @@ return [
     'preset_preview' => 'Tingnan ang babaguhin',
     'checking' => 'Chine-check…',
     'close' => 'Isara',
+    'unsaved' => [
+        'title' => 'May mga sagot ka na hindi pa naka-save',
+        'body' => 'May draft akong tinabi, pero hindi pa ito naa-apply sa school mo. Ano ang gagawin ko?',
+        'keep' => 'Ituloy ang pag-edit',
+        'discard' => 'I-discard ang changes',
+        'save' => 'I-save at isara',
+    ],
+    'rail' => [
+        'all' => 'Lahat ng parts',
+        'count' => ':done sa :total tapos na',
+        'current' => 'kasalukuyang part',
+        'done' => 'tapos na',
+        'todo' => 'hindi pa naka-set up',
+        'review_title' => 'Kailangan pang i-set up',
+        'review_help' => 'Hindi pa tapos ang mga part na ito. Buksan isa-isa para matapos.',
+        'review_none' => 'Tapos na lahat ng part.',
+    ],
 ];

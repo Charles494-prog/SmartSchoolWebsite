@@ -30,7 +30,6 @@ return [
     'turn_on' => 'Gamitin ang :name',
     'setup_link' => 'Buong settings ng :name',
     'skip_note' => 'Puwede mo itong i-skip at i-set up mamaya sa Settings → Payment methods.',
-    'save_first' => 'I-save muna ang part na ito para makita ang tamang sections.',
 
     'paypal_title' => 'PayPal',
     'paypal_intro' => 'Magbabayad ang pamilya gamit ang PayPal account o VISA / Mastercard sa PayPal. Magsimula sa Sandbox para masubukan gamit ang test accounts – walang totoong pera.',

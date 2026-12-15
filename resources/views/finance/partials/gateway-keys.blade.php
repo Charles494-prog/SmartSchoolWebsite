@@ -6,11 +6,12 @@
 @php
     $g = \App\Models\PaymentGateway::for($provider);
     $n = fn ($k) => $prefix ? $prefix.'['.$k.']' : $k;
+    $o = fn ($k) => $prefix ? $prefix.'.'.$k : $k;
     $pp = $provider === 'paypal';
     $keys = $pp ? ['public_key' => __('gateways.paypal_client_id'), 'secret_key' => __('gateways.paypal_secret')]
                 : ['secret_key' => 'Secret key', 'public_key' => 'Public key'];
 @endphp
-<div class="space-y-3" x-data="{ on: @js((bool) $g->enabled), mode: @js($g->mode) }">
+<div class="space-y-3" x-data="{ on: @js((bool) old($o('enabled'), $g->enabled)), mode: @js(old($o('mode'), $g->mode)) }">
     <label class="flex min-h-11 items-center gap-2 text-sm font-medium">
         <input type="hidden" name="{{ $n('enabled') }}" value="0">
         <input type="checkbox" name="{{ $n('enabled') }}" value="1" x-model="on" class="h-5 w-5 accent-brand-600">

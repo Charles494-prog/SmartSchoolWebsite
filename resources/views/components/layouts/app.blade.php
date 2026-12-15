@@ -22,9 +22,11 @@
     <title>{{ $title ?? 'Home' }} · {{ $school }}</title>
     @include('components.layouts._favicon', ['logo' => $logo])
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <x-brand-style />
 </head>
-<body class="h-full font-sans text-slate-800 antialiased dark:text-slate-200" x-data="{ menu: false, mini: localStorage.getItem('navMini') === '1' }" x-init="$watch('mini', v => localStorage.setItem('navMini', v ? '1' : '0'))" @keydown.window.prevent.ctrl.k="$dispatch('palette')" @keydown.window.prevent.meta.k="$dispatch('palette')">
+<body class="h-full font-sans text-slate-800 antialiased dark:text-slate-200" x-data="{ menu: false, mini: localStorage.getItem('navMini') === '1' }" x-init="$watch('mini', v => localStorage.setItem('navMini', v ? '1' : '0'))" @unless($focus ?? false) @keydown.window.prevent.ctrl.k="$dispatch('palette')" @keydown.window.prevent.meta.k="$dispatch('palette')" @endunless>
 
+@unless($focus ?? false)
 {{-- Mobile drawer backdrop --}}
 <div x-show="menu" x-cloak x-transition.opacity @click="menu=false" class="fixed inset-0 z-40 bg-slate-900/40 lg:hidden"></div>
 
@@ -70,9 +72,15 @@
     </button>
 
 </aside>
+@endunless
 
+@if($focus ?? false)
+<div data-focus-layout>
+@else
 <div :class="mini ? 'lg:pl-20' : 'lg:pl-72'" class="lg:pl-72 transition-[padding] duration-300">
+@endif
     {{-- Top bar --}}
+@unless($focus ?? false)
     <header class="sticky top-0 z-30 border-b border-slate-200/70 bg-white dark:border-white/10 dark:bg-slate-900">
         @if(\App\Support\School::isSandbox())
             <div class="flex items-center justify-center gap-2 bg-amber-100 px-4 py-2 text-center text-sm font-medium text-amber-950" role="status" data-sandbox-banner>
@@ -170,6 +178,7 @@
             </div>
         </div>
     </header>
+@endunless
 
     {{-- Trash undo bar (success/error messages are centered: see x-feedback) --}}
     <div id="app-toasts" class="pointer-events-none fixed inset-x-0 top-20 z-50 flex flex-col items-center gap-2 px-4">
@@ -186,7 +195,7 @@
         @endif
     </div>
 
-    <main id="app-main" @if($ajaxForms ?? false) data-ajax-forms @endif class="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 {{ $isPortal ? 'pb-28 lg:pb-8' : '' }}">
+    <main id="app-main" @if($ajaxForms ?? false) data-ajax-forms @endif class="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8 {{ $isPortal && ! ($focus ?? false) ? 'pb-28 lg:pb-8' : '' }}">
         @if($errors->any() && ! ($hideErrorSummary ?? false))
             <div id="error-summary" tabindex="-1" role="alert" class="mb-6 rounded-2xl bg-rose-50 px-4 py-3 text-sm text-rose-800 ring-1 ring-rose-200 dark:bg-rose-500/10 dark:text-rose-200 dark:ring-rose-500/30" x-data x-init="$el.focus({ preventScroll: false })">
                 <p class="flex items-center gap-2 font-semibold"><x-icon name="alert" class="h-5 w-5" /> {{ __('ui.errors_title') }}</p>
@@ -199,7 +208,7 @@
 </div>
 
 {{-- Phone tab bar for parents and students --}}
-@if($isPortal)
+@if($isPortal && ! ($focus ?? false))
     <nav class="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
         <div class="grid grid-cols-5">
             @foreach(collect($nav[''])->whereIn('icon', ['home', 'award', 'check-square', 'wallet', 'message']) as $i)
@@ -210,8 +219,9 @@
         </div>
     </nav>
 @endif
-@unless($noChat ?? false)<x-chat />@endunless
+@unless(($noChat ?? false) || ($focus ?? false))<x-chat />@endunless
 
+@unless($focus ?? false)
 {{-- Command palette (Ctrl+K) --}}
 <div x-data="palette(@js($palette), @js($canSearch ? route('students.quick') : null))" x-show="open" x-cloak @palette.window="show()" @keydown.escape.window="open=false"
      x-transition.opacity.duration.200ms class="fixed inset-0 z-[60] flex items-start justify-center bg-slate-900/40 p-4 pt-[12vh] backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Command palette">
@@ -256,6 +266,7 @@
         }
     }
 </script>
+@endunless
 {{-- Connection banner: shows only when the school server cannot be reached. --}}
 <div x-data x-show="$store.net && $store.net.state === 'unreachable'" x-cloak role="status" aria-live="polite"
      class="fixed inset-x-0 bottom-0 z-[60] border-t border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">

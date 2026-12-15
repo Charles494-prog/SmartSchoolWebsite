@@ -10,7 +10,7 @@ class QuizAttempt extends Model
 {
     protected $guarded = ['id'];
 
-    protected $casts = ['order' => 'array', 'answers' => 'array', 'marks' => 'array', 'score' => 'float', 'needs_review' => 'boolean', 'started_at' => 'datetime', 'finished_at' => 'datetime'];
+    protected $casts = ['order' => 'array', 'answers' => 'array', 'marks' => 'array', 'score' => 'float', 'needs_review' => 'boolean', 'started_at' => 'datetime', 'finished_at' => 'datetime', 'part_reached' => 'integer', 'away_log' => 'array'];
 
     public function assignment(): BelongsTo
     {

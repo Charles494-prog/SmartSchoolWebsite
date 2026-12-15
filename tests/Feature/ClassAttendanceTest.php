@@ -6,8 +6,10 @@ use App\Models\AttendanceRecord;
 use App\Models\AttendanceSession;
 use App\Models\ClassSubject;
 use App\Models\ScheduleSlot;
+use App\Models\Section;
 use App\Models\Setting;
 use App\Models\User;
+use App\Services\AdvisoryMonitor;
 use App\Services\Attendance;
 use App\Services\SchoolDay;
 use App\Support\Role;
@@ -84,6 +86,58 @@ class ClassAttendanceTest extends TestCase
     {
         $adviser = User::find($this->class->section->adviser_id) ?? $this->teacher;
         $this->actingAs($adviser)->get(route('attendance.advisory'))->assertOk()->assertSee('Advisory monitor');
+    }
+
+    public function test_needs_attention_rule_uses_early_warning_absences_and_five_lates(): void
+    {
+        Setting::put('ew_absences', '3');
+        $this->assertFalse(AdvisoryMonitor::needsAttention(2, 4));
+        $this->assertTrue(AdvisoryMonitor::needsAttention(3, 0));
+        $this->assertTrue(AdvisoryMonitor::needsAttention(0, 5));
+        Setting::put('ew_absences', '5');
+        $this->assertFalse(AdvisoryMonitor::needsAttention(4, 0));
+    }
+
+    public function test_sort_puts_attention_first_then_absences_then_lates(): void
+    {
+        $row = fn ($name, $att, $a, $l) => ['name' => $name, 'attention' => $att, 'absent_days' => $a, 'late_days' => $l];
+        $sorted = AdvisoryMonitor::sort(collect([$row('A', false, 2, 0), $row('B', true, 3, 1), $row('C', true, 0, 6), $row('D', true, 3, 4), $row('E', false, 0, 0)]));
+        $this->assertSame(['D', 'B', 'C', 'A', 'E'], $sorted->pluck('name')->all());
+    }
+
+    public function test_advisory_lists_flagged_student_first_with_reason_and_empty_state(): void
+    {
+        $section = $this->class->section;
+        $adviser = User::findOrFail($section->adviser_id);
+        $this->actingAs($adviser)->get(route('attendance.advisory', ['section' => $section->id]))->assertOk()->assertSee(__('advisory.not_taken_text'));
+        $students = $section->enrollments()->with('student')->get()->pluck('student')->sortBy('last_name')->values();
+        $worst = $students->last();
+        foreach (range(1, 3) as $i) {
+            AttendanceRecord::create(['student_id' => $worst->id, 'section_id' => $section->id, 'class_subject_id' => $this->class->id, 'date' => today()->subDays($i), 'status' => 'absent']);
+        }
+        AttendanceRecord::create(['student_id' => $students->first()->id, 'section_id' => $section->id, 'class_subject_id' => $this->class->id, 'date' => today()->subDay(), 'status' => 'late']);
+        $this->actingAs($adviser)->get(route('attendance.advisory', ['section' => $section->id]))->assertOk()
+            ->assertSeeInOrder([__('advisory.needs_attention'), $worst->full_name, __('advisory.everyone_else')])
+            ->assertSee('Absent on 3 days, mostly in '.$this->class->subject->name)
+            ->assertSee('1 of '.$students->count().' students needs attention');
+        $noSection = User::factory()->create(['role' => 'teacher', 'is_active' => true, 'onboarded_at' => now()]);
+        $this->actingAs($noSection)->get(route('attendance.advisory'))->assertOk()->assertSee(__('advisory.no_section'));
+    }
+
+    public function test_advisory_opens_on_a_section_with_attendance_and_renders_calm_group_rows(): void
+    {
+        $section = $this->class->section;
+        $student = $section->enrollments()->with('student')->first()->student;
+        foreach (range(1, 3) as $i) {
+            AttendanceRecord::create(['student_id' => $student->id, 'section_id' => $section->id, 'class_subject_id' => $this->class->id, 'date' => today()->subDays($i), 'status' => 'absent']);
+        }
+        $admin = User::where('role', 'admin')->firstOrFail();
+        $html = $this->actingAs($admin)->get(route('attendance.advisory'))->assertOk()->assertSee(__('advisory.needs_attention'))->getContent();
+        $this->assertMatchesRegularExpression('/<option value="'.$section->id.'"\s+selected/', $html);
+        $this->assertStringNotContainsString('bg-rose-50/60', $html);
+        $this->assertStringNotContainsString('uppercase tracking-wide text-rose-700', $html);
+        $adviser = User::findOrFail($section->adviser_id);
+        $this->assertSame($section->id, AdvisoryMonitor::defaultSection(Section::all(), $adviser->id, 30)->id);
     }
 
     public function test_without_a_session_lateness_uses_the_school_grace_setting(): void

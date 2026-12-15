@@ -175,7 +175,10 @@ class SetupSections
 
     private static function saveProfile(Request $r): string
     {
-        $d = $r->validate(SchoolProfile::rules(), SchoolProfile::messages());
+        $d = $r->validate(SchoolProfile::rules() + ['brand_color' => ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/']], SchoolProfile::messages() + ['brand_color.regex' => __('settings.brand_invalid')]);
+        if (! empty($d['brand_color'])) {
+            Setting::put('brand_color', strtolower($d['brand_color']));
+        }
         SchoolProfile::save($d, array_filter(collect(SchoolProfile::SIGNATURE_KEYS)->mapWithKeys(fn ($k) => [$k => $r->file($k)])->all()));
         $blocked = collect(SchoolProfile::blockedForms())->flatten(1)->count();
 

@@ -15,6 +15,7 @@ use App\Models\Submission;
 use App\Services\AcademicCalendar;
 use App\Services\Billing;
 use App\Services\ClassCards;
+use App\Services\FilePreview;
 use App\Services\Grading;
 use App\Support\Classwork;
 use App\Support\ParentAccess;
@@ -185,6 +186,7 @@ class PortalController extends Controller
         $sub->body = $data['body'] ?? $sub->body;
         if ($request->hasFile('file')) {
             $sub->file_path = $request->file('file')->store('submissions/'.$assignment->id, 'local');
+            FilePreview::queue($sub->file_path);
         }
         $sub->submitted_at = now();
         $sub->save();

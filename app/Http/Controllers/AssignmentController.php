@@ -13,6 +13,7 @@ use App\Models\Student;
 use App\Models\Submission;
 use App\Notifications\GeneralNotice;
 use App\Services\ClassCards;
+use App\Services\FilePreview;
 use App\Support\Classwork;
 use App\Support\GradeComponents;
 use App\Support\LiveReports;
@@ -116,6 +117,7 @@ class AssignmentController extends Controller
         }
         if ($request->hasFile('attachment')) {
             $data['attachment_path'] = $request->file('attachment')->store('assignments', 'local');
+            FilePreview::queue($data['attachment_path']);
         }
         unset($data['attachment']);
 
@@ -167,6 +169,7 @@ class AssignmentController extends Controller
         }
         if ($request->hasFile('attachment')) {
             $data['attachment_path'] = $request->file('attachment')->store('assignments', 'local');
+            FilePreview::queue($data['attachment_path']);
         }
         unset($data['attachment'], $data['remove_attachment']);
 
@@ -290,6 +293,39 @@ class AssignmentController extends Controller
 
     public function attachment(Assignment $assignment)
     {
+        $this->mayOpenAttachment($assignment);
+        abort_unless($assignment->attachment_path && Storage::disk('local')->exists($assignment->attachment_path), 404);
+
+        return request()->boolean('inline') && preg_match('/\.(jpe?g|png|gif|webp|mp4|webm|mov|pdf)$/i', $assignment->attachment_path)
+            ? $this->inline($assignment->attachment_path)
+            : Storage::disk('local')->download($assignment->attachment_path);
+    }
+
+    public function attachmentPreview(Assignment $assignment)
+    {
+        $this->mayOpenAttachment($assignment);
+
+        return $this->previewResponse($assignment->attachment_path);
+    }
+
+    public function submissionView(Submission $submission)
+    {
+        $this->own($submission->assignment);
+        abort_unless($submission->file_path && Storage::disk('local')->exists($submission->file_path), 404);
+        $submission->load('assignment', 'student');
+
+        return view('assignments.submission-file', ['submission' => $submission]);
+    }
+
+    public function filePreview(Submission $submission)
+    {
+        $this->own($submission->assignment);
+
+        return $this->previewResponse($submission->file_path);
+    }
+
+    private function mayOpenAttachment(Assignment $assignment): void
+    {
         $u = auth()->user();
         $student = $u->role === 'student' ? $u->student : null;
         abort_unless($this->staffMayOpen($assignment) || $student?->currentEnrollment()?->section_id === $assignment->classSubject->section_id
@@ -297,13 +333,31 @@ class AssignmentController extends Controller
         if ($student) {
             ClassCards::ensureVisibleTo($assignment, $student);
         }
-        // No file attached (or it was removed from disk): a plain "not found", never a server error.
-        abort_unless($assignment->attachment_path && Storage::disk('local')->exists($assignment->attachment_path), 404);
+    }
 
-        // Pictures and videos show inside the post (like a social feed); other files download.
-        return request()->boolean('inline') && preg_match('/\.(jpe?g|png|gif|webp|mp4|webm|mov)$/i', $assignment->attachment_path)
-            ? Storage::disk('local')->response($assignment->attachment_path, null, ['Cache-Control' => 'private, max-age=3600'])
-            : Storage::disk('local')->download($assignment->attachment_path);
+    private function inline(string $path)
+    {
+        return Storage::disk('local')->response($path, null, [
+            'Cache-Control' => 'private, max-age=3600',
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Disposition' => 'inline; filename="'.addcslashes(basename($path), '"\\').'"',
+        ]);
+    }
+
+    private function previewResponse(?string $path)
+    {
+        abort_unless($path && Storage::disk('local')->exists($path), 404);
+        if (FilePreview::kind($path) === 'pdf') {
+            return $this->inline($path);
+        }
+        abort_unless(FilePreview::kind($path) === 'office' && Storage::disk('local')->exists(FilePreview::previewPath($path)), 404);
+
+        return Storage::disk('local')->response(FilePreview::previewPath($path), null, [
+            'Content-Type' => 'application/pdf',
+            'Cache-Control' => 'private, max-age=3600',
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Disposition' => 'inline; filename="'.addcslashes(pathinfo($path, PATHINFO_FILENAME), '"\\').'.pdf"',
+        ]);
     }
 
     public function file(Submission $submission)

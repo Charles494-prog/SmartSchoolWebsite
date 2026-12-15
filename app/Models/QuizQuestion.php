@@ -14,7 +14,7 @@ class QuizQuestion extends Model
 
     protected $guarded = ['id'];
 
-    protected $casts = ['data' => 'array', 'points' => 'float'];
+    protected $casts = ['data' => 'array', 'points' => 'float', 'part' => 'integer'];
 
     public function assignment(): BelongsTo
     {

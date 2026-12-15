@@ -42,10 +42,34 @@
                     @if(! $t)<span class="rounded-full bg-slate-100 px-3 py-1 text-xs text-slate-500">Not taken</span>
                     @elseif($t->needs_review)<span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800">Check essay</span>
                     @else<span class="rounded-full bg-emerald-100 px-3 py-1 text-sm font-bold text-emerald-700">{{ $fmt($t->score) }} / {{ $fmt($a->max_score) }}</span>@endif
+                    @if($t && count($t->away_log ?? []))<span class="rounded-full bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-800 ring-1 ring-amber-200 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-500/30" data-away-count>{{ trans_choice('quizlock.away_count', count($t->away_log)) }}</span>@endif
                     @if($list->count() > 1)<span class="text-xs text-slate-500">{{ $list->count() }} attempts (best counts)</span>@endif
                 </summary>
                 @if($t)
+                    <div class="border-t border-slate-100 px-4 pt-3 text-sm dark:border-slate-800" data-away-log>
+                        @if(count($t->away_log ?? []))
+                            <p class="text-xs font-semibold text-slate-500">{{ __('quizlock.away_title') }} · {{ trans_choice('quizlock.away_count', count($t->away_log)) }}</p>
+                            <ul class="mt-1 flex flex-wrap gap-1.5">
+                                @foreach($t->away_log as $ev)
+                                    @php $sec = (int) $ev['seconds']; @endphp
+                                    <li class="rounded-lg bg-slate-50 px-2 py-1 text-xs text-slate-700 ring-1 ring-slate-200 dark:bg-white/5 dark:text-slate-300 dark:ring-white/10">{{ __('quizlock.away_line', ['time' => \Illuminate\Support\Carbon::parse($ev['at'])->timezone(config('app.timezone'))->format('g:i:s A'), 'duration' => $sec < 60 ? __('quizlock.seconds', ['n' => $sec]) : __('quizlock.minutes', ['m' => intdiv($sec, 60), 's' => $sec % 60])]) }}</li>
+                                @endforeach
+                            </ul>
+                        @else
+                            <p class="text-xs text-slate-500">{{ __('quizlock.away_none') }}</p>
+                        @endif
+                    </div>
                     <form method="post" action="{{ route('quiz.review', $t) }}" class="space-y-2 border-t border-slate-100 p-4 dark:border-slate-800">@csrf
+                        @if(\App\Services\Quiz::hasParts($a))
+                        <div class="mb-2" role="group" aria-label="{{ __('quizparts.score_by_part') }}">
+                            <p class="mb-1 text-xs font-semibold text-slate-500">{{ __('quizparts.score_by_part') }}</p>
+                            <ul class="flex flex-wrap gap-2">
+                                @foreach(\App\Services\Quiz::partScores($a, $questions, $t->marks) as $ps)
+                                    <li class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm dark:border-slate-700 dark:bg-white/5"><span class="text-slate-600 dark:text-slate-300">{{ $ps['label'] }}</span> <b class="ml-1">{{ rtrim(rtrim(number_format($ps['earned'], 2), '0'), '.') }}/{{ rtrim(rtrim(number_format($ps['total'], 2), '0'), '.') }}</b>@if($ps['pending'])<span class="ml-1 text-xs text-amber-700 dark:text-amber-400">({{ __('quizparts.needs_checking') }})</span>@endif</li>
+                                @endforeach
+                            </ul>
+                        </div>
+                    @endif
                         @foreach($questions as $q)
                             @php $m = $t->marks[$q->id] ?? null; @endphp
                             <div class="flex flex-wrap items-start gap-3 rounded-xl bg-slate-50 p-3 text-sm dark:bg-white/5">

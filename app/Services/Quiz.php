@@ -33,7 +33,7 @@ class Quiz
     {
         $gift = str_replace(["\r\n", "\r"], "\n", $gift);
         // Drop comment lines and $CATEGORY lines.
-        $lines = array_filter(explode("\n", $gift), fn ($l) => ! preg_match('~^\s*(//|\$CATEGORY:)~', $l));
+        $lines = array_filter(explode("\n", $gift), fn ($l) => ! preg_match('~^\s*\$CATEGORY:~', $l) && (! preg_match('~^\s*//~', $l) || preg_match('~^\s*//\s*\[keep-order\]\s*$~', $l)));
         $blocks = preg_split("/\n\s*\n/", trim(implode("\n", $lines)));
         $out = [];
         foreach ($blocks as $block) {
@@ -41,12 +41,149 @@ class Quiz
             if ($block === '') {
                 continue;
             }
+            $keep = (bool) preg_match('~^\s*//\s*\[keep-order\]\s*$~m', $block);
+            $block = trim(implode("\n", array_filter(explode("\n", $block), fn ($l) => ! preg_match('~^\s*//~', $l))));
+            if ($block === '') {
+                continue;
+            }
             if ($q = self::parseGiftQuestion($block)) {
+                if ($keep && in_array($q['type'], ['mc', 'multi'], true)) {
+                    $q['data']['keep_order'] = true;
+                }
                 $out[] = $q;
             }
         }
 
         return $out;
+    }
+
+    public static function parseGiftWithParts(string $gift): array
+    {
+        $gift = str_replace(["\r\n", "\r"], "\n", $gift);
+        $chunks = preg_split('/^[ \t]*\$CATEGORY:(.*)$/m', $gift, -1, PREG_SPLIT_DELIM_CAPTURE);
+        $out = [];
+        $part = null;
+        foreach ($chunks as $i => $chunk) {
+            if ($i % 2 === 1) {
+                $part = self::categoryName($chunk);
+
+                continue;
+            }
+            foreach (self::parseGift($chunk) as $q) {
+                $out[] = ['question' => $q, 'part' => $part];
+            }
+        }
+
+        return $out;
+    }
+
+    public static function previewGift(string $gift, ?string $part = null): array
+    {
+        $lines = explode("\n", str_replace(["\r\n", "\r"], "\n", $gift));
+        $blocks = [];
+        $cur = null;
+        $group = 0;
+        $flush = function () use (&$cur, &$blocks) {
+            if ($cur !== null && trim(implode("\n", $cur['lines'])) !== '') {
+                $blocks[] = $cur;
+            }
+            $cur = null;
+        };
+        foreach ($lines as $i => $line) {
+            if (preg_match('/^[ \t]*\$CATEGORY:(.*)$/', $line, $m)) {
+                $flush();
+                $part = self::categoryName($m[1]);
+                $group++;
+
+                continue;
+            }
+            if (trim($line) === '') {
+                $flush();
+
+                continue;
+            }
+            $cur ??= ['line' => null, 'lines' => [], 'part' => $part, 'group' => $group];
+            $cur['line'] ??= preg_match('~^\s*//~', $line) ? null : $i + 1;
+            $cur['lines'][] = $line;
+        }
+        $flush();
+        $out = [];
+        foreach ($blocks as $b) {
+            $source = implode("\n", $b['lines']);
+            $body = trim(implode("\n", array_filter($b['lines'], fn ($l) => ! preg_match('~^\s*//~', $l))));
+            if ($body === '') {
+                continue;
+            }
+            $parsed = self::parseGift($source);
+            $q = count($parsed) === 1 ? $parsed[0] : null;
+            $out[] = ['line' => $b['line'], 'source' => $source, 'part' => $b['part'], 'group' => $b['group'], 'question' => $q, 'problem' => self::giftProblem($body, $q)];
+        }
+
+        return $out;
+    }
+
+    private static function giftProblem(string $body, ?array $q): ?string
+    {
+        $stripped = preg_replace('/^::.*?::/s', '', $body);
+        $open = self::findUnescaped($stripped, '{');
+        if ($open === null) {
+            if (self::findUnescaped($stripped, '}') !== null) {
+                return 'stray_close';
+            }
+            if (preg_match('/^\s*[=~]|\s~\S/m', $stripped)) {
+                return 'no_open';
+            }
+        } elseif (self::findUnescaped($stripped, '}', $open) === null) {
+            return 'no_close';
+        } elseif (self::findUnescaped($stripped, '{', $open + 1) !== null) {
+            return 'two_blocks';
+        }
+        if ($q === null) {
+            return 'unreadable';
+        }
+        if (trim($q['text']) === '' || trim($q['text']) === '_____') {
+            return 'no_text';
+        }
+        $d = $q['data'];
+        if (in_array($q['type'], ['mc', 'multi'], true)) {
+            if (collect($d['options'])->contains(fn ($o) => trim($o['text']) === '')) {
+                return 'empty_choice';
+            }
+            if (count($d['options']) < 2) {
+                return 'one_choice';
+            }
+            if (! collect($d['options'])->contains(fn ($o) => $o['weight'] > 0)) {
+                return 'no_correct';
+            }
+        }
+        if ($q['type'] === 'short' && collect($d['answers'])->contains(fn ($a) => trim($a['text']) === '')) {
+            return 'empty_choice';
+        }
+        if ($q['type'] === 'numeric' && ! $d['answers']) {
+            return 'bad_number';
+        }
+        if ($q['type'] === 'matching') {
+            if (collect($d['pairs'])->contains(fn ($p) => $p['left'] === '' || $p['right'] === '')) {
+                return 'empty_pair';
+            }
+            if (count($d['pairs']) < 2) {
+                return 'few_pairs';
+            }
+        }
+
+        return null;
+    }
+
+    private static function categoryName(string $raw): string
+    {
+        $name = trim($raw);
+        if (preg_match('~^(\$course\$|\$system\$|\$module\$|top)/~', $name)) {
+            $segments = explode('/', $name);
+            $name = (string) end($segments);
+        }
+        $name = trim(self::unescape($name));
+
+        return preg_match('/^part\s*\d+$/i', $name) ? '' : $name;
     }
 
     private static function parseGiftQuestion(string $b): ?array
@@ -212,24 +349,101 @@ class Quiz
     public static function toGift(Assignment $a): string
     {
         $out = ['// '.$a->title.' – exported from E-Skwela', ''];
-        foreach ($a->questions as $q) {
-            $head = ($q->title ? '::'.self::esc($q->title).':: ' : '').self::esc($q->text).' ';
-            $d = $q->data;
-            $body = match ($q->type) {
-                'mc', 'multi' => implode(' ', array_map(fn ($o) => ($q->type === 'mc' && $o['weight'] == 100 ? '=' : '~'.($q->type === 'multi' || ($o['weight'] != 0 && $o['weight'] != 100) ? '%'.rtrim(rtrim(number_format($o['weight'], 5, '.', ''), '0'), '.').'%' : ''))
-                    .self::esc($o['text']).(! empty($o['feedback']) ? '#'.self::esc($o['feedback']) : ''), $d['options'] ?? [])),
-                'tf' => ($d['answer'] ? 'TRUE' : 'FALSE'),
-                'short' => implode(' ', array_map(fn ($x) => '='.(($x['weight'] ?? 100) != 100 ? '%'.$x['weight'].'%' : '').self::esc($x['text']), $d['answers'] ?? [])),
-                'numeric' => '#'.implode(' ', array_map(fn ($x) => '='.(($x['weight'] ?? 100) != 100 ? '%'.$x['weight'].'%' : '').$x['value'].($x['tolerance'] ? ':'.$x['tolerance'] : ''), $d['answers'] ?? [])),
-                'matching' => implode(' ', array_map(fn ($p) => '='.self::esc($p['left']).' -> '.self::esc($p['right']), $d['pairs'] ?? [])),
-                default => '',
-            };
-            $fb = $q->feedback ? ' ####'.self::esc($q->feedback) : '';
-            $out[] = $head.'{'.($body !== '' ? ' '.$body : '').$fb.($body !== '' ? ' ' : '').'}';
-            $out[] = '';
+        $withParts = self::hasParts($a);
+        foreach (self::groups($a, $a->questions) as $g) {
+            if ($withParts) {
+                $out[] = '$CATEGORY: '.str_replace(["\n", "\r"], ' ', $g['name'] !== '' ? $g['name'] : __('quizparts.part_n', ['n' => $g['index'] + 1], 'en'));
+                if ($g['instructions'] !== '') {
+                    $out[] = '// '.str_replace(["\r\n", "\n", "\r"], ' ', $g['instructions']);
+                }
+                $out[] = '';
+            }
+            foreach ($g['questions'] as $q) {
+                $out = array_merge($out, self::giftQuestion($q));
+            }
         }
 
         return implode("\n", $out);
+    }
+
+    private static function giftQuestion(QuizQuestion $q): array
+    {
+        $out = [];
+        $head = ($q->title ? '::'.self::esc($q->title).':: ' : '').self::esc($q->text).' ';
+        $d = $q->data;
+        $body = match ($q->type) {
+            'mc', 'multi' => implode(' ', array_map(fn ($o) => ($q->type === 'mc' && $o['weight'] == 100 ? '=' : '~'.($q->type === 'multi' || ($o['weight'] != 0 && $o['weight'] != 100) ? '%'.rtrim(rtrim(number_format($o['weight'], 5, '.', ''), '0'), '.').'%' : ''))
+                .self::esc($o['text']).(! empty($o['feedback']) ? '#'.self::esc($o['feedback']) : ''), $d['options'] ?? [])),
+            'tf' => ($d['answer'] ? 'TRUE' : 'FALSE'),
+            'short' => implode(' ', array_map(fn ($x) => '='.(($x['weight'] ?? 100) != 100 ? '%'.$x['weight'].'%' : '').self::esc($x['text']), $d['answers'] ?? [])),
+            'numeric' => '#'.implode(' ', array_map(fn ($x) => '='.(($x['weight'] ?? 100) != 100 ? '%'.$x['weight'].'%' : '').$x['value'].($x['tolerance'] ? ':'.$x['tolerance'] : ''), $d['answers'] ?? [])),
+            'matching' => implode(' ', array_map(fn ($p) => '='.self::esc($p['left']).' -> '.self::esc($p['right']), $d['pairs'] ?? [])),
+            default => '',
+        };
+        $fb = $q->feedback ? ' ####'.self::esc($q->feedback) : '';
+        if (in_array($q->type, ['mc', 'multi'], true) && ! empty($d['keep_order'])) {
+            $out[] = '// [keep-order]';
+        }
+        $out[] = $head.'{'.($body !== '' ? ' '.$body : '').$fb.($body !== '' ? ' ' : '').'}';
+        $out[] = '';
+
+        return $out;
+    }
+
+    public static function partList(Assignment $a): array
+    {
+        $parts = [];
+        foreach ((array) ($a->quiz_parts ?? []) as $p) {
+            if (is_array($p)) {
+                $parts[] = ['name' => trim((string) ($p['name'] ?? '')), 'instructions' => trim((string) ($p['instructions'] ?? ''))];
+            }
+        }
+
+        return $parts ?: [['name' => '', 'instructions' => '']];
+    }
+
+    public static function hasParts(Assignment $a): bool
+    {
+        return ! empty($a->quiz_parts);
+    }
+
+    public static function partLabel(int $index, string $name): string
+    {
+        $base = __('quizparts.part_n', ['n' => $index + 1]);
+
+        return $name === '' ? $base : $base.': '.$name;
+    }
+
+    public static function groups(Assignment $a, Collection $questions): array
+    {
+        $list = self::partList($a);
+        $last = count($list) - 1;
+        $groups = [];
+        foreach ($list as $i => $p) {
+            $groups[$i] = $p + ['index' => $i, 'label' => self::partLabel($i, $p['name']), 'questions' => collect()];
+        }
+        foreach ($questions as $q) {
+            $groups[min(max(0, (int) $q->part), $last)]['questions']->push($q);
+        }
+
+        return $groups;
+    }
+
+    public static function newOrder(Assignment $a, Collection $questions): array
+    {
+        return collect(self::groups($a, $questions))
+            ->flatMap(fn ($g) => $a->shuffle_questions ? $g['questions']->pluck('id')->shuffle()->all() : $g['questions']->pluck('id')->all())
+            ->values()->all();
+    }
+
+    public static function partScores(Assignment $a, Collection $questions, ?array $marks): array
+    {
+        return array_map(fn ($g) => [
+            'label' => $g['label'],
+            'earned' => round((float) $g['questions']->sum(fn ($q) => (float) ($marks[$q->id] ?? 0)), 2),
+            'total' => round((float) $g['questions']->sum('points'), 2),
+            'pending' => $g['questions']->contains(fn ($q) => ($marks[$q->id] ?? null) === null),
+        ], array_values(array_filter(self::groups($a, $questions), fn ($g) => $g['questions']->isNotEmpty())));
     }
 
     // ------------------------------------------------------------------ grading
@@ -239,20 +453,43 @@ class Quiz
     {
         $d = $q->data;
         $pts = (float) $q->points;
+        if (self::blank($answer)) {
+            return 0.0;
+        }
         $frac = match ($q->type) {
-            'mc' => (float) (($d['options'][(int) $answer]['weight'] ?? 0) / 100),
-            'multi' => ! empty($d['all_or_nothing'])
-                // All-or-nothing: full points only when exactly the right boxes are ticked.
-                ? (collect((array) $answer)->map(fn ($i) => (int) $i)->sort()->values()->all() === collect($d['options'] ?? [])->filter(fn ($o) => $o['weight'] > 0)->keys()->sort()->values()->all() ? 1 : 0)
-                : max(0, array_sum(array_map(fn ($i) => (float) ($d['options'][(int) $i]['weight'] ?? 0), (array) $answer)) / 100),
-            'tf' => $answer === null || $answer === '' ? 0 : ((filter_var($answer, FILTER_VALIDATE_BOOLEAN) === (bool) $d['answer']) ? 1 : 0),
-            'short' => (float) (collect($d['answers'] ?? [])->filter(fn ($x) => Str::lower(trim((string) $x['text'])) === Str::lower(trim((string) $answer)))->max('weight') ?? 0) / 100,
+            'mc' => is_numeric($answer) ? (float) (($d['options'][(int) $answer]['weight'] ?? 0) / 100) : 0,
+            'multi' => self::markMulti($d, collect((array) $answer)->reject(fn ($i) => self::blank($i) || ! is_numeric($i))->map(fn ($i) => (int) $i)->unique()->values()->all()),
+            'tf' => (filter_var($answer, FILTER_VALIDATE_BOOLEAN) === (bool) $d['answer']) ? 1 : 0,
+            'short' => (float) (collect($d['answers'] ?? [])->filter(fn ($x) => trim((string) $x['text']) !== '' && Str::lower(trim((string) $x['text'])) === Str::lower(trim((string) $answer)))->max('weight') ?? 0) / 100,
             'numeric' => is_numeric($answer) ? (float) (collect($d['answers'] ?? [])->filter(fn ($x) => abs((float) $answer - (float) $x['value']) <= (float) $x['tolerance'] + 1e-9)->max('weight') ?? 0) / 100 : 0,
-            'matching' => ($n = count($d['pairs'] ?? [])) ? collect($d['pairs'])->filter(fn ($p, $i) => ($answer[$i] ?? null) === $p['right'])->count() / $n : 0,
+            'matching' => ($n = count($d['pairs'] ?? [])) && is_array($answer) ? collect($d['pairs'])->filter(fn ($p, $i) => ! self::blank($answer[$i] ?? null) && ($answer[$i] ?? null) === $p['right'])->count() / $n : 0,
             default => null,
         };
 
         return $frac === null ? null : round(min(1, $frac) * $pts, 2);
+    }
+
+    public static function blank(mixed $answer): bool
+    {
+        if (is_array($answer)) {
+            return collect($answer)->every(fn ($v) => self::blank($v));
+        }
+
+        return $answer === null || (is_string($answer) && trim($answer) === '');
+    }
+
+    private static function markMulti(array $d, array $picked): float
+    {
+        if ($picked === []) {
+            return 0;
+        }
+        if (! empty($d['all_or_nothing'])) {
+            $right = collect($d['options'] ?? [])->filter(fn ($o) => $o['weight'] > 0)->keys()->sort()->values()->all();
+
+            return collect($picked)->sort()->values()->all() === $right ? 1 : 0;
+        }
+
+        return max(0, array_sum(array_map(fn ($i) => (float) ($d['options'][$i]['weight'] ?? 0), $picked)) / 100);
     }
 
     /** Grade a finished attempt; then copy the best score to the submission and the gradebook. */

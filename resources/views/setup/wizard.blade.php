@@ -80,6 +80,30 @@
                 </div>
             </div>
 
+            <details class="shrink-0 border-b border-slate-100 px-5 py-1 lg:hidden dark:border-white/10" data-testid="wizard-phone-steps">
+                <summary class="flex min-h-11 list-none items-center justify-between gap-3 text-left text-sm [&::-webkit-details-marker]:hidden font-medium text-brand-700 hover:cursor-pointer dark:text-brand-100"><span>{{ __('wizard.rail.all') }}</span> <span class="text-xs font-normal text-slate-600 dark:text-slate-400">{{ __('wizard.rail.count', ['done' => $doneCount, 'total' => $N]) }}</span></summary>
+                <nav aria-label="Setup parts" class="max-h-[50vh] overflow-y-auto pb-2">
+                    @foreach($chapters as $chapter => $keys)
+                        <h2 class="mt-3 mb-1 px-2 text-xs font-semibold tracking-wide text-slate-500 uppercase first:mt-1 dark:text-slate-400">{{ $chapter }}</h2>
+                        <ol>
+                            @foreach($keys as $k)
+                                @php
+                                    $n = array_search($k, $parts, true);
+                                    $isDone = in_array($k, $doneSteps, true) || $step === 'done';
+                                    $isCurrent = $k === $step;
+                                    $state = $isCurrent ? 'current' : ($isDone ? 'done' : 'upcoming');
+                                @endphp
+                                <li>
+                                    <a href="{{ route('setup.wizard', $k) }}" @if($isCurrent) aria-current="step" @endif class="flex min-h-11 items-center gap-2.5 rounded-lg px-2 text-sm {{ $isCurrent ? 'bg-slate-100 font-semibold text-slate-900 dark:bg-white/10 dark:text-white' : ($isDone ? 'text-slate-700 dark:text-slate-300' : 'text-slate-600 dark:text-slate-400') }}" data-state="{{ $state }}">
+                                        @include('setup.partials.rail-item')
+                                    </a>
+                                </li>
+                            @endforeach
+                        </ol>
+                    @endforeach
+                </nav>
+            </details>
+
             <div class="flex min-h-0 flex-1">
                 {{-- Step rail, grouped by chapter --}}
                 <nav class="hidden w-64 shrink-0 overflow-y-auto border-r border-slate-100 bg-slate-50/60 px-3 py-5 lg:block dark:border-white/10 dark:bg-white/5" aria-label="Setup parts" data-testid="wizard-rail">
@@ -92,20 +116,13 @@
                                     $n = array_search($k, $parts, true);
                                     $isDone = in_array($k, $doneSteps, true) || $step === 'done';
                                     $isCurrent = $k === $step;
-                                    $open = $isCurrent || $isDone || in_array($k, $visited, true);
                                     $state = $isCurrent ? 'current' : ($isDone ? 'done' : 'upcoming');
-                                    $cls = $isCurrent ? 'bg-white font-semibold text-slate-900 shadow-sm ring-1 ring-slate-900/5 dark:bg-white/10 dark:text-white' : ($open ? 'text-slate-700 hover:bg-white dark:text-slate-300 dark:hover:bg-white/10' : 'text-slate-500 dark:text-slate-500');
+                                    $cls = $isCurrent ? 'bg-white font-semibold text-slate-900 shadow-sm ring-1 ring-slate-900/5 dark:bg-white/10 dark:text-white' : ($isDone ? 'text-slate-700 hover:bg-white dark:text-slate-300 dark:hover:bg-white/10' : 'text-slate-600 hover:bg-white dark:text-slate-400 dark:hover:bg-white/10');
                                 @endphp
                                 <li>
-                                    @if($open)
-                                        <a href="{{ route('setup.wizard', $k) }}" @if($isCurrent) aria-current="step" @endif class="flex min-h-11 items-center gap-2.5 rounded-lg px-2 text-sm {{ $cls }}" data-state="{{ $state }}">
-                                            @include('setup.partials.rail-item')
-                                        </a>
-                                    @else
-                                        <span aria-disabled="true" class="flex min-h-11 items-center gap-2.5 rounded-lg px-2 text-sm {{ $cls }}" data-state="{{ $state }}">
-                                            @include('setup.partials.rail-item')
-                                        </span>
-                                    @endif
+                                    <a href="{{ route('setup.wizard', $k) }}" @if($isCurrent) aria-current="step" @endif class="flex min-h-11 items-center gap-2.5 rounded-lg px-2 text-sm focus-visible:outline-2 focus-visible:outline-brand-600 {{ $cls }}" data-state="{{ $state }}">
+                                        @include('setup.partials.rail-item')
+                                    </a>
                                 </li>
                             @endforeach
                         </ol>
@@ -580,20 +597,17 @@
 
                         @case('payments')
                             @include('finance.partials.payment-confirmation')
-                            @if(\App\Support\PaymentConfirmation::instant())
-                                <section class="space-y-3">
-                                    <div><h2 class="font-semibold text-slate-900 dark:text-white">{{ __('gateways.auto_title') }}</h2><p class="text-sm text-slate-600 dark:text-slate-300">{{ __('gateways.auto_help') }}</p></div>
-                                    @foreach(['paymongo' => 'PayMongo (card / GCash / Maya)', 'paypal' => 'PayPal'] as $gw => $gwName)
-                                        <div class="rounded-xl border border-slate-200 p-4 dark:border-white/10" data-testid="gateway-{{ $gw }}">
-                                            <h3 class="mb-2 text-sm font-semibold text-slate-900 dark:text-white">{{ $gwName }}</h3>
-                                            @include('finance.partials.gateway-keys', ['provider' => $gw, 'prefix' => $gw])
-                                        </div>
-                                    @endforeach
-                                </section>
-                            @else
-                                <p class="text-sm text-slate-600 dark:text-slate-300">{{ __('gateways.auto_hidden') }}</p>
-                            @endif
-                            <p class="text-xs text-slate-500">{{ __('gateways.save_first') }} {{ __('gateways.skip_note') }}</p>
+                            @php $payMode = old('payment_confirmation', \App\Support\PaymentConfirmation::mode()); @endphp
+                            <section class="space-y-3" data-testid="instant-gateways" x-data="{ m: @js($payMode) }" x-on:payment-mode.window="m = $event.detail" x-show="m !== 'manual'" @style(['display: none' => $payMode === 'manual'])>
+                                <div><h2 class="font-semibold text-slate-900 dark:text-white">{{ __('gateways.auto_title') }}</h2><p class="text-sm text-slate-600 dark:text-slate-300">{{ __('gateways.auto_help') }}</p></div>
+                                @foreach(['paymongo' => 'PayMongo (card / GCash / Maya)', 'paypal' => 'PayPal'] as $gw => $gwName)
+                                    <div class="rounded-xl border border-slate-200 p-4 dark:border-white/10" data-testid="gateway-{{ $gw }}">
+                                        <h3 class="mb-2 text-sm font-semibold text-slate-900 dark:text-white">{{ $gwName }}</h3>
+                                        @include('finance.partials.gateway-keys', ['provider' => $gw, 'prefix' => $gw])
+                                    </div>
+                                @endforeach
+                            </section>
+                            <p class="text-xs text-slate-500">{{ __('gateways.skip_note') }}</p>
                             @break
 
                         @case('review')
@@ -704,13 +718,10 @@
 
                 @if($step === 'payments')
                     @include('finance.partials.gateway-action-forms')
-                    <section class="mt-6 space-y-3" data-testid="manual-channels">
+                    @php $payMode = old('payment_confirmation', \App\Support\PaymentConfirmation::mode()); @endphp
+                    <section class="mt-6 space-y-3" data-testid="manual-channels" x-data="{ m: @js($payMode) }" x-on:payment-mode.window="m = $event.detail" x-show="m !== 'instant'" @style(['display: none' => $payMode === 'instant'])>
                         <div><h2 class="font-semibold text-slate-900 dark:text-white">{{ __('gateways.manual_title') }}</h2><p class="text-sm text-slate-600 dark:text-slate-300">{{ __('gateways.manual_help') }}</p></div>
-                        @if(\App\Support\PaymentConfirmation::manual())
-                            @include('finance.partials.channel-list', ['channels' => \App\Models\PaymentChannel::orderBy('name')->get()])
-                        @else
-                            <p class="text-sm text-slate-600 dark:text-slate-300">{{ __('gateways.manual_hidden') }}</p>
-                        @endif
+                        @include('finance.partials.channel-list', ['channels' => \App\Models\PaymentChannel::orderBy('name')->get()])
                     </section>
                 @endif
 
@@ -732,12 +743,12 @@
             {{-- Unsaved changes: self-contained so it can be swapped for the app-wide ConfirmDialog --}}
             <div x-show="dialog" x-cloak class="fixed inset-0 z-[60] flex items-end justify-center bg-slate-900/40 p-4 sm:items-center" x-on:keydown.escape.window="dialog && keepEditing()">
                 <div role="alertdialog" aria-modal="true" aria-labelledby="unsaved-title" aria-describedby="unsaved-desc" class="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl ring-1 ring-slate-900/10 dark:bg-slate-900 dark:ring-white/10">
-                    <h2 id="unsaved-title" class="text-base font-semibold text-slate-900 dark:text-white">You have answers you haven't saved</h2>
-                    <p id="unsaved-desc" class="mt-1 text-sm text-slate-600 dark:text-slate-400">I kept a draft, but it isn't applied to your school yet. What should I do?</p>
+                    <h2 id="unsaved-title" class="text-base font-semibold text-slate-900 dark:text-white">{{ __('wizard.unsaved.title') }}</h2>
+                    <p id="unsaved-desc" class="mt-1 text-sm text-slate-600 dark:text-slate-400">{{ __('wizard.unsaved.body') }}</p>
                     <div class="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-                        <button type="button" class="btn min-h-11" x-ref="keep" x-on:click="keepEditing()">Keep editing</button>
-                        <button type="button" class="btn min-h-11" x-on:click="discard()">Discard changes</button>
-                        <button type="button" class="btn btn-primary min-h-11" x-on:click="saveAndClose()">Save and close</button>
+                        <button type="button" class="btn min-h-11" x-ref="keep" x-on:click="keepEditing()">{{ __('wizard.unsaved.keep') }}</button>
+                        <button type="button" class="btn min-h-11" x-on:click="discard()">{{ __('wizard.unsaved.discard') }}</button>
+                        <button type="button" class="btn btn-primary min-h-11" x-on:click="saveAndClose()">{{ __('wizard.unsaved.save') }}</button>
                     </div>
                 </div>
             </div>

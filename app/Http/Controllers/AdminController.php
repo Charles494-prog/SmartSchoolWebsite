@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\Tuition;
 use App\Support\Admission;
 use App\Support\AuditPresenter;
+use App\Support\BrandColor;
 use App\Support\GradeComponents;
 use App\Support\GradeScale;
 use App\Support\IdPattern;
@@ -65,7 +66,8 @@ class AdminController extends Controller
         $rules['student_no_pattern'] = ['nullable', 'max:60', fn ($a, $v, $fail) => $v && ! IdPattern::valid($v) ? $fail('The pattern must include {SEQ} (for example {YEAR}-{SEQ:5}) and only use {YEAR}, {YY}, {LEVEL}, {CAMPUS} and {SEQ:n}.') : null];
         $rules['student_no_reset'] = 'nullable|in:year,level,never';
         $rules['currency_code'] = 'nullable|alpha|size:3';
-        $data = $request->validate($rules + Admission::rules() + collect(self::SETTINGS)->flatMap(fn ($g) => $g)->map(fn () => 'nullable|max:255')->except(array_keys($rules))->all(), Setting::logoMessages());
+        $rules['brand_color'] = ['nullable', 'regex:/^#[0-9a-fA-F]{6}$/'];
+        $data = $request->validate($rules + Admission::rules() + collect(self::SETTINGS)->flatMap(fn ($g) => $g)->map(fn () => 'nullable|max:255')->except(array_keys($rules))->all(), Setting::logoMessages() + ['brand_color.regex' => __('settings.brand_invalid')]);
         foreach (collect(self::SETTINGS)->flatMap(fn ($g) => array_keys($g))->push('privacy_notice') as $k) {
             $v = (self::TYPES[$k] ?? '') === 'toggle' ? ($request->boolean($k) ? '1' : '0') : ($data[$k] ?? '');
             Setting::put($k, $v);
@@ -113,11 +115,16 @@ class AdminController extends Controller
         if ($request->has('docs') || $request->boolean('docs_present')) {
             Admission::save($request->input('docs', []));
         }
+        if (! empty($data['brand_color'])) {
+            Setting::put('brand_color', strtolower($data['brand_color']));
+        }
         if ($request->hasFile('logo')) {
             Setting::storeLogo($request->file('logo'));
         }
 
-        return back()->with('ok', 'Settings saved.');
+        $darkened = ! empty($data['brand_color']) && BrandColor::base($data['brand_color'])[1] ? ' '.__('settings.brand_darkened', ['hex' => strtoupper(BrandColor::base($data['brand_color'])[0])]) : '';
+
+        return back()->with('ok', 'Settings saved.'.$darkened);
     }
 
     /** Sends a test email with the saved SMTP settings to the signed-in admin. */

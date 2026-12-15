@@ -26,6 +26,7 @@
     ];
 @endphp
 <x-layouts.app title="School settings" :hideErrorSummary="true">
+    <style nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">html body [data-chat-float] { bottom: 5.5rem; }</style>
     <x-page-header title="Settings" subtitle="Manage how your school is set up. Changes apply to everyone." />
 
     <form method="post" action="{{ route('settings.update') }}" enctype="multipart/form-data" x-data="{ dirty: false }" @input="dirty = true" @change="dirty = true">
@@ -62,6 +63,10 @@
                                         <label class="btn btn-sm cursor-pointer">Upload new logo<input type="file" name="logo" accept="image/png,image/jpeg,image/webp" class="sr-only" @change="const f = $event.target.files[0]; if (f && f.size > {{ \App\Models\Setting::logoMaxKb() * 1024 }}) { feedback.error(@js(__('ui.file_too_large', ['size' => round(\App\Models\Setting::logoMaxKb() / 1024, 1)]))); $event.target.value = ''; } else if (f) { preview = URL.createObjectURL(f); }"></label>
                                         @error('logo')<p class="field-error">{{ $message }}</p>@enderror
                                     </div>
+                                </div>
+                                <div id="brand" class="grid scroll-mt-24 gap-3 px-6 py-5 sm:grid-cols-[16rem_1fr]">
+                                    <div><div class="text-sm font-medium text-slate-900">{{ __('settings.brand_title') }}</div><div class="text-xs text-slate-500">{{ __('settings.brand_desc') }}</div></div>
+                                    <x-brand-picker />
                                 </div>
                             @endif
                             @foreach($fields as [$k, $label, $type, $help])

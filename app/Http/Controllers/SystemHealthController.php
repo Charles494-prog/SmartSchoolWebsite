@@ -7,6 +7,7 @@ use App\Models\Backup;
 use App\Models\Setting;
 use App\Services\BackgroundWorkers;
 use App\Services\DbHealthService;
+use App\Services\FilePreview;
 use App\Support\Heartbeat;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
@@ -45,6 +46,9 @@ class SystemHealthController extends Controller
             ['label' => 'Disk space', 'ok' => $free === null || $total === null || $free / $total > 0.1,
                 'detail' => $free !== null ? $this->bytes($free).' free'.($total ? ' of '.$this->bytes($total) : '').'.' : 'Unknown on this server.'],
         ];
+
+        $checks[] = ['label' => __('viewer.health_label'), 'ok' => FilePreview::available(),
+            'detail' => FilePreview::available() ? __('viewer.health_ok') : __('viewer.health_missing', ['path' => FilePreview::binary()])];
 
         if (app()->environment('production') && in_array(config('mail.default'), ['log', 'array'], true)) {
             $checks[] = ['label' => __('setup.health_mail'), 'ok' => false, 'detail' => __('setup.health_mail_log')];
