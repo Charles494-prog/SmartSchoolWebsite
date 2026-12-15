@@ -46,6 +46,10 @@ class SystemHealthController extends Controller
                 'detail' => $free !== null ? $this->bytes($free).' free'.($total ? ' of '.$this->bytes($total) : '').'.' : 'Unknown on this server.'],
         ];
 
+        if (app()->environment('production') && in_array(config('mail.default'), ['log', 'array'], true)) {
+            $checks[] = ['label' => __('setup.health_mail'), 'ok' => false, 'detail' => __('setup.health_mail_log')];
+        }
+
         if (in_array('reverb', BackgroundWorkers::needed(), true)) {
             $up = $workers->isRunning('reverb');
             $checks[] = ['label' => __('setup.health_reverb'), 'ok' => $up, 'worker' => 'reverb', 'detail' => $up ? __('setup.health_running') : __('setup.health_reverb_down')];

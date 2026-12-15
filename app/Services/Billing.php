@@ -72,7 +72,11 @@ class Billing
         $surcharge = $planModel ? round(($gross - $discountTotal) * $planModel->surcharge_percent / 100, 2) : 0;
         $account->update(['discount_amount' => $discountTotal, 'net_amount' => round($gross - $discountTotal + $surcharge, 2)]);
 
-        self::buildInstallments($account, Carbon::parse($e->loadMissing('schoolYear')->schoolYear->starts_on));
+        $start = Carbon::parse($e->loadMissing('schoolYear')->schoolYear->starts_on);
+        if ($e->enrolled_on && $e->enrolled_on->gt($start)) {
+            $start = Carbon::parse($e->enrolled_on->toDateString());
+        }
+        self::buildInstallments($account, $start);
 
         return $account->fresh();
     }

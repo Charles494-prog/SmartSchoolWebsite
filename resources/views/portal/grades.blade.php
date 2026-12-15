@@ -21,7 +21,9 @@
         @else
             <p class="card muted">No grades yet this school year.</p>
         @endif
-        <h2 class="h2 mt-6 mb-2">Previous school years</h2>
-        <ul class="text-sm">@foreach($history as $h)<li>{{ $h->schoolYear->name }} · {{ $h->gradeLevel->name }} · <a class="link" target="_blank" href="{{ route('students.sf9', $h) }}">report card</a></li>@endforeach</ul>
+        @if($history->isNotEmpty())
+            <h2 class="h2 mt-6 mb-2">Previous school years</h2>
+            <ul class="text-sm">@foreach($history as $h)<li>{{ $h->schoolYear->name }} · {{ $h->gradeLevel->name }} · <a class="link" target="_blank" href="{{ route('students.sf9', $h) }}">report card</a></li>@endforeach</ul>
+        @endif
     @endif
 </x-layouts.app>

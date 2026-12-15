@@ -31,6 +31,7 @@ use App\Models\User;
 use App\Services\Billing;
 use App\Services\Quiz;
 use App\Services\Timetable;
+use App\Support\DemoGuard;
 use App\Support\DemoNames;
 use App\Support\Role;
 use Carbon\Carbon;
@@ -41,6 +42,7 @@ class DemoSeeder extends Seeder
 {
     public function run(): void
     {
+        DemoGuard::ensure();
         $this->call(DatabaseSeeder::class);
         mt_srand(42);
         // Keep a school's real name/address if it already set one.
@@ -268,8 +270,9 @@ class DemoSeeder extends Seeder
         }
 
         // Finance
-        foreach (GradeLevel::whereIn('department', ['jhs'])->get() as $gl) {
-            FeeItem::firstOrCreate(['school_year_id' => $sy->id, 'grade_level_id' => $gl->id, 'name' => 'Tuition fee'], ['category' => 'tuition', 'amount' => 25000]);
+        $tuition = ['kinder' => 18000, 'elementary' => 20000, 'jhs' => 25000, 'shs' => 28000, 'college' => 32000];
+        foreach (GradeLevel::all() as $gl) {
+            FeeItem::firstOrCreate(['school_year_id' => $sy->id, 'grade_level_id' => $gl->id, 'name' => 'Tuition fee'], ['category' => 'tuition', 'amount' => $tuition[$gl->department] ?? 22000]);
         }
         FeeItem::firstOrCreate(['school_year_id' => $sy->id, 'grade_level_id' => null, 'name' => 'Miscellaneous fee'], ['category' => 'miscellaneous', 'amount' => 4500]);
         FeeItem::firstOrCreate(['school_year_id' => $sy->id, 'grade_level_id' => null, 'name' => 'ID & handbook'], ['category' => 'other', 'amount' => 350]);

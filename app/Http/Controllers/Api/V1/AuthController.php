@@ -24,12 +24,16 @@ class AuthController extends Controller
     {
         $data = $request->validate(['email' => 'required|email|max:255', 'password' => 'required|string|max:255', 'device_name' => 'required|string|max:100']);
         $key = 'api|'.Str::lower($data['email']).'|'.$request->ip();
-        if (RateLimiter::tooManyAttempts($key, 5)) {
-            throw ValidationException::withMessages(['email' => 'Too many attempts. Try again in '.RateLimiter::availableIn($key).' seconds.']);
+        $ipKey = 'login-ip|'.$request->ip();
+        foreach ([$key => 5, $ipKey => 30] as $k => $max) {
+            if (RateLimiter::tooManyAttempts($k, $max)) {
+                throw ValidationException::withMessages(['email' => 'Too many attempts. Try again in '.RateLimiter::availableIn($k).' seconds.']);
+            }
         }
         $user = User::where('email', $data['email'])->first();
         if (! $user || ! Hash::check($data['password'], $user->password)) {
             RateLimiter::hit($key, 60);
+            RateLimiter::hit($ipKey, 600);
             throw ValidationException::withMessages(['email' => __('mobile.wrong_login')]);
         }
         RateLimiter::clear($key);

@@ -35,11 +35,15 @@ class AuthController extends Controller
         if (! str_contains($data['email'], '@')) {
             $data = ['username' => trim($data['email']), 'password' => $data['password']];
         }
-        if (RateLimiter::tooManyAttempts($key, 5)) {
-            throw ValidationException::withMessages(['email' => 'Too many attempts. Try again in '.RateLimiter::availableIn($key).' seconds.']);
+        $ipKey = 'login-ip|'.$request->ip();
+        foreach ([$key => 5, $ipKey => 30] as $k => $max) {
+            if (RateLimiter::tooManyAttempts($k, $max)) {
+                throw ValidationException::withMessages(['email' => 'Too many attempts. Try again in '.RateLimiter::availableIn($k).' seconds.']);
+            }
         }
         if (! Auth::attempt($data, $request->boolean('remember'))) {
             RateLimiter::hit($key, 60);
+            RateLimiter::hit($ipKey, 600);
             throw ValidationException::withMessages(['email' => __('accounts.wrong_login')]);
         }
         RateLimiter::clear($key);

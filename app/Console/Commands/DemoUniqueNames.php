@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Student;
+use App\Support\DemoGuard;
 use App\Support\DemoNames;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +17,11 @@ class DemoUniqueNames extends Command
 
     public function handle(): int
     {
+        if (! DemoGuard::allowed()) {
+            $this->error(DemoGuard::MESSAGE);
+
+            return self::FAILURE;
+        }
         $demo = Student::where('lrn', 'like', '14000%')->whereRaw('length(lrn) = 12')->with('user', 'guardians.user')->get();
         if ($demo->isEmpty()) {
             $this->info('No demo students found. Nothing changed.');

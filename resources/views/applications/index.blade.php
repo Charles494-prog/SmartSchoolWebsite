@@ -15,8 +15,8 @@
             <thead><tr><th>Reference</th><th>Applicant</th><th>Grade level</th><th>Type</th><th>Submitted</th><th>Status</th></tr></thead>
             <tbody>
             @forelse($apps as $a)
-                <tr>
-                    <td><a class="link" href="{{ route('applications.show', $a) }}">{{ $a->reference_no }}</a></td>
+                <tr class="relative cursor-pointer hover:bg-slate-50 focus-within:bg-slate-50 dark:hover:bg-white/5 dark:focus-within:bg-white/5">
+                    <td><a class="link after:absolute after:inset-0 after:content-['']" href="{{ route('applications.show', $a) }}" aria-label="Open application {{ $a->reference_no }} from {{ $a->full_name }}">{{ $a->reference_no }}</a></td>
                     <td>{{ $a->full_name }}</td><td>{{ $a->gradeLevel->name }}</td><td>{{ ucfirst($a->applicant_type) }}</td>
                     <td>{{ $a->created_at->format('M d, Y') }}</td><td><x-status :value="$a->status" /></td>
                 </tr>

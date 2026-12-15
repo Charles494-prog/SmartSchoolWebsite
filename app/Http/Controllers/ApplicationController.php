@@ -52,13 +52,7 @@ class ApplicationController extends Controller
             'documents' => 'array',
             'documents.*' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120',
             'consent' => 'accepted',
-        ] + collect(Admission::documents())->filter(fn ($d) => $d['required'])->mapWithKeys(fn ($d, $k) => ['documents.'.$k => 'required|file|mimes:pdf,jpg,jpeg,png|max:5120'])->all(), [
-            'guardian_phone.regex' => 'Enter a Philippine mobile number, e.g. 09171234567.',
-            'consent.accepted' => 'Please agree to the privacy notice to continue.',
-            'documents.*.max' => 'Each file must be 5 MB or smaller.',
-            'documents.*.mimes' => 'Upload PDF, JPG or PNG files.',
-            'documents.*.required' => 'This document is required.',
-        ]);
+        ] + collect(Admission::documents())->filter(fn ($d) => $d['required'])->mapWithKeys(fn ($d, $k) => ['documents.'.$k => 'required|file|mimes:pdf,jpg,jpeg,png|max:5120'])->all(), __('apply.errors'));
         $files = $request->file('documents', []);
         unset($data['documents'], $data['consent']);
         $data['school_year_id'] = $year->id;

@@ -32,7 +32,7 @@ class AttendanceFixesTest extends TestCase
     {
         parent::setUp();
         $this->seed(DemoSeeder::class);
-        Carbon::setTestNow('2026-12-02 08:00:00');
+        Carbon::setTestNow(today()->addWeek()->startOfWeek()->addDays(2)->setTime(8, 0));
         $this->class = ClassSubject::whereNotNull('teacher_id')->whereHas('section.enrollments')->firstOrFail();
         $this->teacher = User::findOrFail($this->class->teacher_id);
     }

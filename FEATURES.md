@@ -1,0 +1,26 @@
+# E-Skwela features
+
+Ticked only with evidence. Evidence for 2026-12-15: `.verify/report.html` (kept out of git).
+
+## Fixed and checked 2026-12-15
+- [x] Fee statements and receipts: only admin, cashier, the student, and parents with "Pay school fees" ([report](.verify/report.html))
+- [x] Teachers see scores only of students they teach ([report](.verify/report.html))
+- [x] Sign-in blocks one computer after 30 failed tries across accounts ([report](.verify/report.html))
+- [x] Class posts and attachments only for that class and school heads ([report](.verify/report.html))
+- [x] Only admin and registrar add award types ([report](.verify/report.html))
+- [x] Demo data refuses to load on a real install ([report](.verify/report.html))
+- [x] System health warns when email is not really sent ([report](.verify/report.html))
+- [x] Phone-width list pages no longer scroll sideways ([report](.verify/report.html))
+- [x] Setup wizard school-year step accepts its own default dates ([report](.verify/report.html))
+- [x] A newly enrolled student is not overdue on day one ([report](.verify/report.html))
+- [x] Cashier lists: "With balance", "Settled" and "Fees not set" agree ([report](.verify/report.html))
+- [x] Parent portal: current year not under "Previous school years" ([report](.verify/report.html))
+- [x] Gradebook marks scores that were not saved ([report](.verify/report.html))
+- [x] Form errors return to the right page after chat activity ([report](.verify/report.html))
+- [x] Whole application row opens the application ([report](.verify/report.html))
+- [x] Public application form errors in plain English and Filipino ([report](.verify/report.html))
+
+## One-way doors
+- Payments and receipts: test a cash payment on a test student by hand before real use. Status: untested by user.
+- Package updates (Laravel 13.46): run the full test suite once (about 104 minutes) before deploying. Status: not run.
+- Late-enrollment schedules now start on the enrollment date; the last payment can fall after the school year ends. Needs the owner's decision.

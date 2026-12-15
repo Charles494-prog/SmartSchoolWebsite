@@ -115,7 +115,7 @@ GIFT);
         $this->get("/honors?section_id={$section->id}&term=1")->assertOk()->assertSee('Top 3');
     }
 
-    public function test_teacher_sees_only_their_advisory_and_can_add_awards(): void
+    public function test_teacher_sees_only_their_advisory_and_only_admin_adds_award_types(): void
     {
         $teacher = User::where('email', 'teacher@school.test')->first();
         $this->actingAs($teacher);
@@ -124,8 +124,11 @@ GIFT);
         $r = $this->get("/honors?section_id={$other->id}")->assertOk();
         $this->assertSame($advisory->id, $r->viewData('section')->id, 'falls back to the advisory class');
         $this->assertSame([$advisory->id], array_keys($r->viewData('sections')->all()));
-        $this->post('/honors/awards', ['name' => 'Kindness Award'])->assertRedirect();
+        $this->post('/honors/awards', ['name' => 'Kindness Award'])->assertForbidden();
+        $this->assertFalse(Award::where('name', 'Kindness Award')->exists());
+        $this->actingAs(User::where('role', 'admin')->first())->post('/honors/awards', ['name' => 'Kindness Award'])->assertRedirect();
         $this->assertTrue(Award::where('name', 'Kindness Award')->exists());
+        $this->actingAs($teacher);
         $this->post('/honors/nominations', ['award_id' => Award::first()->id, 'student_id' => $other->students()->first()->id])->assertForbidden();
     }
 

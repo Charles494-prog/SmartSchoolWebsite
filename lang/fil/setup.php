@@ -43,6 +43,8 @@ return [
     'health_last_beat' => 'Huling check :ago.',
     'health_running' => 'Tumatakbo.',
     'health_reverb' => 'Live chat server (Reverb)',
+    'health_mail' => 'Email',
+    'health_mail_log' => 'Hindi naipapadala ang email: ang sign-in codes at password setup links ay napupunta lang sa log file ng server. I-set up ang email (MAIL_MAILER) bago ito gamitin ng mga tao.',
     'health_reverb_down' => 'Hindi tumatakbo. Gumagana pa rin ang chat gamit ang simple refresh.',
     'start_it' => 'I-start',
     'starting' => 'Sinisimulan…',

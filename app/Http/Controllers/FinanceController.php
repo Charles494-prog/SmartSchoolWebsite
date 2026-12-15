@@ -34,10 +34,10 @@ class FinanceController extends Controller
         $all = $q->get()->sortBy('student.last_name')->values();
         $rows = $all->filter(fn ($e) => match ($filter) {
             'overdue' => $e->account && $e->account->overdueAmount() > 0,
-            'settled' => $e->account && $e->account->balance() <= 0,
-            'unassessed' => ! $e->account?->assessed_at,
+            'settled' => $e->account && $e->account->net_amount > 0 && $e->account->balance() <= 0,
+            'unassessed' => ! $e->account?->assessed_at || $e->account->net_amount <= 0,
             'all' => true,
-            default => ! $e->account || $e->account->balance() > 0,       // default: hide settled balances
+            default => $e->account && $e->account->balance() > 0,
         })->values();
         $accounts = StudentAccount::whereHas('enrollment', fn ($e) => $e->where('school_year_id', $sy?->id))->with('payments', 'installments')->get();
         $billed = $accounts->sum('net_amount');
@@ -47,10 +47,10 @@ class FinanceController extends Controller
             'rows' => $rows, 'view' => $view, 'filter' => $filter,
             'billed' => $billed, 'collected' => $collected, 'rate' => $billed > 0 ? round($collected / $billed * 100, 1) : 0,
             'counts' => [
-                'balance' => $accounts->filter(fn ($a) => $a->balance() > 0)->count() + $all->filter(fn ($e) => ! $e->account)->count(),
+                'balance' => $accounts->filter(fn ($a) => $a->balance() > 0)->count(),
                 'overdue' => $accounts->filter(fn ($a) => $a->overdueAmount() > 0)->count(),
-                'settled' => $accounts->filter(fn ($a) => $a->balance() <= 0)->count(),
-                'unassessed' => Enrollment::where('school_year_id', $sy?->id)->whereIn('status', ['enrolled', 'promoted', 'retained'])->where(fn ($q) => $q->doesntHave('account')->orWhereHas('account', fn ($a) => $a->whereNull('assessed_at')))->count(),
+                'settled' => $accounts->filter(fn ($a) => $a->net_amount > 0 && $a->balance() <= 0)->count(),
+                'unassessed' => Enrollment::where('school_year_id', $sy?->id)->whereIn('status', ['enrolled', 'promoted', 'retained'])->where(fn ($q) => $q->doesntHave('account')->orWhereHas('account', fn ($a) => $a->whereNull('assessed_at')->orWhere('net_amount', '<=', 0)))->count(),
             ],
             'overdueTotal' => $accounts->sum(fn ($a) => $a->overdueAmount()),
             'pendingOnline' => PaymentProof::where('status', 'pending')->count(),
@@ -208,14 +208,14 @@ class FinanceController extends Controller
     public function receipt(Payment $payment)
     {
         $payment->load('account.enrollment.student', 'account.enrollment.gradeLevel', 'account.enrollment.schoolYear', 'receiver');
-        abort_unless(auth()->user()->hasRole('admin', 'cashier') || auth()->user()->canViewStudent($payment->account->enrollment->student), 403);
+        abort_unless(auth()->user()->canViewFinanceOf($payment->account->enrollment->student), 403);
 
         return Pdf::loadView('pdf.receipt', ['p' => $payment, 'a' => $payment->account])->setPaper([0, 0, 420, 400])->stream($payment->or_number.'.pdf');
     }
 
     public function soa(Enrollment $enrollment)
     {
-        abort_unless(auth()->user()->hasRole('admin', 'cashier') || auth()->user()->canViewStudent($enrollment->student), 403);
+        abort_unless(auth()->user()->canViewFinanceOf($enrollment->student), 403);
         $enrollment->load('student', 'gradeLevel', 'schoolYear', 'section', 'account.installments', 'account.payments', 'account.discounts.discount');
         abort_unless($enrollment->account, 404);
         $fees = $enrollment->account ? $enrollment->account->fees()->orderBy('name')->get()

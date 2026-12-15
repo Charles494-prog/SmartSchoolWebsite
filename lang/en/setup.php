@@ -44,6 +44,8 @@ return [
     'health_last_beat' => 'Last checked :ago.',
     'health_running' => 'Running.',
     'health_reverb' => 'Live chat server (Reverb)',
+    'health_mail' => 'Email',
+    'health_mail_log' => 'Email is not being sent: sign-in codes and password setup links only go to the log file on the server. Set up email (MAIL_MAILER) before people use this school.',
     'health_reverb_down' => 'Not running. Chat still works with simple refresh.',
     'start_it' => 'Start it',
     'starting' => 'Starting…',

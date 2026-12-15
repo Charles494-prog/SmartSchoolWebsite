@@ -278,8 +278,8 @@
                     </div>
                 @endforeach
 
-                {{-- Add a custom award (advisers and admin) --}}
-                @if($canWrite)
+                {{-- Add a custom award (admin and registrar) --}}
+                @if(auth()->user()->hasRole(\App\Support\Role::ADMIN, \App\Support\Role::REGISTRAR))
                 <form method="post" action="{{ route('honors.awards.store') }}" class="flex flex-col justify-center gap-2 rounded-2xl border-2 border-dashed border-slate-300 p-5 dark:border-slate-700">@csrf
                     <p class="font-semibold">+ New award</p>
                     <p class="text-xs text-slate-500">e.g. Best in Science Fair, Most Improved, Kindness Award</p>

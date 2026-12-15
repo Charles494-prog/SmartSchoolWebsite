@@ -111,7 +111,7 @@ class StudentAccount extends Model
     public function overdueAmount(?CarbonInterface $today = null): float
     {
         $today ??= now();
-        $due = (float) $this->installments()->whereDate('due_on', '<=', $today)->sum('amount');
+        $due = (float) $this->installments()->whereDate('due_on', '<', $today)->sum('amount');
 
         return max(0, round($due - $this->tuitionPaid(), 2));
     }

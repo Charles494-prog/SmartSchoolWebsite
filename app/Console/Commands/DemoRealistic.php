@@ -14,6 +14,7 @@ use App\Models\User;
 use App\Services\Allocator;
 use App\Services\Billing;
 use App\Services\Timetable;
+use App\Support\DemoGuard;
 use App\Support\DemoNames;
 use App\Support\Role;
 use Illuminate\Console\Command;
@@ -44,6 +45,11 @@ class DemoRealistic extends Command
 
     public function handle(): int
     {
+        if (! DemoGuard::allowed()) {
+            $this->error(DemoGuard::MESSAGE);
+
+            return self::FAILURE;
+        }
         $sy = SchoolYear::current();
         if (! $sy) {
             $this->error('No current school year.');

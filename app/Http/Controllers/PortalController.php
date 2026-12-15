@@ -103,7 +103,7 @@ class PortalController extends Controller
     {
         return $this->view($request, 'portal.grades', fn ($c, $e) => [
             'report' => $e ? Grading::reportCard($e) : null,
-            'history' => $c->enrollments()->with('schoolYear', 'gradeLevel')->get()->sortByDesc('school_year_id'),
+            'history' => $c->enrollments()->with('schoolYear', 'gradeLevel')->when($e, fn ($q) => $q->whereKeyNot($e->id))->get()->sortByDesc('school_year_id'),
         ]);
     }
 

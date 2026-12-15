@@ -189,15 +189,15 @@
                             @break
 
                         @case('year')
-                            @php $y0 = now()->month >= 6 ? now()->year : now()->year - 1; @endphp
+                            @php $y0 = now()->month >= 6 ? now()->year : now()->year - 1; $start0 = $year?->starts_on?->toDateString() ?? $y0.'-06-16'; @endphp
                             <x-field name="name" label="School year" :value="$year?->name ?? $y0.'-'.($y0 + 1)" required />
                             <div class="rounded-xl border border-slate-200 p-4">
-                                <x-field name="enrollment_opens_on" label="Registration opens on" type="date" :value="$year?->enrollment_opens_on?->toDateString() ?? now()->toDateString()" />
+                                <x-field name="enrollment_opens_on" label="Registration opens on" type="date" :value="$year?->enrollment_opens_on?->toDateString() ?? min(now()->toDateString(), $start0)" />
                                 <p class="mt-1.5 text-xs text-slate-500">The day families can start applying and enrolling – usually weeks <b>before</b> classes start. Today means admission is open now.</p>
                             </div>
                             <div class="grid gap-5 sm:grid-cols-2">
                                 <div>
-                                    <x-field name="starts_on" label="First day of classes" type="date" :value="$year?->starts_on?->toDateString() ?? $y0.'-06-16'" required />
+                                    <x-field name="starts_on" label="First day of classes" type="date" :value="$start0" required />
                                     <p class="mt-1.5 text-xs text-slate-500">When students start going to school. Attendance and grading count from here.</p>
                                 </div>
                                 <div>

@@ -21,6 +21,7 @@ use App\Models\Student;
 use App\Models\User;
 use App\Services\Billing;
 use App\Services\Payroll as Calc;
+use App\Support\DemoGuard;
 use App\Support\DemoNames;
 use App\Support\Role;
 use Illuminate\Console\Command;
@@ -39,6 +40,11 @@ class DemoActivity extends Command
 
     public function handle(): int
     {
+        if (! DemoGuard::allowed()) {
+            $this->error(DemoGuard::MESSAGE);
+
+            return self::FAILURE;
+        }
         $sy = SchoolYear::current();
         if (! $sy || ! $this->option('force') && ! $this->confirm("Add demo activity to {$sy->name}?")) {
             return self::FAILURE;

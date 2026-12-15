@@ -305,6 +305,9 @@ class SetupWizardController extends Controller
             'enrollment_opens_on' => 'nullable|date|before_or_equal:starts_on',
             'starts_on' => 'required|date',
             'ends_on' => 'required|date|after:starts_on',
+        ], [
+            'enrollment_opens_on.before_or_equal' => 'Registration has to open on or before the first day of classes.',
+            'ends_on.after' => 'The last day of classes has to come after the first day.',
         ]);
         DB::transaction(function () use ($d) {
             SchoolYear::query()->update(['is_current' => false]);

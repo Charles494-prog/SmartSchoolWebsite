@@ -77,8 +77,9 @@ class ChatHealthCrudI18nTest extends TestCase
     {
         $html = $this->actingAs($this->filAdmin())->get('/messages')->assertOk()->getContent();
         // Concurrent live event + whisper + poll must not push duplicate ids (duplicate x-for keys froze the list).
-        $this->assertStringContainsString('addMsgs(list)', $html);
+        $this->assertStringContainsString('fetchMsgs(scroll)', $html);
+        $this->assertStringContainsString('const fresh = d.messages.filter(m => !have.has(m.id))', $html);
         $this->assertStringContainsString('if (this.loading) { this.reload = true', $html);
-        $this->assertStringNotContainsString('this.msgs.push(m)', $html);
+        $this->assertSame(substr_count($html, 'this.msgs.push(m)'), substr_count($html, 'if (!this.msgs.some(x => x.id === m.id)) this.msgs.push(m)'));
     }
 }

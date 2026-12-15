@@ -127,7 +127,9 @@
             <div>
                 <div class="card lg:sticky lg:top-28 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto">
                     <h2 class="h2 mb-4">Receive payment</h2>
-                    @if($a->balance() <= 0)
+                    @if($a->net_amount <= 0)
+                        <div class="rounded-xl bg-amber-50 p-4 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-200"><x-icon name="alert" class="mb-1 h-6 w-6" /> No fees are set for {{ $e->gradeLevel?->name ?? 'this grade level' }} yet, so there is nothing to collect.</div>
+                    @elseif($a->balance() <= 0)
                         <div class="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800"><x-icon name="check-circle" class="mb-1 h-6 w-6" /> Fully paid.</div>
                     @else
                         @php $opts = \App\Support\PayOptions::for($a); $bal = $a->balance(); @endphp

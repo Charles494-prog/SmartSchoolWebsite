@@ -45,6 +45,14 @@ class AssignmentController extends Controller
         abort_unless($u->hasRole(Role::ADMIN, Role::REGISTRAR) || $a->classSubject->teacher_id === $u->id, 403);
     }
 
+    private function staffMayOpen(Assignment $a): bool
+    {
+        $u = auth()->user();
+
+        return $u->hasRole(Role::ADMIN, Role::REGISTRAR, Role::PRINCIPAL, Role::DEAN, Role::HEAD)
+            || ($u->role === Role::TEACHER && in_array((int) $a->classSubject->section_id, array_map(intval(...), $u->teacherSectionIds()), true));
+    }
+
     private function onlineOnly(): void
     {
         abort_unless(School::allows('classwork'), 404);
@@ -258,7 +266,7 @@ class AssignmentController extends Controller
         $this->onlineOnly();
         $u = auth()->user();
         $section = $assignment->classSubject->section_id;
-        abort_unless($u->isStaff()
+        abort_unless($this->staffMayOpen($assignment)
             || ($u->role === 'student' && $u->student?->currentEnrollment()?->section_id === $section)
             || ($u->role === 'parent' && $u->children()->get()->contains(fn ($c) => $c->currentEnrollment()?->section_id === $section)), 403);
         if ($u->role === Role::STUDENT) {
@@ -284,7 +292,7 @@ class AssignmentController extends Controller
     {
         $u = auth()->user();
         $student = $u->role === 'student' ? $u->student : null;
-        abort_unless($u->isStaff() || $student?->currentEnrollment()?->section_id === $assignment->classSubject->section_id
+        abort_unless($this->staffMayOpen($assignment) || $student?->currentEnrollment()?->section_id === $assignment->classSubject->section_id
             || ($u->role === 'parent' && $u->children()->get()->contains(fn ($c) => $c->currentEnrollment()?->section_id === $assignment->classSubject->section_id)), 403);
         if ($student) {
             ClassCards::ensureVisibleTo($assignment, $student);

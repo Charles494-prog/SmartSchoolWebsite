@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasPersonName;
+use App\Support\ParentAccess;
 use App\Support\Role;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -95,6 +96,16 @@ class User extends Authenticatable
             $this->role === Role::TEACHER => $this->teachesStudent($student),
             $this->role === Role::STUDENT => $student->user_id === $this->id,
             $this->role === Role::PARENT => $student->guardians()->where('user_id', $this->id)->exists(),
+            default => false,
+        };
+    }
+
+    public function canViewFinanceOf(Student $student): bool
+    {
+        return match (true) {
+            $this->hasRole(Role::ADMIN, Role::CASHIER) => true,
+            $this->role === Role::STUDENT => $student->user_id === $this->id,
+            $this->role === Role::PARENT => ParentAccess::allows($this, $student, 'pay'),
             default => false,
         };
     }

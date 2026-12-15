@@ -144,7 +144,7 @@ class GradebookController extends Controller
             }
         });
         if ($errors) {
-            return back()->withInput()->withErrors($errors)->with('error', count($errors).' score(s) were out of range and not saved.');
+            return back()->withInput()->withErrors($errors)->with('error', trans_choice('{1} 1 score was not saved. It is marked in red; the box shows the score that is still saved.|[2,*] :count scores were not saved. They are marked in red; each box shows the score that is still saved.', count($errors)));
         }
 
         return back()->with('ok', 'Scores saved.');
@@ -345,14 +345,13 @@ class GradebookController extends Controller
     public function journey(Request $request, Student $student)
     {
         abort_unless($request->user()->hasRole(Role::ADMIN, Role::REGISTRAR, Role::TEACHER, Role::PRINCIPAL, Role::DEAN), 403);
+        abort_unless($request->user()->canViewStudent($student), 403, 'You do not teach this student.');
         $e = $student->currentEnrollment();
         abort_unless($e?->section, 404);
         $terms = $e->section->gradeLevel->terms ?: 4;
         $term = $request->query('term') === 'final' ? null : min(max((int) $request->query('term', 1), 1), $terms);
         $classes = $e->section->classSubjects()->with('subject', 'section.gradeLevel', 'assessments', 'teacher', 'submissions')->get()->sortBy('subject.name');
         $rc = Grading::reportCard($e, $classes);
-        abort_if(collect($rc['subjects'])->contains(fn ($s) => collect($term ? [$s['terms'][$term] ?? null] : [Grading::runningFinal($s['terms'])])->filter(fn ($g) => $g !== null && $g < $rc['passing'])->isNotEmpty())
-            && ! $request->user()->canViewStudent($student), 403, 'This student\'s grades are private.');
         $scores = Score::where('student_id', $student->id)->whereIn('assessment_id', $classes->flatMap->assessments->pluck('id'))->get()->keyBy('assessment_id');
         $subjects = $classes->map(fn ($cs) => [
             'cs' => $cs,
@@ -378,7 +377,7 @@ class GradebookController extends Controller
     /** Admins and advisers can add awards to the list (e.g. "Best in Science Fair"). */
     public function saveAward(Request $request)
     {
-        abort_unless($request->user()->hasRole(Role::ADMIN, Role::REGISTRAR, Role::TEACHER), 403);
+        abort_unless($request->user()->hasRole(Role::ADMIN, Role::REGISTRAR), 403);
         $d = $request->validate(['name' => 'required|max:100', 'description' => 'nullable|max:255']);
         Award::create($d);
 

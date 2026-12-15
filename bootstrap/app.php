@@ -15,6 +15,7 @@ use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Exceptions\InvalidSignatureException;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -31,6 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias(['role' => RoleMiddleware::class, 'module' => RequireModule::class]);
         $middleware->prepend(RequestId::class);
         $middleware->append(SecurityHeaders::class);
+        $middleware->web(replace: [StartSession::class => App\Http\Middleware\StartSession::class]);
         $middleware->appendToGroup('web', AccountGuard::class);
         $middleware->appendToGroup('web', LanOnlyAccess::class);
         $middleware->appendToGroup('web', SetLocale::class);

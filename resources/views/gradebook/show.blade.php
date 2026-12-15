@@ -143,10 +143,12 @@
                     <tr>
                         <td class="sticky left-0 whitespace-nowrap bg-white dark:bg-slate-900"><button type="button" class="flex items-center gap-1.5 text-left hover:text-brand-600" x-on:click="open = !open" :aria-expanded="open" title="Show how this grade is computed"><span class="text-slate-400 transition" :class="open && 'rotate-90'"><x-icon name="chevron" class="h-3.5 w-3.5" /></span>{{ $row['student']->full_name }}</button></td>
                         @foreach($assessments as $a)
-                            @php $v = old("scores.{$a->id}.{$sid}", $scores[$sid][$a->id]->score ?? null); @endphp
+                            @php $rejected = $errors->has("scores.{$a->id}.{$sid}"); $v = $rejected ? ($scores[$sid][$a->id]->score ?? null) : old("scores.{$a->id}.{$sid}", $scores[$sid][$a->id]->score ?? null); @endphp
                             <td class="p-1 text-center">
-                                <input name="scores[{{ $a->id }}][{{ $sid }}]" value="{{ $v !== null ? rtrim(rtrim(number_format((float) $v, 2), '0'), '.') : '' }}" inputmode="decimal" @disabled($locked)
-                                       class="w-16 rounded border px-1 py-1 text-center text-sm @error("scores.{$a->id}.{$sid}") border-red-500 bg-red-50 @else border-slate-200 @enderror">
+                                <input name="scores[{{ $a->id }}][{{ $sid }}]" value="{{ $v !== null && is_numeric($v) ? rtrim(rtrim(number_format((float) $v, 2), '0'), '.') : '' }}" inputmode="decimal" @disabled($locked)
+                                       @if($rejected) aria-invalid="true" aria-describedby="err-{{ $a->id }}-{{ $sid }}" @endif
+                                       class="w-16 rounded border px-1 py-1 text-center text-sm {{ $rejected ? 'border-red-500 bg-red-50 dark:bg-red-950/40' : 'border-slate-200' }}">
+                                @if($rejected)<span id="err-{{ $a->id }}-{{ $sid }}" class="block text-[11px] leading-tight text-red-700 dark:text-red-300">"{{ \Illuminate\Support\Str::limit((string) old("scores.{$a->id}.{$sid}"), 8) }}" not saved · 0–{{ rtrim(rtrim(number_format((float) $a->max_score, 2), '0'), '.') }}</span>@endif
                             </td>
                         @endforeach
                         <td class="text-center text-slate-500">{{ $row['initial'] ?? '' }}</td>
