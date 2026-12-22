@@ -19,17 +19,23 @@
         </div>
     @endif
 
+    @if($a && $a->balance() <= 0 && $errors->has('amount'))
+        <div role="alert" class="mb-6 flex items-center gap-3 rounded-xl bg-rose-50 px-4 py-3 text-sm text-rose-900 ring-1 ring-rose-200 dark:bg-rose-950/40 dark:text-rose-200 dark:ring-rose-900">
+            <x-icon name="alert" class="h-5 w-5 shrink-0" /> <span class="flex-1">This payment was not recorded. {{ $errors->first('amount') }}</span>
+        </div>
+    @endif
+
     @if(! $a?->assessed_at)
         <div class="card max-w-xl">
             <h2 class="h2">Set up this student's fees</h2>
             <p class="muted mt-1">Choose how they'll pay and any discount or scholarship.</p>
-            @if($fees->isEmpty())<p class="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">No fees are set for {{ $e->gradeLevel->name }} yet. <a class="link" href="{{ route('crud.index', 'fee-items') }}">Add fees</a> first.</p>@endif
+            @if(! $gradeHasFees)<p class="mt-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">No fees are set for {{ $e->gradeLevel->name }} yet. <a class="link" href="{{ route('crud.index', 'fee-items') }}">Add fees</a> first.</p>@endif
             @include('finance._assess-form')
         </div>
     @endif
     @if($a)
         @php
-            $pct = $a->net_amount > 0 ? min(100, round($paid / $a->net_amount * 100)) : 100; $overdue = $a->overdueAmount();
+            $owed = round($paid + $a->balance(), 2); $pct = $a->balance() > 0 && $owed > 0 ? max(0, min(99, round($paid / $owed * 100))) : 100; $overdue = $a->overdueAmount();
             $covered = $a->tuitionPaid(); $firstLate = null;
             foreach ($a->installments->sortBy('due_on') as $ins) { if ($covered >= $ins->amount - 0.005) { $covered -= $ins->amount; continue; } if ($ins->due_on->lt(today())) { $firstLate = $ins; } break; }
             $daysLate = $firstLate ? (int) $firstLate->due_on->diffInDays(today()) : 0;
@@ -127,8 +133,8 @@
             <div>
                 <div class="card lg:sticky lg:top-28 lg:max-h-[calc(100vh-8rem)] lg:overflow-y-auto">
                     <h2 class="h2 mb-4">Receive payment</h2>
-                    @if($a->net_amount <= 0)
-                        <div class="rounded-xl bg-amber-50 p-4 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-200"><x-icon name="alert" class="mb-1 h-6 w-6" /> No fees are set for {{ $e->gradeLevel?->name ?? 'this grade level' }} yet, so there is nothing to collect.</div>
+                    @if($a->gross_amount <= 0 && $a->balance() <= 0 && ($paid <= 0 || ! $a->assessed_at))
+                        <div class="rounded-xl bg-amber-50 p-4 text-sm text-amber-800 dark:bg-amber-950/40 dark:text-amber-200"><x-icon name="alert" class="mb-1 h-6 w-6" /> {{ $gradeHasFees && ! $a->assessed_at ? "This student's fees are not set up yet" : 'No fees are set for '.($e->gradeLevel?->name ?? 'this grade level').' yet' }}, so there is nothing to collect.</div>
                     @elseif($a->balance() <= 0)
                         <div class="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-800"><x-icon name="check-circle" class="mb-1 h-6 w-6" /> Fully paid.</div>
                     @else

@@ -25,8 +25,13 @@ Ticked only with evidence. Evidence for 2026-12-15: `.verify/report.html` (kept 
 - [x] "You're offline" / "Walang koneksiyon" page with Try again when the school server can't be reached: `public/sw.js`, `resources/views/pwa/offline.blade.php` ([evidence](.verify/2026-12-22-pwa/))
 - [x] Signed-in pages are never kept on the phone for offline viewing: `public/sw.js` ([evidence](.verify/2026-12-22-pwa/desktop-light-4-loggedin-offline.png))
 
+## Bookstore payment for students without fees, checked 2026-12-23
+- [x] Cashier can take full or part payment for a bookstore order when the student has no school fees: `resources/views/finance/show.blade.php` ([evidence](.verify/2026-12-22-bookstore/), [report](.verify/report.html))
+- [x] "Nothing to collect", "fees are not set up yet" and "Fully paid" each show only when true: `resources/views/finance/show.blade.php` ([evidence](.verify/2026-12-22-bookstore/))
+- [x] Finance refuses any payment above the balance and says it was not recorded, also from an old open tab: `app/Http/Controllers/FinanceController.php` ([evidence](.verify/2026-12-22-bookstore/stale-tab-second-payment.png))
+
 ## One-way doors
-- Payments and receipts: test a cash payment on a test student by hand before real use. Status: untested by user.
+- Payments and receipts: test a cash payment on a test student by hand before real use, once for school fees and once for a bookstore order of a student with no fees (pay part, then the rest, then print the receipt). A receipt can only be voided, not deleted. Status: untested by user.
 - Package updates (Laravel 13.46): run the full test suite once (about 104 minutes) before deploying. Status: not run.
 - Late-enrollment schedules now start on the enrollment date; the last payment can fall after the school year ends. Needs the owner's decision.
 - Blank quiz answers re-score (`php artisan eschool:quiz-rescore`): changes scores students already saw. On the live server: 1) back up the database, 2) run without --apply and read the list, 3) run with --apply, 4) open two listed students' results and check the new score. Status: not run on any real data.

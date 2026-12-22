@@ -69,6 +69,8 @@ class FinanceController extends Controller
         return view('finance.show', [
             'plans' => PaymentPlan::options(),
             'paid' => $paid,
+            'gradeHasFees' => FeeItem::where('school_year_id', $enrollment->school_year_id)->where('amount', '>', 0)
+                ->where(fn ($q) => $q->whereNull('grade_level_id')->orWhere('grade_level_id', $enrollment->grade_level_id))->exists(),
             'e' => $enrollment,
             'a' => $enrollment->account,
             'discounts' => Discount::orderBy('name')->get(),
@@ -126,7 +128,7 @@ class FinanceController extends Controller
         $a = $enrollment->account;
         abort_unless($a, 404);
         $data = $request->validate([
-            'amount' => 'required|numeric|min:1|max:'.max(1, $a->balance()),
+            'amount' => 'required|numeric|min:0.01|max:'.max(0, $a->balance()),
             'method' => 'required|in:'.implode(',', array_keys(array_diff_key(Payment::METHODS, ['online' => 1]))),
             'reference' => 'nullable|required_unless:method,cash|max:60',
             'purpose' => 'nullable|max:255', 'pay_key' => 'nullable|max:255',
