@@ -51,6 +51,7 @@ use App\Http\Controllers\PortalController;
 use App\Http\Controllers\PortalEnlistController;
 use App\Http\Controllers\PostCommentController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PwaController;
 use App\Http\Controllers\QuizController;
 use App\Http\Controllers\RetentionSettingsController;
 use App\Http\Controllers\RoomBookingController;
@@ -79,6 +80,8 @@ use Illuminate\Validation\Rule;
 
 // ---------------------------------------------------------------- public
 Route::get('/health', [HealthController::class, 'show'])->middleware('throttle:60,1')->name('health');
+Route::get('/manifest.webmanifest', [PwaController::class, 'manifest'])->name('pwa.manifest');
+Route::get('/offline', [PwaController::class, 'offline'])->name('pwa.offline');
 Route::get('/', fn () => auth()->check() ? redirect()->route('dashboard') : redirect()->route('login'));
 Route::get('/privacy', fn () => view('public.privacy'))->name('privacy');
 Route::get('/school-logo', [AdminController::class, 'logo'])->name('school.logo');

@@ -20,6 +20,11 @@ Ticked only with evidence. Evidence for 2026-12-15: `.verify/report.html` (kept 
 - [x] Whole application row opens the application ([report](.verify/report.html))
 - [x] Public application form errors in plain English and Filipino ([report](.verify/report.html))
 
+## Phone Home Screen, checked 2026-12-22
+- [x] Add E-Skwela to the phone Home Screen (school name + icon, opens full screen): `app/Http/Controllers/PwaController.php`, `resources/views/components/layouts/_favicon.blade.php` ([evidence](.verify/2026-12-22-pwa/), [report](.verify/report.html))
+- [x] "You're offline" / "Walang koneksiyon" page with Try again when the school server can't be reached: `public/sw.js`, `resources/views/pwa/offline.blade.php` ([evidence](.verify/2026-12-22-pwa/))
+- [x] Signed-in pages are never kept on the phone for offline viewing: `public/sw.js` ([evidence](.verify/2026-12-22-pwa/desktop-light-4-loggedin-offline.png))
+
 ## One-way doors
 - Payments and receipts: test a cash payment on a test student by hand before real use. Status: untested by user.
 - Package updates (Laravel 13.46): run the full test suite once (about 104 minutes) before deploying. Status: not run.
