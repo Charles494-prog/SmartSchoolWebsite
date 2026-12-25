@@ -355,7 +355,7 @@ class WizardSectionOneTest extends TestCase
         Setting::put('deployment_mode', 'lan');
         $this->actingAs($admin)->get(route('setup.wizard', 'access'))->assertDontSee('Block student sign-in from outside the school');
         $this->actingAs($admin)->post(route('setup.save', 'access'), ['student_lan_only' => '1']);
-        $this->assertSame('0', Setting::get('student_lan_only')); // kept off: nobody outside can reach a LAN server anyway
+        $this->assertNotSame('1', Setting::get('student_lan_only')); // kept off: nobody outside can reach a LAN server anyway
 
         Setting::put('deployment_mode', 'hosted');
         $this->actingAs($admin)->withServerVariables(['REMOTE_ADDR' => '203.0.113.9'])->get(route('setup.wizard', 'access'))

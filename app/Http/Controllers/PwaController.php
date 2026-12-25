@@ -7,9 +7,9 @@ use Illuminate\Http\Request;
 
 class PwaController extends Controller
 {
-    public function manifest()
+    public function manifest(Request $request)
     {
-        $name = Setting::get('school_name') ?: 'E-Skwela';
+        $name = $request->query('name') === 'app' ? 'E-Skwela' : (Setting::get('school_name') ?: 'E-Skwela');
         $logo = Setting::logoUrl();
         $icons = [
             ['src' => asset('images/icon-192.png'), 'sizes' => '192x192', 'type' => 'image/png', 'purpose' => 'any'],

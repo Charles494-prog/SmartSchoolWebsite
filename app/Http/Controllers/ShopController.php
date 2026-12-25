@@ -13,8 +13,9 @@ use App\Services\Billing;
 use App\Support\AdminAlerts;
 use App\Support\ParentAccess;
 use App\Support\Role;
+use App\Support\RowLock;
+use App\Support\School;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
@@ -104,22 +105,9 @@ class ShopController extends Controller
 
         return match ($d['status']) {
             'approved' => $this->approve($order, $fail),
-            'preparing' => match (true) {
-                $order->status !== 'approved' => $fail('not_approved'),
-                ! $order->isPaid() => $fail('not_paid'),
-                default => $this->advance($order, ['status' => 'preparing', 'preparing_at' => now()], 'preparing'),
-            },
-            'ready' => match (true) {
-                $order->status !== 'preparing' => $fail('not_preparing'),
-                ! $order->isPaid() => $fail('not_paid'),
-                default => $this->advance($order, ['status' => 'ready', 'ready_at' => now()], 'ready'),
-            },
-            'released' => match (true) {
-                // Walk-ins hand the items over at the counter as soon as Finance confirms the payment.
-                ! ($order->status === 'ready' || ($order->walk_in && in_array($order->status, ['approved', 'preparing'], true))) => $fail('not_ready'),
-                ! $order->isPaid() => $fail('not_paid'),
-                default => $this->advance($order, ['status' => 'released', 'completed_at' => now()], 'completed'),
-            },
+            'preparing' => $this->advance($order, $fail, 'preparing', 'preparing_at', 'preparing', 'not_approved'),
+            'ready' => $this->advance($order, $fail, 'ready', 'ready_at', 'ready', 'not_preparing'),
+            'released' => $this->advance($order, $fail, 'released', 'completed_at', 'completed', 'not_ready'),
             default => $this->decline($order, $d['reason'], $fail),
         };
     }
@@ -138,19 +126,42 @@ class ShopController extends Controller
         if ($gone->isNotEmpty()) {
             return back()->with('error', __('bookstore.err.unavailable', ['items' => $gone->pluck('name')->implode(', ')]));
         }
-        DB::transaction(function () use ($order, $en) {
-            $account = Billing::accountFor($en);
+        $account = Billing::accountFor($en);
+        $approved = RowLock::transaction(function () use ($order, $account) {
+            if (RowLock::take($account, $order)->status !== 'placed') {
+                return false;
+            }
             AccountCharge::create(['student_account_id' => $account->id, 'shop_order_id' => $order->id, 'description' => 'Bookstore order #'.$order->id, 'amount' => $order->total]);
-            $order->update(['status' => 'approved', 'approved_at' => now(), 'student_account_id' => $account->id]);
+            $order->moveTo('approved', ['approved_at' => now(), 'student_account_id' => $account->id]);
+
+            return true;
         });
-        $order->tellFamily('bookstore.notify.approved_title', 'bookstore.notify.approved_body', ['amount' => Billing::peso($order->total)]);
+        if (! $approved) {
+            return $fail('not_new');
+        }
+        $order->tellFamily('bookstore.notify.approved_title', School::payText('bookstore.notify.approved_body'), ['amount' => Billing::peso($order->total)]);
 
         return back()->with('ok', __('bookstore.ok.approved', ['id' => $order->id]));
     }
 
-    private function advance(ShopOrder $order, array $changes, string $step)
+    private function advance(ShopOrder $order, callable $fail, string $to, string $stamp, string $step, string $wrongStep)
     {
-        $order->update($changes);
+        $account = $order->account;
+        $problem = RowLock::transaction(function () use ($order, $account, $to, $stamp, $wrongStep) {
+            RowLock::take($account, $order);
+            if (! $order->canMoveTo($to)) {
+                return $wrongStep;
+            }
+            if (! $order->isPaid()) {
+                return 'not_paid';
+            }
+            $order->moveTo($to, [$stamp => now()]);
+
+            return null;
+        });
+        if ($problem) {
+            return $fail($problem);
+        }
         $n = $order->tellFamily('bookstore.notify.'.$step.'_title', 'bookstore.notify.'.$step.'_body');
 
         return back()->with('ok', __('bookstore.ok.'.$step, ['id' => $order->id, 'n' => $n]));
@@ -158,21 +169,27 @@ class ShopController extends Controller
 
     private function decline(ShopOrder $order, string $reason, callable $fail)
     {
-        if (! in_array($order->status, ['placed', 'approved'], true)) {
-            return $fail('cannot_decline');
-        }
-        if ($order->charge && $order->charge->paid() > 0) {
-            return $fail('paid_refund');
-        }
-        DB::transaction(function () use ($order, $reason) {
-            $order->charge?->update(['is_void' => true]);   // the ledger posts the reversal; nothing is deleted
-            foreach ($order->lines as $l) {
-                if ($l->shop_item_id && ($item = ShopItem::lockForUpdate()->find($l->shop_item_id)) && $item->stock !== null) {
-                    $item->increment('stock', $l->qty);
-                }
+        $account = $order->account;
+        $problem = RowLock::transaction(function () use ($order, $account, $reason) {
+            RowLock::take($account, $order);
+            if (! $order->canMoveTo('cancelled')) {
+                return 'cannot_decline';
             }
-            $order->update(['status' => 'cancelled', 'note' => $reason, 'cancelled_at' => now()]);
+            $order->load('charge', 'lines');
+            if ($order->charge && $order->charge->paid() > 0) {
+                return 'paid_refund';
+            }
+            $order->charge?->update(['is_void' => true]);   // the ledger posts the reversal; nothing is deleted
+            foreach ($order->lines->whereNotNull('shop_item_id')->sortBy('shop_item_id') as $l) {
+                ShopItem::whereKey($l->shop_item_id)->whereNotNull('stock')->increment('stock', $l->qty);
+            }
+            $order->moveTo('cancelled', ['note' => $reason, 'cancelled_at' => now()]);
+
+            return null;
         });
+        if ($problem) {
+            return $fail($problem);
+        }
         $order->tellFamily('bookstore.notify.declined_title', 'bookstore.notify.declined_body', ['reason' => $reason]);
 
         return back()->with('ok', __('bookstore.ok.declined', ['id' => $order->id]));
@@ -186,7 +203,7 @@ class ShopController extends Controller
         }
         $n = match (true) {
             $order->status === 'ready' => $order->tellFamilyReady(),
-            ! $order->isPaid() => $order->tellFamily('bookstore.notify.pay_title', 'bookstore.notify.pay_body', ['amount' => Billing::peso($order->charge?->remaining() ?? $order->total)]),
+            ! $order->isPaid() => $order->tellFamily('bookstore.notify.pay_title', School::payText('bookstore.notify.pay_body'), ['amount' => Billing::peso($order->charge?->remaining() ?? $order->total)]),
             default => $order->tellFamily('bookstore.notify.preparing_title', 'bookstore.notify.preparing_body'),
         };
 
@@ -225,10 +242,10 @@ class ShopController extends Controller
         if (! $account) {
             return back()->with('error', $student->full_name.' is not enrolled this school year.');
         }
-        $order = DB::transaction(function () use ($d, $student, $account, $request) {
+        $order = RowLock::transaction(function () use ($d, $student, $account, $request) {
             $order = $this->placeOrder($d['cart'], $student, $account, $request->user());
             AccountCharge::create(['student_account_id' => $account->id, 'shop_order_id' => $order->id, 'description' => 'Bookstore order #'.$order->id, 'amount' => $order->total]);
-            $order->update(['status' => 'approved', 'walk_in' => true, 'approved_at' => now()]);
+            $order->moveTo('approved', ['walk_in' => true, 'approved_at' => now()]);
 
             return $order;
         });
@@ -296,7 +313,7 @@ class ShopController extends Controller
         }
         $cart = $request->validate($this->cartRules(30), $this->cartMessages())['cart'];
 
-        $order = DB::transaction(fn () => $this->placeOrder($cart, $student, $account, $u));
+        $order = RowLock::transaction(fn () => $this->placeOrder($cart, $student, $account, $u));
         AdminAlerts::send('shop_order', User::whereIn('role', [Role::BOOKSTORE, Role::ADMIN])->where('is_active', true)->get(),
             new GeneralNotice('New bookstore order', $student->full_name.' · '.Billing::peso($order->total), route('shop.manage', [], false)));
 
@@ -316,7 +333,6 @@ class ShopController extends Controller
             'cart.*.qty.min' => __('bookstore.err.qty_min'), 'cart.*.id.exists' => __('bookstore.err.item_gone')];
     }
 
-    /** Reserve stock (row-locked, so two checkouts can't oversell) and create the order. Call inside a transaction. */
     private function placeOrder(array $cart, Student $student, $account, User $u): ShopOrder
     {
         $fail = fn ($m) => throw ValidationException::withMessages(['cart' => $m]);
@@ -325,14 +341,15 @@ class ShopController extends Controller
         foreach ($cart as $c) {
             $wanted[$c['id']] = ($wanted[$c['id']] ?? 0) + (int) $c['qty'];
         }
-        $items = [];
-        foreach (array_keys($wanted) as $id) {
-            $item = ShopItem::lockForUpdate()->findOrFail($id);
-            $item->is_active || $fail(__('bookstore.err.inactive', ['item' => $item->name]));
-            if ($item->stock !== null && $item->stock < $wanted[$id]) {
-                $fail($item->stock > 0 ? __('bookstore.err.only_left', ['n' => $item->stock, 'item' => $item->name]) : __('bookstore.err.sold_out', ['item' => $item->name]));
+        ksort($wanted);
+        foreach ($wanted as $id => $qty) {
+            $taken = ShopItem::whereKey($id)->where('is_active', true)->where('stock', '>=', $qty)->decrement('stock', $qty);
+            $items[$id] = $item = ShopItem::lockForUpdate()->findOrFail($id);
+            if ($taken || ($item->is_active && $item->stock === null)) {
+                continue;
             }
-            $items[$id] = $item;
+            $item->is_active || $fail(__('bookstore.err.inactive', ['item' => $item->name]));
+            $fail($item->stock > 0 ? __('bookstore.err.only_left', ['n' => $item->stock, 'item' => $item->name]) : __('bookstore.err.sold_out', ['item' => $item->name]));
         }
         $lines = [];
         foreach ($cart as $c) {
@@ -341,11 +358,6 @@ class ShopController extends Controller
                 $fail(__('bookstore.err.size', ['item' => $item->name]));
             }
             $lines[] = ['shop_item_id' => $item->id, 'name' => $item->name, 'size' => $item->sizes ? $c['size'] : null, 'qty' => (int) $c['qty'], 'price' => $item->price];
-        }
-        foreach ($items as $id => $item) {
-            if ($item->stock !== null) {
-                $item->decrement('stock', $wanted[$id]);
-            }
         }
         $total = round(collect($lines)->sum(fn ($l) => $l['price'] * $l['qty']), 2);
         $order = ShopOrder::create(['student_id' => $student->id, 'student_account_id' => $account->id, 'ordered_by' => $u->id, 'total' => $total]);

@@ -15,6 +15,7 @@ use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
@@ -43,6 +44,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         ChatDelivery::configure();
+        Blade::directive('idem', fn () => '<input type="hidden" name="_idem" value="<?php echo (string) \Illuminate\Support\Str::uuid(); ?>">');
         // Stamp each web sign-in so "Sign out all devices" can end sessions on any session driver.
         Event::listen(Login::class, function (Login $e) {
             if (request()->hasSession()) {

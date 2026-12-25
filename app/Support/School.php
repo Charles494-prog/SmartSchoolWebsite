@@ -40,6 +40,7 @@ class School
         'configurable_message_retention' => 'inbound',
         'payment_webhooks' => 'inbound',
         'mobile_app' => 'inbound',
+        'online_payments' => 'inbound',
         'email_notifications' => 'outbound',
         'student_reminders' => 'outbound',
         'sms' => 'outbound',
@@ -236,27 +237,47 @@ class School
         if (isset(self::MODULES[$feature])) {
             return self::module($feature); // optional modules answer through the same door
         }
-        $need = self::NEEDS[$feature] ?? null;
 
-        return $need !== null && in_array($need, self::PROVIDES[self::mode()], true);
+        return isset(self::NEEDS[$feature]) && self::reaches($feature);
     }
 
-    /** Plain-language reason a feature is unavailable, or null. */
-    public static function whyNot(string $feature): ?string
+    public static function reaches(string $feature, ?string $mode = null): bool
     {
-        if (self::allows($feature)) {
-            return null;
-        }
+        return in_array(self::NEEDS[$feature] ?? 'none', self::PROVIDES[$mode ?? self::mode()], true);
+    }
 
-        return match (self::NEEDS[$feature] ?? null) {
-            'outbound' => 'Needs internet. Turn on "School network, with internet going out" in Settings.',
-            'inbound' => 'Needs E-Skwela to be reachable from outside the school (Online mode).',
-            default => 'Not available.',
-        };
+    public static function modeChange(string $from, string $to): array
+    {
+        $names = fn (string $with, string $without) => array_values(array_map(fn ($feature) => __('modes.items.'.$feature), array_filter(
+            array_keys(trans('modes.items')),
+            fn ($feature) => self::reaches($feature, $with) && ! self::reaches($feature, $without) && (! isset(self::MODULES[$feature]) || self::chosen($feature)),
+        )));
+
+        return ['hidden' => $names($from, $to), 'shown' => $names($to, $from)];
+    }
+
+    public static function modeMessage(string $from, string $to): string
+    {
+        $change = self::modeChange($from, $to);
+
+        return trim(implode(' ', array_filter([
+            $change['hidden'] ? __('modes.hidden', ['items' => implode(', ', $change['hidden'])]) : '',
+            $change['shown'] ? __('modes.shown', ['items' => implode(', ', $change['shown'])]) : '',
+        ])));
     }
 
     /** Is an optional module turned on? Modules not yet chosen follow the school type's recommendation. */
     public static function module(string $key): bool
+    {
+        return self::reaches($key) && self::chosen($key);
+    }
+
+    public static function payText(string $key): string
+    {
+        return self::module('online_payments') ? $key : $key.'_at_school';
+    }
+
+    private static function chosen(string $key): bool
     {
         $chosen = Setting::get('modules');
         if ($chosen === null || $chosen === '') {
@@ -269,7 +290,7 @@ class School
     /** @return list<string> */
     public static function modules(): array
     {
-        return array_values(array_filter(array_keys(self::MODULES), fn ($k) => self::module($k)));
+        return array_values(array_filter(array_keys(self::MODULES), fn ($k) => self::chosen($k)));
     }
 
     /** Is first-run setup (mode + Superadmin) finished? */
@@ -308,10 +329,9 @@ class School
         return ['small' => 25, 'medium' => 50, 'large' => 100][self::tier()];
     }
 
-    /** The address phones use to reach this school (Setting public_url, else APP_URL). */
     public static function publicUrl(): string
     {
-        return rtrim((string) (Setting::get('public_url') ?: config('app.url')), '/');
+        return PhoneAddress::current();
     }
 
     public static function name(): string
@@ -334,7 +354,7 @@ class School
         return $ip ? preg_replace('#//(127\.0\.0\.1|localhost|\[::1\])#', '//'.$ip, $url, 1) : $url;
     }
 
-    private static function lanIp(): ?string
+    public static function lanIp(): ?string
     {
         // Opening a UDP "connection" sends nothing; it only asks the OS which local address it would use.
         $sock = @stream_socket_client('udp://10.255.255.255:1', $errno, $err, 1);

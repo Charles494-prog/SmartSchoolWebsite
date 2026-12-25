@@ -41,7 +41,7 @@
             <h2 id="tools" class="h2">Tools</h2>
             @php
                 $tools = array_filter([
-                    $office ? ['Applications', 'applications.index', 'inbox', $counts['applications'] ? $counts['applications'].' waiting' : 'Online admission forms'] : null,
+                    $office ? ['Applications', 'applications.index', 'inbox', $counts['applications'] ? $counts['applications'].' waiting' : 'Admission forms'] : null,
                     $office ? ['Move up a grade', 'promotion.index', 'trending', 'End-of-year promotion, step by step'] : null,
                     $office ? ['Assign sections', 'allocation.index', 'layers', $counts['windows'] ? $counts['windows'].' choice window(s) open' : 'Random, students choose, or drag and drop'] : null,
                     $office ? ['QR ID cards', 'qr.cards', 'qr', $counts['no_photo'] ? $counts['no_photo'].' without a photo' : 'Print ID cards by section'] : null,

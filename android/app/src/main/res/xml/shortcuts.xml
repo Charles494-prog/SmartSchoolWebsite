@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_change"
+        android:shortcutId="change_school"
+        android:shortcutLongLabel="@string/change_school"
+        android:shortcutShortLabel="@string/change_school">
+        <intent
+            android:action="ph.eskwela.app.CHANGE_SCHOOL"
+            android:targetClass="ph.eskwela.app.ConnectActivity"
+            android:targetPackage="ph.eskwela.app" />
+    </shortcut>
+</shortcuts>

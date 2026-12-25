@@ -7,7 +7,7 @@
     @error('student_id')<p class="mb-4 rounded-xl bg-rose-50 p-3 text-sm font-medium text-rose-800" role="alert">{{ $message }}</p>@enderror
     <div x-data="bookstore(@js($data), { key: 'ss.cart.{{ $child?->id }}', placed: {{ session('placed') ? 'true' : 'false' }}, maxQty: {{ $maxQty }} })">
         <div class="mb-4 flex flex-wrap items-center gap-3">
-            <div class="mr-auto"><h1 class="h1">Bookstore</h1><p class="muted text-sm">Order → the bookstore approves → pay online or at Finance → claim it at the bookstore.</p></div>
+            <div class="mr-auto"><h1 class="h1">Bookstore</h1><p class="muted text-sm">Order → the bookstore approves → {{ \App\Support\School::module('online_payments') ? 'pay online or at Finance' : 'pay at Finance' }} → claim it at the bookstore.</p></div>
             @if($children->count() > 1)
                 <form><label class="sr-only" for="child">Student</label><select id="child" name="child" class="input min-h-11" x-on:change="$el.form.submit()">@foreach($children as $c)<option value="{{ $c->id }}" @selected($child?->id === $c->id)>{{ $c->full_name }}</option>@endforeach</select></form>
             @endif

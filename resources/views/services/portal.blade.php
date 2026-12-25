@@ -1,10 +1,10 @@
 <x-layouts.app title="Request documents">
     @php $peso = fn ($v) => \App\Services\Billing::peso($v); @endphp
-    <div class="mb-5"><h1 class="h1">Request documents</h1><p class="muted">1. Request · 2. Pay online or at the cashier (if there is a fee) · 3. The registrar prepares it · 4. Pick it up.</p></div>
+    <div class="mb-5"><h1 class="h1">Request documents</h1><p class="muted">1. Request · 2. {{ \App\Support\School::module('online_payments') ? 'Pay online or at the cashier' : 'Pay at the cashier' }} (if there is a fee) · 3. The registrar prepares it · 4. Pick it up.</p></div>
     <div class="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div class="grid gap-3 sm:grid-cols-2">
             @forelse($services as $s)
-                <form method="post" action="{{ $child ? route('portal.services.request', $child) : '#' }}" class="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900" x-data="{ open: false }">@csrf
+                <form method="post" action="{{ $child ? route('portal.services.request', $child) : '#' }}" class="flex flex-col rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900" x-data="{ open: false }">@csrf @idem
                     <input type="hidden" name="school_service_id" value="{{ $s->id }}">
                     <div class="flex items-start gap-3"><span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700 dark:bg-sky-500/10 dark:text-sky-300"><x-icon name="file" class="h-5 w-5" /></span>
                         <div class="flex-1"><p class="font-semibold">{{ $s->name }}</p>@if($s->description)<p class="text-sm text-slate-600 dark:text-slate-400">{{ $s->description }}</p>@endif

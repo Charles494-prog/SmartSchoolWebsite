@@ -35,9 +35,9 @@
     </section>
     @endif
 
+    @if($google)
     <section class="space-y-3 border-t border-slate-100 pt-5 dark:border-white/10" x-data="{ on: @js($S('google_signin') === '1') }">
         <h3 class="text-sm font-semibold text-slate-900">Sign in with Google</h3>
-        @if($google)
             <label class="flex min-h-11 cursor-pointer items-center gap-3"><input type="hidden" name="google_signin" value="0"><input type="checkbox" name="google_signin" value="1" x-model="on" class="h-5 w-5 rounded border-slate-300"> <span class="text-sm">{!! __('google.setup_toggle') !!}</span></label>
             <div x-show="on" x-cloak class="grid gap-4 sm:grid-cols-2">
                 <details class="rounded-lg border border-slate-200 p-3 text-sm text-slate-700 sm:col-span-2 dark:border-white/10 dark:text-slate-300">
@@ -58,10 +58,8 @@
                 </div>
                 <x-field class="sm:col-span-2" name="google_domains" label="Allowed email domains" :value="$S('google_domains')" placeholder="yourschool.edu.ph" help="Only accounts from these domains may sign in." />
             </div>
-        @else
-            <p class="text-sm text-slate-600">{{ \App\Support\School::whyNot('google_signin') }}</p>
-        @endif
     </section>
+    @endif
 
     <section class="space-y-3 border-t border-slate-100 pt-5 dark:border-white/10">
         <h3 class="text-sm font-semibold text-slate-900">What should I tell you about?</h3>
@@ -71,7 +69,7 @@
                 <div class="grid gap-2 p-3 sm:grid-cols-[1fr_11rem_11rem] sm:items-center">
                     <span class="text-sm text-slate-800">{{ $a['label'] }}</span>
                     <select name="alerts[{{ $k }}][channel]" class="input min-h-11" aria-label="How: {{ $a['label'] }}">
-                        @foreach(\App\Support\AdminAlerts::CHANNELS as $v => $l)<option value="{{ $v }}" @selected($a['channel'] === $v)>{{ $l }}</option>@endforeach
+                        @foreach(\App\Support\AdminAlerts::CHANNELS as $v => $l)@continue($v === 'email' && $a['channel'] !== 'email' && ! \App\Support\School::allows('email_notifications'))<option value="{{ $v }}" @selected($a['channel'] === $v)>{{ $l }}</option>@endforeach
                     </select>
                     <select name="alerts[{{ $k }}][delivery]" class="input min-h-11" aria-label="When: {{ $a['label'] }}">
                         @foreach(\App\Support\AdminAlerts::DELIVERY as $v => $l)<option value="{{ $v }}" @selected($a['delivery'] === $v)>{{ $l }}</option>@endforeach

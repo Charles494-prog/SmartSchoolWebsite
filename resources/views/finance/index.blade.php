@@ -2,7 +2,7 @@
     @php $peso = fn ($v) => \App\Services\Billing::peso($v); $q = request('q'); @endphp
     <div class="mb-5 flex flex-wrap items-end gap-3">
         <div class="mr-auto"><h1 class="h1">Transactions</h1><p class="muted">Find a student to take a payment, print a statement or set up their payment plan.</p></div>
-        @if($pendingOnline)<a href="{{ route('finance.proofs') }}" class="btn"><span class="h-2 w-2 rounded-full bg-amber-500"></span> {{ $pendingOnline }} online {{ str('payment')->plural($pendingOnline) }} to check</a>@endif
+        @if($pendingOnline && \App\Support\School::module('online_payments'))<a href="{{ route('finance.proofs') }}" class="btn"><span class="h-2 w-2 rounded-full bg-amber-500"></span> {{ $pendingOnline }} online {{ str('payment')->plural($pendingOnline) }} to check</a>@endif
     </div>
 
     {{-- Start here --}}

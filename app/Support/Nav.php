@@ -92,7 +92,7 @@ class Nav
                     $r === Role::STUDENT && School::offers('tertiary') ? $item('Enlist in classes', 'portal.enlist', 'list', 'Pick your college classes or block for the term', 'indigo', 'portal.enlist*') : null,
                     School::allows('classwork') ? $item('My classes', 'portal.classes', 'clipboard', 'Class cards: announcements, documents and work', 'violet', 'portal.class*') + ['badge' => $r === Role::STUDENT ? self::pendingWork($u) : 0] : null,
                 ])),
-                'Finance' => School::module('finance') && $may('pay') ? [$item('Payments', 'portal.account', 'wallet', 'Balance, pay online, receipts', 'rose')] : [],
+                'Finance' => School::module('finance') && $may('pay') ? [$item('Payments', 'portal.account', 'wallet', School::module('online_payments') ? 'Balance, pay online, receipts' : 'Balance and receipts', 'rose')] : [],
                 'Registrar' => [
                     ...(School::module('document_requests') ? [$item('Request documents', 'portal.services', 'file', 'TOR, certificates and other documents', 'sky', 'portal.services*'), $item('My requests', 'portal.requests', 'list', 'Where each requested document is now', 'sky', 'portal.requests')] : []),
                     $item('Print ID card', 'portal.id', 'qr', 'Your QR ID card for the gate and class', 'emerald'),
@@ -125,6 +125,9 @@ class Nav
         }
 
         $g = ['' => [$item('Home', 'dashboard', 'home', 'Overview')]];
+        if ($is(Role::ADMIN) && School::allows('mobile_app')) {
+            $g[''][] = $item(trans('mobile.title', [], 'en'), 'mobile.invites.index', 'qr', trans('mobile.nav_hint', [], 'en')) + ['words' => __('mobile.search_words')];
+        }
 
         // Principal / dean / heads: everything waiting for their signature in one place.
         $signCount = $is(Role::PRINCIPAL, Role::DEAN, Role::HEAD, Role::TEACHER, Role::ADMIN, Role::REGISTRAR) ? Approvals::pendingFor($u)->count() : 0;
@@ -147,7 +150,7 @@ class Nav
 
         $students = [];
         if ($is(Role::ADMIN, Role::REGISTRAR)) {
-            $students[] = $item('Applications', 'applications.index', 'inbox', 'Review online admission forms', 'violet', 'applications.*') + ['badge' => Application::whereIn('status', ['pending', 'for_review'])->count()];
+            $students[] = $item('Applications', 'applications.index', 'inbox', School::isLan() ? 'Review admission forms' : 'Review online admission forms', 'violet', 'applications.*') + ['badge' => Application::whereIn('status', ['pending', 'for_review'])->count()];
         }
         if ($is(Role::ADMIN, Role::REGISTRAR, Role::CASHIER, Role::NURSE, Role::GUIDANCE)) {
             $students[] = $item('Students', 'students.index', 'users', 'Find a student, profiles and guardians', 'indigo', 'students.*');
@@ -239,7 +242,7 @@ class Nav
         if ($is(Role::CASHIER, Role::ADMIN) && School::module('finance')) {
             $g['Finance'] = [
                 $item('Transactions', 'finance.index', 'wallet', 'Find a student, take a payment, receipts and balances', 'rose', ['finance.index', 'finance.show', 'finance.ledger', 'finance.payments', 'finance.overdue']),
-                ...(School::allows('parent_accounts') && School::module('online_payments') ? [$item('Online payments', 'finance.proofs', 'receipt', 'Check payments families sent online', 'emerald', 'finance.proofs*') + ['badge' => PaymentProof::where('status', 'pending')->count()]] : []),
+                ...(School::module('online_payments') ? [$item('Online payments', 'finance.proofs', 'receipt', 'Check payments families sent online', 'emerald', 'finance.proofs*') + ['badge' => PaymentProof::where('status', 'pending')->count()]] : []),
                 ...(School::module('document_requests') ? [$item('Document requests to pay', 'finance.requests', 'file', 'Confirm document fees so the registrar can start', 'sky', 'finance.requests') + ['badge' => ServiceRequest::where('status', 'requested')->whereNotNull('account_charge_id')->count()]] : []),
                 ...(School::module('bookstore') ? [$item('Bookstore orders to pay', 'finance.bookstore', 'tag', 'Bookstore orders waiting for payment (walk-ins first)', 'amber', 'finance.bookstore') + ['badge' => self::ordersToPay()]] : []),
                 $crud('Fees', 'fee-items', 'tag', 'Tuition and other fees'),
@@ -328,7 +331,6 @@ class Nav
                 $item('Backups', 'backups.index', 'database', 'Save a copy of all data'),
                 $item('Database health', 'db-health.index', 'database', 'Table sizes, missing indexes and archiving old school years'),
                 $item('System health', 'system-health.index', 'database', 'Background jobs, backups, disk space and database size'),
-                $item(__('mobile.invites'), 'mobile.invites.index', 'qr', __('mobile.nav_hint')),
                 $item('Trash', 'trash.index', 'trash', 'Restore or permanently delete removed records'),
                 $item('Data and backups', 'data-settings.edit', 'history', 'How long backups, messages and the activity log are kept'),
                 ...(School::module('finance') ? [$item('Finance settings', 'finance-settings.edit', 'wallet', 'Discount policy and payment plan choice')] : []),

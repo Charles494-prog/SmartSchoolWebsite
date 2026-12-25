@@ -28,7 +28,7 @@
                     :steps="['Add each employee with their monthly salary in <b>Employees</b>.', 'Check the <b>Rates</b> (SSS, PhilHealth, Pag-IBIG, tax) are current.', 'Pick the period on the right and click <b>Run payroll</b>.', 'Review, adjust, approve, then generate payslips.']" /></div>
             @endforelse
         </section>
-        <form method="post" action="{{ route('payroll.store') }}" class="card h-fit space-y-3" x-data="{ busy: false }" x-on:submit="busy = true">@csrf
+        <form method="post" action="{{ route('payroll.store') }}" class="card h-fit space-y-3" x-data="{ busy: false }" x-on:submit="busy = true">@csrf @idem
             <h2 class="h2">Run payroll</h2>
             <ol class="flex gap-1 text-[11px] font-medium text-slate-500">@foreach(['Period', 'Review', 'Adjust', 'Approve', 'Payslips'] as $n => $s)<li class="flex-1"><span class="mb-1 block h-1.5 rounded-full {{ $n === 0 ? 'bg-brand-600' : 'bg-slate-200 dark:bg-slate-700' }}"></span>{{ $s }}</li>@endforeach</ol>
             <x-field name="period_start" label="Period start" type="date" :value="now()->startOfMonth()->toDateString()" required />

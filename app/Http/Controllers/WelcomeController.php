@@ -21,7 +21,7 @@ class WelcomeController extends Controller
     {
         $steps = ['hello' => 'Welcome', 'look' => 'Look & start page', 'menu' => 'Your menu'];
         if ($u->role === Role::STUDENT) {
-            $steps += ['classes' => 'My classes', 'parents' => 'Parents'];
+            $steps += (School::allows('classwork') ? ['classes' => 'My classes'] : []) + ['parents' => 'Parents'];
         }
         if ($u->role === Role::TEACHER) {
             $steps['teaching'] = 'Teaching';
@@ -66,9 +66,12 @@ class WelcomeController extends Controller
             'parent_name' => 'nullable|max:120', 'parent_phone' => 'nullable|max:30', 'parent_email' => 'nullable|email|max:150', 'parent_relationship' => 'nullable|max:40',
         ]);
         $hidden = array_values(array_diff(array_intersect($d['hidden'] ?? [], $labels), Nav::locked($u->role)));
-        $prefs = array_merge($u->preferences ?? [], [
-            'theme' => $d['theme'] ?? 'system', 'start' => in_array($d['start'] ?? '', $labels, true) ? $d['start'] : 'Home', 'hidden' => $hidden,
+        $paused = array_diff((array) $u->pref('hidden', []), $labels);
+        $classwork = School::allows('classwork') ? [
             'hide_turned_in' => $request->boolean('hide_turned_in'), 'todo_home' => $request->boolean('todo_home', true), 'live_reports' => $request->boolean('live_reports'),
+        ] : [];
+        $prefs = array_merge($u->preferences ?? [], $classwork, [
+            'theme' => $d['theme'] ?? 'system', 'start' => in_array($d['start'] ?? '', $labels, true) ? $d['start'] : 'Home', 'hidden' => array_values(array_unique([...$hidden, ...$paused])),
             'notify_submissions' => $request->boolean('notify_submissions', true),
             'notify_grades' => $request->boolean('notify_grades', true), 'notify_attendance' => $request->boolean('notify_attendance', true),
         ]);

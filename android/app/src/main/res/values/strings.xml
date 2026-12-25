@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">E-Skwela</string>
+    <string name="address_hint" translatable="false">192.168.1.10:8000</string>
+
+    <string name="start_title">Connect to your school</string>
+    <string name="scan_button">Scan the school’s QR code</string>
+    <string name="address_label">Or type the school address:</string>
+    <string name="connect">Connect</string>
+    <string name="cancel">Cancel</string>
+    <string name="try_again">Try again</string>
+    <string name="scan_again">Scan again</string>
+    <string name="change_address">Change the address</string>
+    <string name="change_school">Change school</string>
+    <string name="loading">Loading</string>
+
+    <string name="scan_hint">Point the camera at the school’s QR code</string>
+    <string name="scan_wrong_title">This is not an E-Skwela QR code</string>
+    <string name="scan_wrong_body">Ask your school for the E-Skwela QR code, then scan that one.</string>
+    <string name="camera_off_title">The camera is not allowed</string>
+    <string name="camera_off_body">Allow the camera for E-Skwela in your phone settings, or connect another way.</string>
+    <string name="open_settings">Open phone settings</string>
+    <string name="camera_broken_title">The camera did not open</string>
+    <string name="camera_broken_body">Another app may be using it. Close that app and scan again, or connect another way.</string>
+
+    <string name="checking_title">Looking for your school…</string>
+
+    <string name="confirm_title">Is this your school?</string>
+    <string name="confirm_body">Connect only if you know this school. Next, log in with your usual school account.</string>
+    <string name="confirm_replace">This replaces %1$s on this phone and logs you out of it.</string>
+    <string name="not_my_school">No, go back</string>
+
+    <string name="offline_title">No internet or Wi-Fi</string>
+    <string name="offline_body">Turn on Wi-Fi or mobile data, then try again.</string>
+    <string name="silent_title">We cannot reach your school</string>
+    <string name="silent_body">Are you on the school’s Wi-Fi? Choose it in your Wi-Fi settings. If you are already on it, ask the school office if the school computer is on.</string>
+    <string name="silent_public_body">Check your internet connection. If other websites open, the school’s website may be down. Try again later or ask the school office.</string>
+    <string name="wrong_title">Check the address</string>
+    <string name="wrong_body">This does not look like a school address. Type it exactly as the school gave it to you.</string>
+    <string name="unknown_title">We cannot find that address</string>
+    <string name="unknown_body">Check the spelling, or ask the school office for the address.</string>
+    <string name="other_title">This is not an E-Skwela school</string>
+    <string name="other_body">Something answered, but it is not E-Skwela. Ask the school office for the right QR code.</string>
+    <string name="https_title">This address is not safe to use</string>
+    <string name="https_body">A school address on the internet must start with https://. Type it again without http://, or ask the school office.</string>
+    <string name="cert_title">This connection is not safe</string>
+    <string name="cert_body">The school’s security certificate has a problem, so E-Skwela stopped. Check that your phone’s date is correct, then ask the school office.</string>
+    <string name="busy_title">The school computer is busy</string>
+    <string name="busy_body">Wait one minute, then try again.</string>
+
+    <string name="lost_title">Connection lost</string>
+    <string name="lost_send_note">If you were sending something, check that it was saved before you send it again.</string>
+    <string name="trying">Trying…</string>
+
+    <string name="change_title">Change school?</string>
+    <string name="change_body">You are connected to %1$s. Changing school logs you out of it on this phone. Nothing at the school is deleted.</string>
+    <string name="keep_school">Keep this school</string>
+
+    <string name="pick_title">Add a file</string>
+    <string name="pick_photo">Take a photo</string>
+    <string name="pick_file">Choose from this phone</string>
+    <string name="pick_failed">This phone has no app that can do that.</string>
+    <string name="photo_no_camera">Camera not allowed. You can choose a photo from this phone instead.</string>
+    <string name="page_no_camera">Camera not allowed. Allow it in your phone settings.</string>
+
+    <string name="download_started">Saving to Downloads…</string>
+    <string name="download_done">Saved to Downloads</string>
+    <string name="download_failed">The file was not saved. Check your connection and try again.</string>
+    <string name="download_unsupported">This file cannot be saved in the app. Open the school website in Chrome to get it.</string>
+    <string name="download_no_permission">The file was not saved. Allow storage for E-Skwela in your phone settings.</string>
+    <string name="open">Open</string>
+    <string name="settings">Settings</string>
+    <string name="no_viewer">No app on this phone can open this file. It is in your Downloads.</string>
+    <string name="link_blocked">E-Skwela blocked this link to keep you safe.</string>
+    <string name="step_1">Ask your school for the E-Skwela QR code</string>
+    <string name="step_2">Scan it with this phone</string>
+    <string name="step_3">Log in with your school account</string>
+    <string name="cannot_scan">Can’t scan?</string>
+    <string name="other_ways_title">Can’t scan the QR code?</string>
+    <string name="picture_body">If someone sent you the QR code in a chat, save the picture first, then choose it here.</string>
+    <string name="picture_button">Choose a picture of the QR code</string>
+    <string name="go_back">Go back</string>
+    <string name="picture_none_title">No QR code in that picture</string>
+    <string name="picture_none_body">Choose a clear picture that shows the whole QR code.</string>
+    <string name="picture_again">Choose another picture</string>
+    <string name="reading_title">Reading the picture…</string>
+    <string name="wifi_button">Open Wi-Fi settings</string>
+    <string name="not_wifi_title">This phone is not on Wi-Fi</string>
+    <string name="not_wifi_body">Connect this phone to the school’s Wi-Fi, then try again.</string>
+    <string name="other_ways">Connect another way</string>
+    <string name="step_1_number" translatable="false">1</string>
+    <string name="step_2_number" translatable="false">2</string>
+    <string name="step_3_number" translatable="false">3</string>
+    <string name="confirm_yes">Yes, connect</string>
+    <string name="https_qr_body">This QR code uses an unsafe address. Ask the school office for a new QR code.</string>
+    <string name="phones_off_title">Not available on phones</string>
+    <string name="phones_off_body">%1$s uses E-Skwela on school computers only. Ask the school office about phone access.</string>
+    <string name="scan_another">Scan another code</string>
+    <string name="login_path">/login</string>
+</resources>

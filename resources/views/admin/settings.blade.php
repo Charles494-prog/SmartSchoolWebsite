@@ -24,6 +24,8 @@
             ['library_fine_per_day', 'Late fine per day (₱)', 'number', null],
         ]],
     ];
+    $email = \App\Support\School::allows('email_notifications');
+    $developer = \App\Http\Controllers\DevController::visible();
 @endphp
 <x-layouts.app title="School settings" :hideErrorSummary="true">
     <style nonce="{{ \Illuminate\Support\Facades\Vite::cspNonce() }}">html body [data-chat-float] { bottom: 5.5rem; }</style>
@@ -35,7 +37,7 @@
             {{-- Section nav --}}
             <nav class="hidden lg:block">
                 <ul class="sticky top-24 space-y-0.5 text-sm">
-                    @foreach($sections + ['tuition' => ['Tuition'], 'periods' => ['Grading periods & honors'], 'personal' => ['Personal setup'], 'mode' => ['How E-Skwela runs'], 'email' => ['Email (SMTP)'], 'security' => ['Sign-in security'], 'admission' => ['Admission documents'], 'privacy' => ['Privacy notice']] as $id => [$title])
+                    @foreach($sections + ['tuition' => ['Tuition'], 'periods' => ['Grading periods & honors'], 'personal' => ['Personal setup'], 'mode' => ['How E-Skwela runs']] + ($email ? ['email' => ['Email (SMTP)'], 'security' => ['Sign-in security']] : []) + ['admission' => ['Admission documents'], 'privacy' => ['Privacy notice']] + ($developer ? ['developer' => ['Developer mode']] : []) as $id => [$title])
                         <li><a href="#{{ $id }}" class="block rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/5">{{ $title }}</a></li>
                     @endforeach
                     <li class="pt-3"><a href="{{ route('crud.index', 'school-years') }}" class="block rounded-lg px-3 py-2 text-slate-500 hover:bg-slate-100">School years →</a></li>
@@ -233,20 +235,24 @@
                             <p class="font-semibold" x-text="mode === 'hosted' ? 'Before switching to Online' : 'Before switching to the school network'"></p>
                             <ul class="mt-1 list-disc space-y-1 pl-5" x-show="mode === 'hosted'">
                                 <li><b>E-Skwela becomes fully online: everyone needs internet to use it.</b> If the school's internet is down, nobody can sign in – including teachers taking attendance and the gate scanner.</li>
-                                <li>New features turn on: parent and student accounts, the online application form, email alerts, <b>Email (SMTP)</b> settings and <b>two-step sign-in</b> (both below on this page).</li>
+                                <li>New features turn on: parents and students can log in from home, E-Skwela on phones, online payments, the online application form, <b>Email (SMTP)</b> settings and <b>two-step sign-in</b> (on this page after you save).</li>
                                 <li>Make a backup first (School setup → Backups).</li>
                                 <li>This turns on the online features. To reach E-Skwela from outside the school, it must also run on a web host – install it there with the Online option and restore your backup.</li>
                             </ul>
                             <a x-show="mode === 'hosted'" href="{{ route('help.go-online') }}" class="btn btn-sm mt-3 min-h-11 bg-white"><x-icon name="sparkles" class="h-4 w-4 text-violet-500" /> Step-by-step guide to go online</a>
-                            <ul class="mt-1 list-disc space-y-1 pl-5" x-show="mode !== 'hosted'">
-                                <li>Student and parent logins stop working; their data is kept.</li>
-                                <li>Online applications and email notices are turned off.</li>
-                            </ul>
+                            @foreach(array_diff(array_keys(\App\Support\School::MODES), [\App\Support\School::mode(), \App\Support\School::HOSTED]) as $other)
+                                @php $change = \App\Support\School::modeChange(\App\Support\School::mode(), $other); @endphp
+                                <ul class="mt-1 list-disc space-y-1 pl-5" x-show="mode === '{{ $other }}'" data-testid="mode-change-{{ $other }}">
+                                    <li>{{ __('modes.before_login') }}</li>
+                                    @if($change['hidden'])<li>{{ __('modes.before_hidden', ['items' => implode(', ', $change['hidden'])]) }}</li>@endif
+                                    @if($change['shown'])<li>{{ __('modes.before_shown', ['items' => implode(', ', $change['shown'])]) }}</li>@endif
+                                </ul>
+                            @endforeach
                         </div>
                     </div>
                 </section>
 
-                @php $online = \App\Support\School::allows('email_notifications'); @endphp
+                @if($email)
                 <section id="email" class="card scroll-mt-24 p-0">
                     <input type="hidden" name="mail_present" value="1">
                     <div class="border-b border-slate-100 px-6 py-5 dark:border-white/10">
@@ -254,9 +260,6 @@
                         <p class="mt-0.5 text-sm text-slate-500">The account E-Skwela sends email from: absence and late alerts, announcements, receipts and sign-in codes. Get these values from your email provider (Gmail with an app password, Brevo, Mailgun, your web host…).</p>
                     </div>
                     <div class="space-y-4 px-6 py-5">
-                        @unless($online)
-                            <p class="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600 dark:bg-white/5">Email works only in <b>Online</b> mode. You can fill this in now – it starts working when you switch to Online.</p>
-                        @endunless
                         <div class="grid gap-4 sm:grid-cols-[1fr_8rem_10rem]">
                             <x-field name="mail_host" label="SMTP server" :value="$S('mail_host')" placeholder="smtp.gmail.com" />
                             <x-field name="mail_port" label="Port" type="number" :value="$S('mail_port') ?: '587'" />
@@ -273,7 +276,7 @@
                             <x-field name="mail_from_name" label="Send from (name)" :value="$S('mail_from_name')" :placeholder="$S('school_name')" />
                         </div>
                         <div class="flex flex-wrap items-center gap-3">
-                            <button type="submit" form="test-email" class="btn btn-sm min-h-11" @disabled(! $online || ! \App\Support\SchoolMail::configured())>Send a test email to me</button>
+                            <button type="submit" form="test-email" class="btn btn-sm min-h-11" @disabled(! \App\Support\SchoolMail::configured())>Send a test email to me</button>
                             <span class="text-xs text-slate-500">Save changes first, then send a test.</span>
                         </div>
                     </div>
@@ -294,14 +297,16 @@
                         @endforeach
                         @error('two_step')<p class="field-error">{{ $message }}</p>@enderror
                         <a href="{{ route('settings.email-preview') }}" target="_blank" rel="noopener" class="link text-sm">Preview the sign-in code email →</a>
-                        @unless($twoAvailable)<p class="text-xs text-slate-500">Available after switching to <b>Online</b> and setting up <b>Email (SMTP)</b> above – otherwise nobody could receive their code.</p>@endunless
+                        @unless($twoAvailable)<p class="text-xs text-slate-500">Available after setting up <b>Email (SMTP)</b> above – otherwise nobody could receive their code.</p>@endunless
                     </div>
                 </section>
+
+                @endif
 
                 <section id="admission" class="card scroll-mt-24 p-0">
                     <div class="border-b border-slate-100 px-6 py-5 dark:border-white/10">
                         <h2 class="text-base font-semibold text-slate-900">Admission documents</h2>
-                        <p class="mt-0.5 text-sm text-slate-500">What families upload with an application. Required documents must be attached before the form can be sent.</p>
+                        <p class="mt-0.5 text-sm text-slate-500">What families attach to the application form. Required documents must be attached before the form can be sent.</p>
                     </div>
                     <div class="px-6 py-5"><x-document-requirements /></div>
                 </section>
@@ -381,5 +386,6 @@
             @endif
         </div>
     </section>
-    <form id="test-email" method="post" action="{{ route('settings.test-email') }}" class="hidden">@csrf</form>
+    @if($email)<form id="test-email" method="post" action="{{ route('settings.test-email') }}" class="hidden">@csrf</form>@endif
+    @includeWhen($developer, 'admin._developer')
 </x-layouts.app>

@@ -51,7 +51,7 @@
             <section class="card space-y-3">
                 <div><h2 class="font-semibold">{{ __('payments.step_test') }}</h2><p class="muted text-sm">{{ __('payments.step_test_help') }}</p></div>
                 @if($g->test_paid_at)<p class="text-sm font-medium text-emerald-700 dark:text-emerald-300">{{ __('payments.test_paid', ['when' => $g->test_paid_at->format('M j, Y')]) }}</p>@endif
-                <form method="post" action="{{ route('paymongo.test-payment') }}">@csrf<button class="btn" @disabled($g->mode !== 'test' || ! $g->ready('test'))>{{ __('payments.make_test_payment') }}</button></form>
+                <form method="post" action="{{ route('paymongo.test-payment') }}">@csrf @idem<button class="btn" @disabled($g->mode !== 'test' || ! $g->ready('test'))>{{ __('payments.make_test_payment') }}</button></form>
             </section>
         </div>
 

@@ -17,7 +17,7 @@
             <summary class="flex min-h-11 cursor-pointer items-center font-semibold">Post an adjustment</summary>
             <form method="post" action="{{ route('finance.adjust', $e) }}" class="mt-3 grid gap-3 sm:grid-cols-4" x-data="{ busy: false }"
                   data-confirm="Post this adjustment? It stays in the history and can only be undone by a reversal." data-confirm-verb="Post adjustment" x-on:submit="busy = true">
-                @csrf
+                @csrf @idem
                 <input type="hidden" name="request_key" value="{{ \Illuminate\Support\Str::random(32) }}">
                 <label class="block"><span class="label">Type</span>
                     <select name="direction" class="input min-h-11"><option value="reduce">Reduce balance (credit)</option><option value="add">Add to balance (debit)</option></select></label>
@@ -52,7 +52,7 @@
                             @if($isAdmin && $x->isReversible() && ! $x->reversal)
                                 <form method="post" action="{{ route('finance.reverse', $x) }}" x-data
                                       data-confirm="Reverse this adjustment? An opposite entry will be added." data-confirm-verb="Reverse adjustment" data-confirm-input="Why?" data-confirm-input-name="reason">
-                                    @csrf<input type="hidden" name="reason"><button class="min-h-11 px-2 text-xs text-slate-500 hover:text-rose-700">Reverse</button>
+                                    @csrf @idem<input type="hidden" name="reason"><button class="min-h-11 px-2 text-xs text-slate-500 hover:text-rose-700">Reverse</button>
                                 </form>
                             @endif
                         </td>

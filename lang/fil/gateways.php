@@ -15,7 +15,6 @@ return [
     'confirmation_manual_help' => 'Isa-scan ng pamilya ang QR code ninyo (GCash, Maya, bangko), tapos ipapadala ang reference number at screenshot. Iche-check ito ng cashier bago ibigay ang receipt.',
     'confirmation_both' => 'Pareho',
     'confirmation_both_help' => 'Ang pamilya ang pipili: instant online, o QR na may proof.',
-    'confirmation_lan' => 'Sa school network lang tumatakbo ang school na ito, kaya hindi ito maaabot ng webhooks ng PayMongo o PayPal. Mas mainam ang Manual. Puwede pa ring makumpirma ng PayPal ang bayad pagbalik ng pamilya sa E-Skwela.',
     'confirmation_superadmin_only' => 'Ang Superadmin lang ang puwedeng magpalit kung paano kinukumpirma ang payments.',
     'confirmation_locked' => 'Ang Superadmin lang ang puwedeng magpalit nito.',
     'confirmation_saved' => 'Na-save ang setting ng pagkumpirma ng payments.',

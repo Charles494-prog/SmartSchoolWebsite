@@ -51,8 +51,8 @@ class ServicesTest extends TestCase
         $reg = User::where('role', 'registrar')->first();
         $cashier = User::where('role', 'cashier')->first();
         // Registrar can't skip the payment step; finance can't confirm before it is paid.
-        $this->actingAs($reg)->post("/requests/{$req->id}", ['action' => 'start'])->assertStatus(422);
-        $this->actingAs($cashier)->post("/finance/document-requests/{$req->id}", ['action' => 'confirm_payment'])->assertStatus(422);
+        $this->actingAs($reg)->post("/requests/{$req->id}", ['action' => 'start'])->assertSessionHas('error', __('requests.err.order'));
+        $this->actingAs($cashier)->post("/finance/document-requests/{$req->id}", ['action' => 'confirm_payment'])->assertSessionHas('error', __('requests.err.unpaid'));
 
         $this->post("/finance/accounts/{$account->enrollment_id}/pay", ['amount' => $tor->fee, 'method' => 'cash', 'paid_on' => today()->toDateString(), 'pay_key' => 'order:'.$req->account_charge_id]);
         $this->assertTrue($cashier->notifications()->get()->contains(fn ($n) => str_contains(json_encode($n->data), 'please confirm')), 'finance told to confirm');
@@ -66,7 +66,7 @@ class ServicesTest extends TestCase
         $this->post("/requests/{$req->id}", ['action' => 'start'])->assertForbidden();
 
         $this->actingAs($reg);
-        $this->post("/requests/{$req->id}", ['action' => 'ready'])->assertStatus(422);   // out of order
+        $this->post("/requests/{$req->id}", ['action' => 'ready'])->assertSessionHas('error', __('requests.err.order'));   // out of order
         $this->post("/requests/{$req->id}", ['action' => 'start'])->assertSessionHas('ok');
         $this->post("/requests/{$req->id}", ['action' => 'ready'])->assertSessionHas('ok');
         $this->post("/requests/{$req->id}", ['action' => 'send_back'])->assertSessionHasErrors('note');

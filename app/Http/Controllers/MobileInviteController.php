@@ -2,113 +2,89 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\AuditLog;
-use App\Models\Enrollment;
-use App\Models\Guardian;
 use App\Models\MobileDevice;
 use App\Models\MobileLinkCode;
-use App\Models\SchoolYear;
-use App\Models\Section;
 use App\Models\Setting;
-use App\Models\User;
 use App\Services\MobileConnect;
 use App\Services\MobileHealth;
+use App\Support\PhoneAddress;
 use App\Support\Qr;
-use App\Support\Role;
 use App\Support\School;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Crypt;
+use Illuminate\Validation\ValidationException;
 
-/** Admin: mobile app invites (QR handouts), revocation, connected phones, settings and the health check. */
 class MobileInviteController extends Controller
 {
     public function index()
     {
-        $year = SchoolYear::current();
-
         return view('admin.mobile-invites', [
-            'codes' => MobileLinkCode::with('user')->whereNull('used_at')->whereNull('revoked_at')->where('expires_at', '>', now())->latest()->paginate(School::perPage(), ['*'], 'codes'),
-            'devices' => MobileDevice::with('user')->whereNull('revoked_at')->latest('last_seen_at')->paginate(School::perPage(), ['*'], 'devices'),
-            'sections' => $year ? Section::where('school_year_id', $year->id)->orderBy('name')->pluck('name', 'id') : collect(),
+            'phone' => PhoneAddress::status(),
+            'codes' => $this->waitingCodes()->count(),
+            'devices' => $this->connectedPhones()->count(),
         ]);
     }
 
-    /** Creates one code per chosen account and returns the printable handout. Plain codes exist only in this PDF. */
-    public function store(Request $request)
+    public function notice()
     {
-        $d = $request->validate([
-            'user_ids' => 'required_without:section_id|array|max:200',
-            'user_ids.*' => 'integer|exists:users,id',
-            'section_id' => 'nullable|integer|exists:sections,id',
-            'audience' => 'nullable|in:student,parent',
+        if (! PhoneAddress::canShowQr()) {
+            return $this->notReady();
+        }
+
+        return Pdf::loadView('pdf.phone-notice', [
+            'school' => School::name() ?: 'E-Skwela',
+            'address' => School::publicUrl(),
+            'qr' => Qr::dataUri(PhoneAddress::appUrl(), 600),
+            'wifiOnly' => PhoneAddress::wifiOnly(),
+            'audience' => PhoneAddress::audience(),
+        ])->setPaper('a4')->stream('e-skwela-on-phones.pdf');
+    }
+
+    public function picture()
+    {
+        if (! PhoneAddress::canShowQr()) {
+            return $this->notReady();
+        }
+
+        return response(Qr::png(PhoneAddress::appUrl()), 200, [
+            'Content-Type' => 'image/png',
+            'Content-Disposition' => 'attachment; filename="e-skwela-phone-qr.png"',
+            'Cache-Control' => 'no-store',
         ]);
-        $users = isset($d['section_id'])
-            ? $this->sectionUsers((int) $d['section_id'], $d['audience'] ?? 'parent')
-            : User::whereIn('id', $d['user_ids'])->get();
-        $users = $users->filter(fn ($u) => in_array($u->role, [Role::STUDENT, Role::PARENT], true) && $u->is_active)->values();
-        if ($users->isEmpty()) {
-            return back()->with('error', __('mobile.none_to_invite'));
+    }
+
+    public function hideCard(Request $request)
+    {
+        $request->user()->update(['preferences' => ['phone_card_hidden' => true] + ($request->user()->preferences ?? [])]);
+
+        return back()->with('ok', __('mobile.card_hidden'));
+    }
+
+    public function useAddress()
+    {
+        $address = PhoneAddress::suggestion();
+        if ($address === null) {
+            return back()->with('error', __('mobile.fix_none'));
         }
-        $slips = $users->map(function ($u) use ($request) {
-            [, $plain] = MobileConnect::createLinkCode($u, $request->user());
-            $url = MobileConnect::linkUrl($plain);
+        $this->saveAddress($address);
 
-            return ['name' => $u->name, 'code' => $plain, 'qr' => Qr::dataUri($url, 160)];
-        });
-        AuditLog::record('created', $request->user(), [], ['invites' => $users->count()], 'Printed mobile app invites');
-
-        return Pdf::loadView('pdf.mobile-invites', ['slips' => $slips, 'school' => School::name(), 'server' => School::publicUrl(), 'days' => MobileConnect::LINK_DAYS])
-            ->download('mobile-app-invites.pdf');
+        return back()->with('ok', __('mobile.fixed', ['address' => $address]));
     }
 
-    private function sectionUsers(int $sectionId, string $audience)
-    {
-        $year = SchoolYear::current();
-        $studentUserIds = Enrollment::where('section_id', $sectionId)->when($year, fn ($q) => $q->where('school_year_id', $year->id))
-            ->join('students', 'students.id', '=', 'enrollments.student_id');
-        if ($audience === 'student') {
-            return User::whereIn('id', $studentUserIds->whereNotNull('students.user_id')->pluck('students.user_id'))->get();
-        }
-        $studentIds = $studentUserIds->pluck('students.id');
-
-        return User::whereIn('id', Guardian::whereNotNull('user_id')->whereHas('students', fn ($q) => $q->whereIn('students.id', $studentIds))->pluck('user_id'))->get();
-    }
-
-    public function revoke(MobileLinkCode $code)
-    {
-        $code->update(['revoked_at' => now()]);
-
-        return back()->with('ok', __('mobile.invite_cancelled'));
-    }
-
-    public function revokeDevice(MobileDevice $device)
-    {
-        MobileConnect::revoke($device, 'admin');
-
-        return back()->with('ok', __('mobile.device_disconnected'));
-    }
-
-    /** Settings shown in the Mobile apps setup part. The relay key is stored encrypted and never shown again. */
     public function settings(Request $request)
     {
-        $d = $request->validate([
-            'public_url' => 'nullable|url:http,https|max:255',
-            'push_provider' => 'required|in:disabled,relay',
-            'push_relay_url' => 'nullable|required_if:push_provider,relay|url:https|max:255',
-            'push_relay_key' => 'nullable|string|max:255',
-        ]);
-        Setting::put('public_url', isset($d['public_url']) ? rtrim($d['public_url'], '/') : '');
-        Setting::put('push_provider', $d['push_provider']);
-        Setting::put('push_relay_url', $d['push_relay_url'] ?? '');
-        if (! empty($d['push_relay_key'])) {
-            Setting::put('push_relay_key', Crypt::encryptString($d['push_relay_key']));
+        $d = $request->validate(['public_url' => 'nullable|string|max:255'], ['public_url.*' => __('mobile.public_url_wrong')]);
+        $address = '';
+        if (trim($d['public_url'] ?? '') !== '') {
+            ['problem' => $problem, 'address' => $address] = PhoneAddress::read($d['public_url']);
+            if ($problem) {
+                throw ValidationException::withMessages(['public_url' => __('mobile.public_url_'.$problem)]);
+            }
         }
-        if ($d['push_provider'] === 'relay' && ! Setting::get('push_relay_key')) {
-            return back()->withErrors(['push_relay_key' => __('mobile.need_relay_key')])->withInput();
-        }
+        $this->saveAddress($address);
 
-        return back()->with('ok', __('mobile.saved'));
+        return back()->with('ok', __(PhoneAddress::canShowQr() ? 'mobile.saved' : 'mobile.saved_not_ready'));
     }
 
     public function check()
@@ -116,13 +92,47 @@ class MobileInviteController extends Controller
         return back()->with('mobile_health', MobileHealth::run());
     }
 
-    /** Opened from the QR when the app is not installed. Signed, so codes cannot be guessed through it. */
+    public function cancelInvites()
+    {
+        $this->waitingCodes()->get()->each->update(['revoked_at' => now()]);
+
+        return back()->with('ok', __('mobile.cancelled_all'));
+    }
+
+    public function disconnectPhones()
+    {
+        $this->connectedPhones()->get()->each(fn (MobileDevice $device) => MobileConnect::revoke($device, 'admin'));
+
+        return back()->with('ok', __('mobile.disconnected_all'));
+    }
+
     public function link(Request $request)
     {
         abort_unless($request->hasValidSignature(false), 403);
-        $code = (string) $request->query('code');
-        abort_unless(preg_match('/^\d+-[A-Z0-9]{5}-[A-Z0-9]{5}$/', $code), 404);
 
-        return view('public.mobile-link', ['code' => $code, 'server' => School::publicUrl(), 'school' => School::name()]);
+        return view('public.mobile-link', ['school' => School::name() ?: 'E-Skwela']);
+    }
+
+    private function saveAddress(string $address): void
+    {
+        Setting::put('public_url', '');
+        if ($address !== '' && School::publicUrl() !== $address) {
+            Setting::put('public_url', $address);
+        }
+    }
+
+    private function notReady()
+    {
+        return redirect()->route('mobile.invites.index')->with('error', __('mobile.print_blocked'));
+    }
+
+    private function waitingCodes(): Builder
+    {
+        return MobileLinkCode::whereNull('used_at')->whereNull('revoked_at')->where('expires_at', '>', now());
+    }
+
+    private function connectedPhones(): Builder
+    {
+        return MobileDevice::whereNull('revoked_at');
     }
 }

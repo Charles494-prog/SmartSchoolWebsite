@@ -65,6 +65,7 @@ return [
     'cash_turn_on' => 'I-on',
     'cash_turn_off' => 'I-off',
     'cash_saved' => 'Na-save ang setting ng cash na bayad.',
+    'cash_only_note' => 'Puwedeng magbayad ng cash sa cashier ng paaralan.',
     'cash_family_note' => 'Puwede ring magbayad ng cash sa cashier ng paaralan.',
     'overdue_online_or_cash' => 'Magbayad online sa ibaba o sa cashier.',
     'overdue_online' => 'Magbayad online sa ibaba.',

@@ -237,16 +237,22 @@ class PaymentGatewaysTest extends TestCase
         $this->assertSame($before, $account->payments()->count());
     }
 
-    public function test_lan_mode_keeps_paypal_only_and_warns(): void
+    public function test_school_network_modes_hide_gateways_and_keep_their_settings(): void
     {
         $this->paypalReady();
         PaymentGateway::paymongo()->update(['enabled' => true, 'mode' => 'test', 'test_public_key' => 'pk_test_abc123XYZ', 'test_secret_key' => 'sk_test_abc123XYZ', 'test_webhook_secret' => 'whsk_abc123']);
         Setting::put('payment_confirmation', 'instant');
         Setting::put('deployment_mode', School::HOSTED);
         $this->assertSame(['paymongo', 'paypal'], array_keys(Gateways::usable()));
-        Setting::put('deployment_mode', School::LAN_OUTBOUND);
-        $this->assertSame(['paypal'], array_keys(Gateways::usable()));
-        $this->actingAs($this->admin())->get('/setup-wizard/payments')->assertOk()->assertSee(__('gateways.confirmation_lan'));
+        foreach ([School::LAN, School::LAN_OUTBOUND] as $mode) {
+            Setting::put('deployment_mode', $mode);
+            $this->actingAs($this->admin())->get('/setup-wizard/payments')->assertNotFound();
+            $this->get('/settings/paypal')->assertNotFound();
+            $this->get('/settings/paymongo')->assertNotFound();
+        }
+        Setting::put('deployment_mode', School::HOSTED);
+        $this->get('/settings/paypal')->assertOk();
+        $this->assertSame(['paymongo', 'paypal'], array_keys(Gateways::usable()));
     }
 
     public function test_manual_mode_wizard_shows_channel_form(): void

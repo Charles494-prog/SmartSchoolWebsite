@@ -2,12 +2,17 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\HasSteps;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
 
 class PaymentProof extends Model
 {
+    use HasSteps;
+
+    public const TRANSITIONS = ['pending' => ['approved', 'rejected'], 'approved' => [], 'rejected' => []];
+
     protected $guarded = ['id'];
 
     /** Purpose can list several items – keep it within the column (120). */

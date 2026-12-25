@@ -15,6 +15,7 @@ return [
     'pay_now' => 'Pay on Payments',
     'no_payment' => 'No payment needed',
     'created_fee' => 'Requested. :amount was added to your balance. Pay online or at the cashier, then finance confirms it.',
+    'created_fee_at_school' => 'Requested. :amount was added to your balance. Pay at the cashier, then finance confirms it.',
     'created_free' => 'Requested. No payment needed – the registrar will start on it.',
     'step' => [
         'requested' => 'Requested',
@@ -32,6 +33,7 @@ return [
     ],
     'next' => [
         'pay' => 'Pay :amount online (Payments) or at the cashier. Finance confirms it, then the registrar starts.',
+        'pay_at_school' => 'Pay :amount at the cashier. Finance confirms it, then the registrar starts.',
         'wait_finance' => 'Payment received. Finance is confirming it – nothing to do for now.',
         'wait_registrar' => 'The registrar will start preparing it soon. Nothing to do for now.',
         'processing' => 'The registrar is preparing it. We will tell you when it is ready.',
@@ -88,6 +90,7 @@ return [
     'finance' => [
         'title' => 'Document requests to pay',
         'subtitle' => 'Families pay online or here at the cashier. When a fee is fully paid, confirm it so the registrar can start.',
+        'subtitle_at_school' => 'Families pay here at the cashier. When a fee is fully paid, confirm it so the registrar can start.',
         'fully_paid' => 'Fully paid',
         'unpaid' => ':amount unpaid',
         'take_payment' => 'Take payment',

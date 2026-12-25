@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="start_title">Kumonekta sa iyong paaralan</string>
+    <string name="scan_button">I-scan ang QR code ng paaralan</string>
+    <string name="address_label">O i-type ang address ng paaralan:</string>
+    <string name="connect">Kumonekta</string>
+    <string name="cancel">Kanselahin</string>
+    <string name="try_again">Subukan ulit</string>
+    <string name="scan_again">Mag-scan ulit</string>
+    <string name="change_address">Palitan ang address</string>
+    <string name="change_school">Magpalit ng paaralan</string>
+    <string name="loading">Naglo-load</string>
+
+    <string name="scan_hint">Itapat ang camera sa QR code ng paaralan</string>
+    <string name="scan_wrong_title">Hindi ito QR code ng E-Skwela</string>
+    <string name="scan_wrong_body">Hingin sa paaralan ang QR code ng E-Skwela, saka iyon ang i-scan.</string>
+    <string name="camera_off_title">Hindi pinayagan ang camera</string>
+    <string name="camera_off_body">Payagan ang camera para sa E-Skwela sa settings ng telepono, o kumonekta sa ibang paraan.</string>
+    <string name="open_settings">Buksan ang settings</string>
+    <string name="camera_broken_title">Hindi nagbukas ang camera</string>
+    <string name="camera_broken_body">Baka ginagamit ito ng ibang app. Isara ang app na iyon at mag-scan ulit, o kumonekta sa ibang paraan.</string>
+
+    <string name="checking_title">Hinahanap ang iyong paaralan…</string>
+
+    <string name="confirm_title">Ito ba ang iyong paaralan?</string>
+    <string name="confirm_body">Kumonekta lang kung kilala mo ang paaralang ito. Pagkatapos, mag-log in gamit ang dati mong school account.</string>
+    <string name="confirm_replace">Papalitan nito ang %1$s sa teleponong ito at mala-log out ka roon.</string>
+    <string name="not_my_school">Hindi, bumalik</string>
+
+    <string name="offline_title">Walang internet o Wi-Fi</string>
+    <string name="offline_body">Buksan ang Wi-Fi o mobile data, saka subukan ulit.</string>
+    <string name="silent_title">Hindi maabot ang iyong paaralan</string>
+    <string name="silent_body">Nakakonekta ka ba sa Wi-Fi ng paaralan? Piliin ito sa Wi-Fi settings. Kung nakakonekta ka na, itanong sa opisina ng paaralan kung bukas ang computer ng paaralan.</string>
+    <string name="silent_public_body">Tingnan ang iyong internet. Kung nagbubukas ang ibang website, baka may problema ang website ng paaralan. Subukan ulit mamaya o magtanong sa opisina ng paaralan.</string>
+    <string name="wrong_title">Tingnan ulit ang address</string>
+    <string name="wrong_body">Mukhang hindi ito address ng paaralan. I-type ito nang eksakto gaya ng ibinigay ng paaralan.</string>
+    <string name="unknown_title">Hindi makita ang address na iyan</string>
+    <string name="unknown_body">Tingnan ang baybay, o hingin sa opisina ng paaralan ang address.</string>
+    <string name="other_title">Hindi ito paaralang gumagamit ng E-Skwela</string>
+    <string name="other_body">May sumagot, pero hindi ito E-Skwela. Hingin sa opisina ng paaralan ang tamang QR code.</string>
+    <string name="https_title">Hindi ligtas gamitin ang address na ito</string>
+    <string name="https_body">Dapat nagsisimula sa https:// ang address ng paaralan sa internet. I-type ulit nang walang http://, o magtanong sa opisina ng paaralan.</string>
+    <string name="cert_title">Hindi ligtas ang koneksyong ito</string>
+    <string name="cert_body">May problema ang security certificate ng paaralan kaya huminto ang E-Skwela. Tingnan kung tama ang petsa ng telepono, saka magtanong sa opisina ng paaralan.</string>
+    <string name="busy_title">Abala ang computer ng paaralan</string>
+    <string name="busy_body">Maghintay ng isang minuto, saka subukan ulit.</string>
+
+    <string name="lost_title">Naputol ang koneksyon</string>
+    <string name="lost_send_note">Kung may ipinapadala ka, tingnan muna kung na-save ito bago magpadala ulit.</string>
+    <string name="trying">Sinusubukan…</string>
+
+    <string name="change_title">Magpalit ng paaralan?</string>
+    <string name="change_body">Nakakonekta ka sa %1$s. Kapag nagpalit ka, mala-log out ka roon sa teleponong ito. Walang mabubura sa paaralan.</string>
+    <string name="keep_school">Huwag palitan</string>
+
+    <string name="pick_title">Magdagdag ng file</string>
+    <string name="pick_photo">Kumuha ng litrato</string>
+    <string name="pick_file">Pumili mula sa teleponong ito</string>
+    <string name="pick_failed">Walang app sa teleponong ito na kayang gumawa niyan.</string>
+    <string name="photo_no_camera">Hindi pinayagan ang camera. Puwede kang pumili ng litrato mula sa teleponong ito.</string>
+    <string name="page_no_camera">Hindi pinayagan ang camera. Payagan ito sa settings ng telepono.</string>
+
+    <string name="download_started">Sine-save sa Downloads…</string>
+    <string name="download_done">Na-save sa Downloads</string>
+    <string name="download_failed">Hindi na-save ang file. Tingnan ang koneksyon at subukan ulit.</string>
+    <string name="download_unsupported">Hindi mase-save ang file na ito sa app. Buksan ang website ng paaralan sa Chrome para makuha ito.</string>
+    <string name="download_no_permission">Hindi na-save ang file. Payagan ang storage para sa E-Skwela sa settings ng telepono.</string>
+    <string name="open">Buksan</string>
+    <string name="settings">Settings</string>
+    <string name="no_viewer">Walang app na makakapagbukas ng file na ito. Nasa Downloads mo ito.</string>
+    <string name="link_blocked">Hinarang ng E-Skwela ang link na ito para ligtas ka.</string>
+    <string name="step_1">Humingi sa paaralan ng QR code ng E-Skwela</string>
+    <string name="step_2">I-scan ito gamit ang teleponong ito</string>
+    <string name="step_3">Mag-log in gamit ang iyong school account</string>
+    <string name="cannot_scan">Hindi ma-scan?</string>
+    <string name="other_ways_title">Hindi ma-scan ang QR code?</string>
+    <string name="picture_body">Kung may nagpadala sa iyo ng QR code sa chat, i-save muna ang larawan, saka piliin dito.</string>
+    <string name="picture_button">Pumili ng larawan ng QR code</string>
+    <string name="go_back">Bumalik</string>
+    <string name="picture_none_title">Walang QR code sa larawang iyon</string>
+    <string name="picture_none_body">Pumili ng malinaw na larawan na kita ang buong QR code.</string>
+    <string name="picture_again">Pumili ng ibang larawan</string>
+    <string name="reading_title">Binabasa ang larawan…</string>
+    <string name="wifi_button">Buksan ang Wi-Fi settings</string>
+    <string name="not_wifi_title">Wala sa Wi-Fi ang teleponong ito</string>
+    <string name="not_wifi_body">Ikonekta ang teleponong ito sa Wi-Fi ng paaralan, saka subukan ulit.</string>
+    <string name="other_ways">Kumonekta sa ibang paraan</string>
+    <string name="confirm_yes">Oo, kumonekta</string>
+    <string name="https_qr_body">Hindi ligtas ang address sa QR code na ito. Humingi ng bagong QR code sa opisina ng paaralan.</string>
+    <string name="phones_off_title">Hindi magagamit sa telepono</string>
+    <string name="phones_off_body">Sa mga computer ng paaralan lang ginagamit ng %1$s ang E-Skwela. Magtanong sa opisina ng paaralan tungkol sa paggamit sa telepono.</string>
+    <string name="scan_another">Mag-scan ng ibang code</string>
+    <string name="login_path">/login?lang=fil</string>
+</resources>

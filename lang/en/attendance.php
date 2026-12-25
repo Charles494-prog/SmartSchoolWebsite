@@ -54,4 +54,5 @@ return [
         'network' => 'Connection problem – try again',
     ],
     'queued_count' => '{1} :count scan waiting to send|[2,*] :count scans waiting to send',
+    'unsaved' => 'Not saved yet: :count',
 ];

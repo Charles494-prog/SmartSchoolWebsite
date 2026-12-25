@@ -83,7 +83,7 @@ class ClassworkTest extends TestCase
         config(['smartschool.dev' => true, 'smartschool.dev_password_hash' => Hash::make('secret-pass')]);
         $this->get('/dashboard')->assertDontSee('Developer mode');   // only the Superadmin sees dev tools
         $this->actingAs(User::where('role', 'admin')->first());
-        $this->get('/dashboard')->assertSee('Developer mode');
+        $this->get('/settings')->assertSee('Developer mode');
         $this->post('/dev/mode', ['mode' => 'lan'])->assertNotFound();   // locked until the password is given
         $this->post('/dev/unlock', ['password' => 'wrong'])->assertSessionHas('error');
         $this->post('/dev/unlock', ['password' => 'secret-pass'])->assertSessionHas('ok');

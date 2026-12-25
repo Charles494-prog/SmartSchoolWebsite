@@ -15,9 +15,11 @@ use App\Models\StudentAccount;
 use App\Notifications\GeneralNotice;
 use App\Services\Billing;
 use App\Services\Ledger;
+use App\Support\RowLock;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class FinanceController extends Controller
 {
@@ -133,7 +135,11 @@ class FinanceController extends Controller
             'reference' => 'nullable|required_unless:method,cash|max:60',
             'purpose' => 'nullable|max:255', 'pay_key' => 'nullable|max:255',
         ], ['amount.max' => 'Amount is more than the remaining balance ('.Billing::peso($a->balance()).').', 'reference.required_unless' => 'Enter the reference/check number.']);
-        $payment = DB::transaction(function () use ($a, $data) {
+        $payment = RowLock::transaction(function () use ($a, $data) {
+            RowLock::take($a);
+            if ($data['amount'] > $a->balance() + 0.001) {
+                throw ValidationException::withMessages(['amount' => 'Amount is more than the remaining balance ('.Billing::peso($a->balance()).').']);
+            }
             // The payment date is always the day it is recorded – never typed in.
             $p = $a->payments()->create(collect($data)->except('pay_key')->all() + ['paid_on' => today()->toDateString(), 'or_number' => Billing::nextOrNumber(), 'received_by' => auth()->id()]);
             Billing::allocate($p, $data['pay_key'] ?? null);

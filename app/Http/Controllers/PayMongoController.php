@@ -8,6 +8,7 @@ use App\Models\PaymentGateway;
 use App\Models\Student;
 use App\Services\Billing;
 use App\Services\Payments\Gateways;
+use App\Services\Payments\OpenCheckout;
 use App\Services\PayMongo;
 use App\Services\PayMongoError;
 use App\Support\ParentAccess;
@@ -108,7 +109,7 @@ class PayMongoController extends Controller
             return back()->withErrors(['test_payment' => __('payments.test_payment_needs_setup')]);
         }
         try {
-            [, $url] = (new PayMongo($g))->checkout(null, 100, __('payments.test_payment_item'), $request->user(),
+            $url = OpenCheckout::url(new PayMongo($g), false, null, 100, __('payments.test_payment_item'), $request->user(),
                 route('paymongo.edit'), route('paymongo.edit'), null, true);
         } catch (PayMongoError $e) {
             return back()->withErrors(['test_payment' => $e->getMessage()]);
@@ -142,7 +143,7 @@ class PayMongoController extends Controller
         }
         try {
             $success = $gateway === 'paypal' ? route('portal.paypal.return') : route('portal.account', ['paid' => 1]);
-            [, $url] = $g->checkout($account, (float) $d['amount'], ($d['purpose'] ?? null) ?: __('payments.default_purpose', ['name' => $student->first_name]),
+            $url = OpenCheckout::url($g, PaymentGateway::for($gateway)->mode === 'live', $account, (float) $d['amount'], ($d['purpose'] ?? null) ?: __('payments.default_purpose', ['name' => $student->first_name]),
                 $u, $success, route('portal.account'), $d['pay_key'] ?? null);
         } catch (PayMongoError $e) {
             return back()->withInput()->withErrors(['amount' => $e->getMessage()]);

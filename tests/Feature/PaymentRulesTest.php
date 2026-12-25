@@ -73,7 +73,7 @@ class PaymentRulesTest extends TestCase
         $this->actingAs($student->user)->post("/portal/services/{$student->id}", ['school_service_id' => $tor->id, 'copies' => 1]);
         $req = ServiceRequest::latest('id')->first();
         $this->actingAs(User::where('role', 'registrar')->first());
-        $req->update(['status' => 'processing']); // e.g. a request from before step tracking
+        ServiceRequest::withoutStepChecks(fn () => $req->update(['status' => 'processing'])); // e.g. a request from before step tracking
         $student->user->notifications()->delete();
         $this->post("/requests/{$req->id}/notify")->assertSessionHas('ok', fn ($m) => str_contains($m, 'being prepared'));
         $data = json_encode($student->user->notifications()->first()->data);

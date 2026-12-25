@@ -13,9 +13,11 @@ use App\Services\Billing;
 use App\Services\DocumentRequests;
 use App\Support\ParentAccess;
 use App\Support\Role;
+use App\Support\RowLock;
+use App\Support\School;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
  * Requests for documents/services (TOR, good moral, certificates…). The registrar sets them up with a fee;
@@ -56,7 +58,18 @@ class ServiceController extends Controller
         $d = $request->validate(['action' => 'required|in:start,ready,complete,send_back,decline', 'note' => 'nullable|required_if:action,send_back,decline|max:255'],
             ['note.required_if' => __('requests.err.reason')]);
 
-        return back()->with('ok', DocumentRequests::apply($req, $request->user(), $d['action'], $d['note'] ?? null));
+        return $this->step($request, $req, $d);
+    }
+
+    private function step(Request $request, ServiceRequest $req, array $d)
+    {
+        try {
+            return back()->with('ok', DocumentRequests::apply($req, $request->user(), $d['action'], $d['note'] ?? null));
+        } catch (HttpException $e) {
+            throw_if($e->getStatusCode() !== 422 || $request->expectsJson(), $e);
+
+            return back()->with('error', $e->getMessage());
+        }
     }
 
     // ------------------------------------------------------------ finance
@@ -76,7 +89,7 @@ class ServiceController extends Controller
         $d = $request->validate(['action' => 'required|in:confirm_payment,decline', 'note' => 'nullable|required_if:action,decline|max:255'],
             ['note.required_if' => __('requests.err.reason')]);
 
-        return back()->with('ok', DocumentRequests::apply($req, $request->user(), $d['action'], $d['note'] ?? null));
+        return $this->step($request, $req, $d);
     }
 
     /** Tell the student and their parents where the request is: being prepared, or ready (and whether it still needs paying). */
@@ -143,7 +156,7 @@ class ServiceController extends Controller
         $en = $student->currentEnrollment();
         abort_if($total > 0 && ! $en, 422, 'You are not enrolled this school year – ask the registrar.');
         $account = $total > 0 ? Billing::accountFor($en) : $en?->account;
-        DB::transaction(function () use ($d, $service, $student, $u, $total, $account) {
+        RowLock::transaction(function () use ($d, $service, $student, $u, $total, $account) {
             // Free documents skip the payment step and go straight to the registrar.
             $req = ServiceRequest::create($d + ['student_id' => $student->id, 'requested_by' => $u->id, 'status' => $total > 0 ? 'requested' : 'paid']);
             if ($total > 0) {
@@ -154,6 +167,6 @@ class ServiceController extends Controller
         Notification::send(User::whereIn('role', [Role::REGISTRAR, Role::ADMIN])->where('is_active', true)->get(),
             new GeneralNotice('New request: '.$service->name, $student->full_name, route('services.manage', [], false)));
 
-        return redirect()->route('portal.requests')->with('ok', $total > 0 ? __('requests.created_fee', ['amount' => Billing::peso($total)]) : __('requests.created_free'));
+        return redirect()->route('portal.requests')->with('ok', $total > 0 ? __(School::payText('requests.created_fee'), ['amount' => Billing::peso($total)]) : __('requests.created_free'));
     }
 }

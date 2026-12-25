@@ -3,12 +3,15 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Models\Concerns\HasSteps;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Payroll extends Model
 {
-    use Auditable;
+    use Auditable, HasSteps;
+
+    public const TRANSITIONS = ['draft' => ['finalized'], 'finalized' => ['paid'], 'paid' => []];
 
     protected $guarded = ['id'];
 

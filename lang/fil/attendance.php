@@ -54,4 +54,5 @@ return [
         'network' => 'May problema sa connection – subukan ulit',
     ],
     'queued_count' => '{1} :count scan na naghihintay ipadala|[2,*] :count scan na naghihintay ipadala',
+    'unsaved' => 'Hindi pa naka-save: :count',
 ];

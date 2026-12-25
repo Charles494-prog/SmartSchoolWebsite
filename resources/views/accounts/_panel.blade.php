@@ -15,7 +15,7 @@
     <dl class="grid grid-cols-3 gap-2 text-sm">
         <div><dt class="muted">Last sign-in</dt><dd>{{ $sum['last_login_at'] ? $sum['last_login_at']->format('M j, Y').' '.ampm($sum['last_login_at']->format('H:i')) : 'Never' }}</dd></div>
         <div><dt class="muted">Web sessions</dt><dd>{{ $sum['sessions'] }}</dd></div>
-        <div><dt class="muted">App devices</dt><dd>{{ $sum['tokens'] }}</dd></div>
+        @if(\App\Support\School::allows('mobile_app'))<div><dt class="muted">App devices</dt><dd>{{ $sum['tokens'] }}</dd></div>@endif
     </dl>
     @if($account->must_change_password)<p class="muted text-sm">Must choose a new password at next sign-in.</p>@endif
 
@@ -25,7 +25,7 @@
             @if($canEmail)<label class="mb-1 flex min-h-11 items-center gap-2 text-sm"><input type="checkbox" name="email" value="1"> Email it instead of showing it</label>@endif
             <button class="btn w-full min-h-11">Reset password</button>
         </form>
-        <form method="post" action="{{ route('accounts.signout', $account) }}" data-confirm="Sign this person out of all devices and the mobile app?" data-confirm-verb="Sign out all devices">
+        <form method="post" action="{{ route('accounts.signout', $account) }}" data-confirm="Sign this person out of E-Skwela on every computer and phone?" data-confirm-verb="Sign out all devices">
             @csrf
             <button class="btn w-full min-h-11" @disabled($sum['sessions'] + $sum['tokens'] === 0 && ! $account->last_login_at)>Sign out all devices</button>
         </form>

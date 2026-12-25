@@ -109,7 +109,7 @@ return [
 
         'parent_grades' => ['title' => 'Tingnan ang grades ng anak mo', 'why' => 'Lalabas dito ang grades kapag na-approve na ng school.', 'steps' => ['Buksan ang Grades.', 'Piliin ang subject.', 'Buksan ang report card sa dulo ng term.']],
         'parent_attendance' => ['title' => 'Tingnan ang attendance', 'why' => 'Alam mo bawat araw kung present, late o absent ang anak mo.', 'steps' => ['Buksan ang Attendance.', 'Tingnan ang buwan.', 'I-message ang adviser kung may mali.']],
-        'parent_payments' => ['title' => 'I-check ang balance at magbayad', 'why' => 'Makita ang dapat bayaran at itago ang receipts.', 'steps' => ['Buksan ang Payments.', 'I-check ang balance at due dates.', 'Magbayad sa cashier o online, tapos itago ang receipt.']],
+        'parent_payments' => ['title' => 'I-check ang balance at magbayad', 'why' => 'Makita ang dapat bayaran at itago ang receipts.', 'steps' => ['Buksan ang Payments.', 'I-check ang balance at due dates.', 'Magbayad sa cashier o online, tapos itago ang receipt.'], 'steps_at_school' => ['Buksan ang Payments.', 'I-check ang balance at due dates.', 'Magbayad sa cashier, tapos itago ang receipt.']],
 
         'student_classes' => ['title' => 'Gawin ang classwork mo', 'why' => 'Dito nagpo-post ang teachers ng gawain at announcements.', 'steps' => ['Buksan ang My classes.', 'Buksan ang klase.', 'Buksan ang gawain, gawin, at i-turn in.']],
         'student_grades' => ['title' => 'Tingnan ang grades mo', 'why' => 'Lalabas ang scores kapag na-post na ng teacher.', 'steps' => ['Buksan ang Grades.', 'Pumili ng subject para makita ang bawat score.']],

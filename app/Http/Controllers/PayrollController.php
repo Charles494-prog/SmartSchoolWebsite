@@ -6,6 +6,7 @@ use App\Models\Employee;
 use App\Models\Payroll;
 use App\Models\PayrollItem;
 use App\Services\Payroll as Calc;
+use App\Support\RowLock;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -22,10 +23,14 @@ class PayrollController extends Controller
         $data = $request->validate(['period_start' => 'required|date', 'period_end' => 'required|date|after_or_equal:period_start']);
         $days = Carbon::parse($data['period_start'])->diffInDays($data['period_end']) + 1;
         $fraction = $days <= 16 ? 0.5 : 1.0;
-        $p = Payroll::create($data + ['prepared_by' => auth()->id()]);
-        foreach (Employee::where('status', 'active')->get() as $e) {
-            $p->items()->create(['employee_id' => $e->id] + Calc::compute($e->monthly_salary, $fraction));
-        }
+        $p = RowLock::transaction(function () use ($data, $fraction) {
+            $p = Payroll::create($data + ['prepared_by' => auth()->id()]);
+            foreach (Employee::where('status', 'active')->get() as $e) {
+                $p->items()->create(['employee_id' => $e->id] + Calc::compute($e->monthly_salary, $fraction));
+            }
+
+            return $p;
+        });
 
         return redirect()->route('payroll.show', $p)->with('ok', 'Payroll generated ('.($fraction < 1 ? 'semi-monthly' : 'monthly').'). Review the amounts, then finalize.');
     }
@@ -70,8 +75,7 @@ class PayrollController extends Controller
     /** Approved payroll handed out: mark it paid (amounts stay as approved). */
     public function markPaid(Payroll $payroll)
     {
-        abort_unless($payroll->status === 'finalized', 409, 'Approve the payroll first.');
-        $payroll->update(['status' => 'paid']);
+        $payroll->moveTo('paid');
 
         return back()->with('ok', 'Payroll marked as paid.');
     }
@@ -91,23 +95,29 @@ class PayrollController extends Controller
         abort_unless($item->payroll->status === 'draft', 403, 'This payroll is already approved.');
         $data = $request->validate(collect(['basic_pay', 'allowances', 'sss', 'philhealth', 'pagibig', 'withholding_tax', 'other_deductions'])->mapWithKeys(fn ($f) => [$f => 'required|numeric|min:0'])->all());
         $data['net_pay'] = round($data['basic_pay'] + $data['allowances'] - $data['sss'] - $data['philhealth'] - $data['pagibig'] - $data['withholding_tax'] - $data['other_deductions'], 2);
-        $item->update($data);
+        $payroll = $item->payroll;
+        RowLock::transaction(function () use ($item, $payroll, $data) {
+            RowLock::take($payroll, $item);
+            abort_unless($payroll->status === 'draft', 403, 'This payroll is already approved.');
+            $item->update($data);
+        });
 
         return back()->with('ok', 'Updated '.$item->employee->full_name.'.');
     }
 
     public function finalize(Payroll $payroll)
     {
-        abort_unless($payroll->status === 'draft', 409);
-        $payroll->update(['status' => 'finalized']);
+        $payroll->moveTo('finalized');
 
         return back()->with('ok', 'Payroll approved. Payslips can now be generated.');
     }
 
     public function destroy(Payroll $payroll)
     {
-        abort_unless($payroll->status === 'draft', 403);
-        $payroll->delete();
+        RowLock::transaction(function () use ($payroll) {
+            abort_unless(RowLock::take($payroll)->status === 'draft', 403);
+            $payroll->delete();
+        });
 
         return redirect()->route('payroll.index')->with('ok', 'Draft payroll deleted.');
     }

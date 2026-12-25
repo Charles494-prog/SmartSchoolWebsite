@@ -65,6 +65,7 @@ return [
     'cash_turn_on' => 'Turn on',
     'cash_turn_off' => 'Turn off',
     'cash_saved' => 'Cash payment setting saved.',
+    'cash_only_note' => 'You can pay in cash at the school cashier.',
     'cash_family_note' => 'You can also pay in cash at the school cashier.',
     'overdue_online_or_cash' => 'Pay online below or at the cashier.',
     'overdue_online' => 'Please pay online below.',

@@ -18,7 +18,7 @@
                     @if($p->note)<p class="mt-1 text-sm text-rose-600">{{ $p->note }}</p>@endif
                 </div>
                 @if($p->status === 'pending')
-                    <form method="post" action="{{ route('finance.proofs.review', $p) }}" class="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-col sm:items-stretch" x-data="{ no: false }">@csrf
+                    <form method="post" action="{{ route('finance.proofs.review', $p) }}" class="flex w-full flex-wrap items-center gap-2 sm:w-auto sm:flex-col sm:items-stretch" x-data="{ no: false }">@csrf @idem
                         <button name="action" value="approve" class="btn btn-primary">Approve &amp; issue receipt</button>
                         <button type="button" class="btn" x-show="!no" x-on:click="no = true">Not accepted…</button>
                         <div x-show="no" x-cloak class="space-y-2"><input name="note" class="input" placeholder="Why? e.g. amount not received"><button name="action" value="reject" class="btn w-full text-rose-600">Send</button></div>

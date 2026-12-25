@@ -1,6 +1,6 @@
 <x-layouts.app :title="'Forms · '.$section->label()">
     <x-page-header :title="'Official forms'" :subtitle="$section->label().' · S.Y. '.$section->schoolYear?->name"
-        :back="$back ? route('assignments.class', $back) : route('dashboard')" :backLabel="$back ? 'Back to class' : 'Home'" />
+        :back="$back ? route(\App\Support\School::allows('classwork') ? 'assignments.class' : 'gradebook.show', $back) : route('dashboard')" :backLabel="$back ? 'Back to class' : 'Home'" />
 
     @if(! $adviser)
         <x-empty icon="file" title="Only the adviser makes these forms"

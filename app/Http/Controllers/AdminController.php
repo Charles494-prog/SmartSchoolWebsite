@@ -16,6 +16,7 @@ use App\Support\BrandColor;
 use App\Support\GradeComponents;
 use App\Support\GradeScale;
 use App\Support\IdPattern;
+use App\Support\Nav;
 use App\Support\PerRequest;
 use App\Support\School;
 use App\Support\SchoolMail;
@@ -75,7 +76,8 @@ class AdminController extends Controller
         if ($request->boolean('locked_present')) {
             $locked = collect((array) $request->input('locked', []))->map(fn ($l) => array_values(array_filter((array) $l, 'is_string')))->all();
             foreach (['teacher', 'student', 'parent', 'registrar', 'cashier', 'guard', 'nurse', 'guidance', 'librarian', 'hr'] as $role) {
-                $locked[$role] ??= [];
+                $shown = collect(Nav::full(new User(['role' => $role])))->flatten(1)->pluck('label')->all();
+                $locked[$role] = array_values(array_unique([...$locked[$role] ?? [], ...array_diff(Nav::locked($role), $shown, ['Home', 'How it works'])]));
             }
             Setting::put('locked_features', json_encode($locked));
         }
@@ -98,6 +100,7 @@ class AdminController extends Controller
             PerRequest::forget('school.periods'); // bulk update fires no model events
         }
         if (isset($data['deployment_mode']) && $data['deployment_mode'] !== School::mode()) {
+            $switched = ' '.School::modeMessage(School::mode(), $data['deployment_mode']);
             Setting::put('deployment_mode', $data['deployment_mode']);
         }
         if (isset($data['school_type'])) {
@@ -124,15 +127,12 @@ class AdminController extends Controller
 
         $darkened = ! empty($data['brand_color']) && BrandColor::base($data['brand_color'])[1] ? ' '.__('settings.brand_darkened', ['hex' => strtoupper(BrandColor::base($data['brand_color'])[0])]) : '';
 
-        return back()->with('ok', 'Settings saved.'.$darkened);
+        return back()->with('ok', 'Settings saved.'.$darkened.($switched ?? ''));
     }
 
     /** Sends a test email with the saved SMTP settings to the signed-in admin. */
     public function testEmail(Request $request)
     {
-        if (! School::allows('email_notifications')) {
-            return back()->with('error', 'Email is only available when E-Skwela runs Online.');
-        }
         if (! SchoolMail::configured()) {
             return back()->with('error', 'Save the email (SMTP) settings first.');
         }

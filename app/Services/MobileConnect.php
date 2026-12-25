@@ -7,10 +7,8 @@ use App\Models\MobileDevice;
 use App\Models\MobileLinkCode;
 use App\Models\MobileRefreshToken;
 use App\Models\User;
-use App\Support\School;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\PersonalAccessToken;
@@ -156,13 +154,5 @@ class MobileConnect
         });
 
         return $result ?? $fail();
-    }
-
-    /** Signed link printed as the QR; the app reads server + code from it. */
-    public static function linkUrl(string $plain): string
-    {
-        $path = URL::temporarySignedRoute('mobile.link', now()->addDays(self::LINK_DAYS), ['code' => $plain], false);
-
-        return rtrim(School::publicUrl(), '/').$path;
     }
 }

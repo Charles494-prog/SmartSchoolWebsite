@@ -51,20 +51,20 @@
 
             @php
                 // The student chose who pays: with "my parent pays" the student account shows no Pay buttons.
-                $online = \App\Support\School::allows('parent_accounts') && ($canPay ?? true);
+                $online = \App\Support\School::module('online_payments') && ($canPay ?? true);
+                $gateways = $a->balance() > 0 && $online ? \App\Services\Payments\Gateways::usable() : [];
                 $channels = $online && \App\Support\PaymentConfirmation::manual() ? \App\Models\PaymentChannel::where('is_active', true)->orderBy('name')->get() : collect();
                 $proofs = \App\Models\PaymentProof::with('channel')->where('student_account_id', $a->id)->latest()->take(5)->get();
                 $next = $a->installments->sortBy('due_on')->first(fn ($i) => $i->due_on->isPast() || true);
                 $suggest = $a->overdueAmount() > 0 ? $a->overdueAmount() : min($a->balance(), (float) ($a->installments->first()?->amount ?? $a->balance()));
             @endphp
             @if($a->overdueAmount() > 0)<p class="mt-3 rounded-lg bg-red-50 p-3 text-sm font-semibold text-red-800">Overdue: {{ \App\Services\Billing::peso($a->overdueAmount()) }}. {{ $channels->isNotEmpty() ? (\App\Support\PaymentMethods::cashOn() ? __('payments.overdue_online_or_cash') : __('payments.overdue_online')) : __('payments.overdue_cash') }}</p>@endif
-            @if($a->balance() > 0 && \App\Support\PaymentMethods::cashOn())<p class="mt-3 text-sm text-slate-600 dark:text-slate-400">{{ __('payments.cash_family_note') }}</p>@endif
+            @if($a->balance() > 0 && \App\Support\PaymentMethods::cashOn())<p class="mt-3 text-sm text-slate-600 dark:text-slate-400">{{ __($gateways || $channels->isNotEmpty() ? 'payments.cash_family_note' : 'payments.cash_only_note') }}</p>@endif
 
             @if(! ($canPay ?? true))<p class="mt-3 text-sm text-slate-600 dark:text-slate-400">{{ __('parents.not_allowed_pay') }}</p>@endif
             @if(request()->boolean('paid'))<p class="mt-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-200" role="status">{{ __('payments.returned') }}</p>@endif
-            @php $gateways = $a->balance() > 0 && $online && \App\Support\School::module('online_payments') ? \App\Services\Payments\Gateways::usable() : []; @endphp
             @if($gateways)
-                <form method="post" action="{{ route('portal.gateway', [$child, array_key_first($gateways)]) }}" class="mt-4 space-y-3 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900" data-testid="gateway-pay">@csrf
+                <form method="post" action="{{ route('portal.gateway', [$child, array_key_first($gateways)]) }}" class="mt-4 space-y-3 rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900" data-testid="gateway-pay">@csrf @idem
                     <div><h3 class="font-semibold">{{ __('payments.pay_online') }}</h3><p class="text-sm text-slate-600 dark:text-slate-400">{{ __('gateways.pay_online_help') }}</p></div>
                     <label class="block text-sm"><span class="font-medium">{{ __('payments.amount') }}</span>
                         <input type="number" name="amount" step="0.01" min="20" max="{{ $a->balance() }}" value="{{ old('amount', number_format($suggest, 2, '.', '')) }}" class="input mt-1 w-full tabular-nums" required></label>
@@ -119,7 +119,7 @@
                         <div class="mr-auto"><h2 class="text-lg font-semibold">Pay online</h2><p class="text-sm text-slate-500">Pay by GCash or bank, then send the receipt. The cashier confirms it and the official receipt appears here.</p></div>
                         <button type="button" class="btn btn-primary" x-show="!open" x-on:click="open = true">Make a payment</button>
                     </div>
-                    <form x-show="open" x-cloak method="post" action="{{ route('portal.pay', $child) }}" enctype="multipart/form-data" class="border-t border-slate-100 dark:border-slate-800">@csrf
+                    <form x-show="open" x-cloak method="post" action="{{ route('portal.pay', $child) }}" enctype="multipart/form-data" class="border-t border-slate-100 dark:border-slate-800">@csrf @idem
                         <input type="hidden" name="amount" :value="amount.toFixed(2)"><input type="hidden" name="purpose" :value="purpose"><input type="hidden" name="pay_key" :value="pick">
                         {{-- steps header --}}
                         <ol class="flex border-b border-slate-100 text-sm dark:border-slate-800">

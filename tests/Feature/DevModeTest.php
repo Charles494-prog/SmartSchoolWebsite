@@ -30,7 +30,7 @@ class DevModeTest extends TestCase
         $this->assertTrue(AuditLog::where('action', 'impersonate')->where('user_id', $admin->id)->exists());
 
         // reloads keep the bar and the switcher
-        $this->get('/dashboard')->assertOk()->assertSee('Return to Superadmin')->assertSee('Developer mode');
+        $this->get('/dashboard')->assertOk()->assertSee('Return to Superadmin')->assertDontSee('Developer mode');
         $this->get('/dashboard')->assertSee('Viewing as');
         // can switch again while viewing as the teacher
         $this->post('/dev/login', ['user_id' => User::where('role', 'cashier')->first()->id])->assertRedirect('/');
@@ -38,7 +38,31 @@ class DevModeTest extends TestCase
         $this->post('/dev/back')->assertRedirect('/');
         $this->assertAuthenticatedAs($admin);
         $this->assertTrue(AuditLog::where('action', 'impersonate_end')->exists());
-        $this->get('/dashboard')->assertDontSee('Return to Superadmin');
+        $this->get('/dashboard')->assertDontSee('Return to Superadmin')->assertDontSee('Developer mode');
+        $this->get('/settings')->assertOk()->assertSee('data-testid="developer-mode"', false)->assertSee('View as another account')->assertSee('Restart the setup wizard');
+    }
+
+    public function test_section_in_settings_is_locked_until_the_password_is_right_and_missing_when_dev_is_off(): void
+    {
+        $admin = User::where('role', 'admin')->first();
+        $this->actingAs($admin)->get('/settings')->assertSee('Developer password')->assertDontSee('View as another account');
+        $this->from('/settings')->post('/dev/unlock', ['password' => 'nope'])->assertRedirect('/settings#developer')->assertSessionHas('error');
+        $this->post('/dev/mode', ['mode' => 'lan'])->assertNotFound();
+        config(['smartschool.dev' => false]);
+        $this->get('/settings')->assertOk()->assertDontSee('Developer mode');
+        $this->post('/dev/unlock', ['password' => 'devpw'])->assertNotFound();
+        $this->withSession(['dev_unlocked' => true, 'dev_real_user_id' => $admin->id])->post('/dev/mode', ['mode' => 'lan'])->assertNotFound();
+    }
+
+    public function test_switching_mode_says_what_was_hidden_and_shown_again(): void
+    {
+        $this->actingAs(User::where('role', 'admin')->first())->post('/dev/unlock', ['password' => 'devpw']);
+        $this->from('/settings')->post('/dev/mode', ['mode' => 'lan'])->assertRedirect('/settings#developer');
+        $this->assertStringContainsString('Hidden now: E-Skwela on phones, Online payments, Class cards and quizzes', session('ok'));
+        $this->get('/settings')->assertSee('Offline (LAN)')->assertDontSee(route('mobile.invites.index'), false);
+        $this->post('/dev/mode', ['mode' => 'hosted']);
+        $this->assertStringContainsString('Shown again: E-Skwela on phones, Online payments', session('ok'));
+        $this->get('/settings')->assertSee(route('mobile.invites.index'), false);
     }
 
     public function test_non_superadmin_cannot_start_impersonation(): void
@@ -65,6 +89,7 @@ class DevModeTest extends TestCase
         $this->post('/dev/login', ['user_id' => User::where('role', 'teacher')->first()->id]);
         $this->post('/logout');
         $this->assertGuest();
-        $this->actingAs($admin)->get('/dashboard')->assertDontSee('Return to Superadmin')->assertSee('Developer mode');
+        $this->actingAs($admin)->get('/dashboard')->assertDontSee('Return to Superadmin');
+        $this->get('/settings')->assertSee('Developer mode');
     }
 }

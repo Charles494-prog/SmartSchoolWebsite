@@ -31,7 +31,7 @@ class SetupWizardShellTest extends TestCase
             ->assertDontSee('data-testid="wizard-rail"', false); // the welcome is a calm page without the step rail
         $this->actingAs($this->admin)->get('/setup-wizard/connect')->assertOk()
             ->assertSee('data-testid="wizard-rail"', false)
-            ->assertSee('How E-Skwela runs')->assertSee('Mobile apps');
+            ->assertSee('How E-Skwela runs')->assertSee('E-Skwela on phones');
 
         foreach (['teacher', 'registrar', 'cashier', 'parent', 'student'] as $role) {
             $u = User::where('role', $role)->first();

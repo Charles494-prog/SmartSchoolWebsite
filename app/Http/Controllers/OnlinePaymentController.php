@@ -15,10 +15,10 @@ use App\Support\PaymentConfirmation;
 use App\Support\PaymentMethods;
 use App\Support\PayOptions;
 use App\Support\Role;
+use App\Support\RowLock;
 use App\Support\SafeImage;
 use App\Support\School;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
@@ -129,10 +129,29 @@ class OnlinePaymentController extends Controller
         if (PayOptions::clashesWithPending($account, $d['pay_key'] ?? null)) {
             return back()->withInput()->withErrors(['pay_key' => 'You already sent a payment for this. Please wait until Finance accepts or rejects it.']);
         }
-        $proof = $account->hasMany(PaymentProof::class, 'student_account_id')->create([
-            'payment_channel_id' => $d['payment_channel_id'], 'amount' => $d['amount'], 'reference' => $d['reference'], 'paid_on' => today()->toDateString(), 'purpose' => $d['purpose'] ?? null, 'pay_key' => $d['pay_key'] ?? null,
-            'screenshot_path' => SafeImage::store($request->file('screenshot'), 'payment-proofs', 'screenshot'), 'submitted_by' => $u->id,
-        ]);
+        $shot = SafeImage::store($request->file('screenshot'), 'payment-proofs', 'screenshot');
+        $proof = RowLock::transaction(function () use ($account, $d, $shot, $u) {
+            RowLock::take($account);
+            if (PayOptions::clashesWithPending($account, $d['pay_key'] ?? null)) {
+                return 'pending';
+            }
+            if ($d['amount'] > $account->balance() + 0.001) {
+                return 'over';
+            }
+
+            return PaymentProof::create(['student_account_id' => $account->id,
+                'payment_channel_id' => $d['payment_channel_id'], 'amount' => $d['amount'], 'reference' => $d['reference'], 'paid_on' => today()->toDateString(), 'purpose' => $d['purpose'] ?? null, 'pay_key' => $d['pay_key'] ?? null,
+                'screenshot_path' => $shot, 'submitted_by' => $u->id,
+            ]);
+        });
+        if (is_string($proof)) {
+            Storage::disk('local')->delete($shot);
+            if ($proof === 'over') {
+                return back()->withInput()->withErrors(['amount' => 'That is more than the remaining balance ('.Billing::peso($account->balance()).').']);
+            }
+
+            return back()->withInput()->withErrors(['pay_key' => 'You already sent a payment for this. Please wait until Finance accepts or rejects it.']);
+        }
         AdminAlerts::send('payment_proof', User::whereIn('role', [Role::CASHIER, Role::ADMIN])->where('is_active', true)->get(),
             new GeneralNotice('Online payment to check', $u->name.' sent '.Billing::peso($proof->amount).' for '.$student->full_name.'.', route('finance.proofs', [], false)));
 
@@ -170,24 +189,37 @@ class OnlinePaymentController extends Controller
             ['note.required_if' => 'Say why it was not accepted, so the family knows what to fix.']);
         $account = $proof->account;
         $student = $account->enrollment->student;
-        if ($d['action'] === 'approve') {
-            if ($proof->amount > $account->balance() + 0.001) {
-                // A friendly message on the same page (an error page would break the stay-on-page review list).
-                return back()->with('error', 'This payment ('.Billing::peso($proof->amount).') is more than the remaining balance ('.Billing::peso($account->balance()).'). Mark it as not accepted and ask the family to send the right amount.');
+        $payment = null;
+        $problem = RowLock::transaction(function () use ($proof, $account, $d, &$payment) {
+            if (RowLock::take($account, $proof)->status !== 'pending') {
+                return 'reviewed';
             }
-            $payment = DB::transaction(function () use ($proof, $account) {
-                $p = $account->payments()->create(['amount' => $proof->amount, 'method' => $proof->channel?->kind ?? 'bank', 'reference' => $proof->reference, 'paid_on' => $proof->paid_on, 'purpose' => $proof->purpose,
-                    'or_number' => Billing::nextOrNumber(), 'received_by' => auth()->id()]);
-                Billing::allocate($p, $proof->pay_key);
-                $proof->update(['status' => 'approved', 'payment_id' => $p->id, 'reviewed_by' => auth()->id()]);
+            if ($d['action'] === 'reject') {
+                $proof->moveTo('rejected', ['note' => $d['note'], 'reviewed_by' => auth()->id()]);
 
-                return $p;
-            });
+                return null;
+            }
+            if ($proof->amount > $account->balance() + 0.001) {
+                return 'over';
+            }
+            $payment = $account->payments()->create(['amount' => $proof->amount, 'method' => $proof->channel?->kind ?? 'bank', 'reference' => $proof->reference, 'paid_on' => $proof->paid_on, 'purpose' => $proof->purpose,
+                'or_number' => Billing::nextOrNumber(), 'received_by' => auth()->id()]);
+            Billing::allocate($payment, $proof->pay_key);
+            $proof->moveTo('approved', ['payment_id' => $payment->id, 'reviewed_by' => auth()->id()]);
+
+            return null;
+        });
+        if ($problem === 'reviewed') {
+            return back()->with('ok', 'This payment was already reviewed.');
+        }
+        if ($problem === 'over') {
+            return back()->with('error', 'This payment ('.Billing::peso($proof->amount).') is more than the remaining balance ('.Billing::peso($account->balance()).'). Mark it as not accepted and ask the family to send the right amount.');
+        }
+        if ($d['action'] === 'approve') {
             $proof->submitter?->notify(new GeneralNotice('Payment confirmed', Billing::peso($payment->amount).' for '.$student->first_name.' – OR '.$payment->or_number.'. Remaining balance: '.Billing::peso($account->balance()).'.', '/portal/account'));
 
             return back()->with('ok', 'Approved – OR '.$payment->or_number.' issued.');
         }
-        $proof->update(['status' => 'rejected', 'note' => $d['note'], 'reviewed_by' => auth()->id()]);
         $proof->submitter?->notify(new GeneralNotice('Payment not accepted', Billing::peso($proof->amount).' for '.$student->first_name.': '.$d['note'], '/portal/account'));
 
         return back()->with('ok', 'Marked as not accepted. The family was told why.');

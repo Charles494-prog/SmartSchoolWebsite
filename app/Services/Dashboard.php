@@ -48,7 +48,7 @@ class Dashboard
             ['Staff accounts (registrar, teachers, cashier…)', User::where('role', Role::TEACHER)->exists(), route('crud.index', 'users')],
             ['Sections, advisers & teachers per subject', Section::where('school_year_id', $sy?->id)->exists(), route('sections.index')],
             ['Fees for the school year', FeeItem::where('school_year_id', $sy?->id)->exists(), route('crud.index', 'fee-items')],
-            ['Enroll students (or share the online application link)', (clone $enrolled)->exists(), route('applications.index')],
+            [School::allows('online_application') ? 'Enroll students (or share the online application link)' : 'Enroll students', (clone $enrolled)->exists(), route('applications.index')],
             ['Print QR ID cards for students', (clone $enrolled)->whereNotNull('section_id')->exists() && Setting::get('qr_printed') === '1', route('qr.cards')],
         ];
     }
@@ -94,7 +94,7 @@ class Dashboard
     {
         $classes = ClassSubject::with('subject', 'section.gradeLevel')->where('teacher_id', $u->id)
             ->whereHas('section', fn ($s) => $s->where('school_year_id', $sy?->id))->get();
-        $toCheck = Submission::query()->whereNull('submissions.score')
+        $toCheck = ! School::allows('classwork') ? collect() : Submission::query()->whereNull('submissions.score')
             ->join('assignments', 'assignments.id', '=', 'submissions.assignment_id')->whereNull('assignments.deleted_at')
             ->whereIn('assignments.class_subject_id', $classes->pluck('id'))
             ->groupBy('assignments.class_subject_id')->selectRaw('assignments.class_subject_id, count(*) c')->pluck('c', 'class_subject_id');

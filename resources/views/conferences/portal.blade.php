@@ -32,7 +32,7 @@
                     @if($times->isEmpty())
                         <p class="text-sm text-slate-500">{{ __('conferences.no_open') }}</p>
                     @else
-                        <form method="post" class="mt-2 flex flex-wrap items-end gap-3" x-data="{ slot: '{{ $times->first()->id }}' }" :action="'{{ url('portal/conferences') }}/' + slot + '/book'" action="{{ route('portal.conferences.book', $times->first()) }}">
+                        <form method="post" class="mt-2 grid gap-3 lg:flex lg:flex-wrap lg:items-end" x-data="{ slot: '{{ $times->first()->id }}' }" :action="'{{ url('portal/conferences') }}/' + slot + '/book'" action="{{ route('portal.conferences.book', $times->first()) }}">
                             @csrf
                             <input type="hidden" name="student_id" value="{{ $child->id }}">
                             <div class="min-w-0 flex-1">

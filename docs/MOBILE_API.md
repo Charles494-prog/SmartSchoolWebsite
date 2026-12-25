@@ -2,7 +2,7 @@
 
 Read-only JSON API for the SmartSchool mobile app (students and parents). Bearer tokens via Laravel Sanctum.
 
-- Available only when the deployment mode allows the mobile app (`School::allows('mobile_app')`, i.e. Online/Hosted). Otherwise every route answers 404.
+- Available only when the deployment mode allows the mobile app (`School::allows('mobile_app')`, i.e. Online/Hosted). Otherwise every route answers 404, except `GET /api/v1/public/school-info`, which is public and works in every mode so the app can confirm the school before it opens `/login`. `features.mobile_app` is `true` only in Online mode; when it is `false`, tell the person that the school uses E-Skwela on the school network only.
 - Tokens expire after 30 days (`SANCTUM_TOKEN_MINUTES`). Deactivated accounts are refused and their token is deleted.
 - Errors are JSON `{ "message": "...", "request_id": "..." }`; validation errors are 422 with `errors`.
 - Rate limits: login 10/min per IP plus 5 wrong passwords per email+IP per minute; other routes 60/min.

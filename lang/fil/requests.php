@@ -15,6 +15,7 @@ return [
     'pay_now' => 'Magbayad sa Payments',
     'no_payment' => 'Walang babayaran',
     'created_fee' => 'Na-request na. Naidagdag ang :amount sa balance mo. Magbayad online o sa cashier, tapos ico-confirm ito ng finance.',
+    'created_fee_at_school' => 'Na-request na. Naidagdag ang :amount sa balance mo. Magbayad sa cashier, tapos ico-confirm ito ng finance.',
     'created_free' => 'Na-request na. Walang babayaran – sisimulan na ito ng registrar.',
     'step' => [
         'requested' => 'Na-request',
@@ -32,6 +33,7 @@ return [
     ],
     'next' => [
         'pay' => 'Bayaran ang :amount online (Payments) o sa cashier. Ico-confirm ito ng finance, tapos sisimulan ng registrar.',
+        'pay_at_school' => 'Bayaran ang :amount sa cashier. Ico-confirm ito ng finance, tapos sisimulan ng registrar.',
         'wait_finance' => 'Natanggap na ang bayad. Kinukumpirma pa ng finance – wala ka munang gagawin.',
         'wait_registrar' => 'Sisimulan na ito ng registrar. Wala ka munang gagawin.',
         'processing' => 'Inihahanda na ito ng registrar. Sasabihan ka namin kapag handa na.',
@@ -88,6 +90,7 @@ return [
     'finance' => [
         'title' => 'Mga document request na babayaran',
         'subtitle' => 'Nagbabayad ang pamilya online o dito sa cashier. Kapag bayad na nang buo, i-confirm para masimulan ng registrar.',
+        'subtitle_at_school' => 'Dito sa cashier nagbabayad ang pamilya. Kapag bayad na nang buo, i-confirm para masimulan ng registrar.',
         'fully_paid' => 'Bayad na nang buo',
         'unpaid' => ':amount ang kulang',
         'take_payment' => 'Tanggapin ang bayad',

@@ -10,6 +10,7 @@ use App\Models\PaymentAllocation;
 use App\Models\PaymentPlan;
 use App\Models\Setting;
 use App\Models\StudentAccount;
+use App\Support\RowLock;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -134,8 +135,9 @@ class Billing
     /** Void a receipt: the payment is kept, flagged void, and a reversal is posted to the ledger. */
     public static function voidPayment(Payment $p, string $reason): void
     {
-        DB::transaction(function () use ($p, $reason) {
-            $p = Payment::whereKey($p->id)->lockForUpdate()->firstOrFail();
+        $account = $p->account;
+        RowLock::transaction(function () use ($p, $account, $reason) {
+            RowLock::take($account, $p);
             if (! $p->is_void) {
                 $p->update(['is_void' => true, 'void_reason' => $reason]);
             }

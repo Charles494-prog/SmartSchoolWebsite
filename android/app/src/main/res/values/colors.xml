@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="brand">#2F6F62</color>
+    <color name="page">#F7F7F5</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="text">#14201D</color>
+    <color name="text_soft">#4F5D59</color>
+    <color name="link">#2F6F62</color>
+    <color name="tint">#E1EDEA</color>
+    <color name="line">#DCE2E0</color>
+    <color name="field_line">#83908C</color>
+    <color name="warning">#A85B00</color>
+    <bool name="light_page">true</bool>
+</resources>

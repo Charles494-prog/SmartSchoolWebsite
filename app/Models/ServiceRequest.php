@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Models\Concerns\HasSteps;
 use App\Notifications\GeneralNotice;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,7 +11,9 @@ use Illuminate\Support\Facades\Notification;
 
 class ServiceRequest extends Model
 {
-    use Auditable;
+    use Auditable, HasSteps;
+
+    public const TRANSITIONS = ['requested' => ['paid', 'declined'], 'paid' => ['processing', 'declined'], 'processing' => ['ready', 'paid', 'declined'], 'ready' => ['released', 'processing', 'declined'], 'released' => [], 'declined' => []];
 
     /** requested = waiting for payment; paid = finance confirmed (or free), waiting for the registrar. */
     public const STATUSES = ['requested' => 'Waiting for payment', 'paid' => 'Paid – to prepare', 'processing' => 'Being prepared', 'ready' => 'Ready for pickup', 'released' => 'Picked up', 'declined' => 'Not accepted'];

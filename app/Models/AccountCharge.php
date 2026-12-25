@@ -24,6 +24,11 @@ class AccountCharge extends Model
         return $this->belongsTo(ShopOrder::class, 'shop_order_id');
     }
 
+    public function account(): BelongsTo
+    {
+        return $this->belongsTo(StudentAccount::class, 'student_account_id');
+    }
+
     public function paid(): float
     {
         return (float) PaymentAllocation::where('account_charge_id', $this->id)->whereHas('payment', fn ($p) => $p->where('is_void', false))->sum('amount');

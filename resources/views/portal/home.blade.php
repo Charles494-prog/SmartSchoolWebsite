@@ -1,4 +1,5 @@
 @php
+    $events ??= collect();
     $month = now()->startOfMonth();
     $gridStart = $month->copy()->startOfWeek(\Carbon\Carbon::SUNDAY);
     $gridEnd = $month->copy()->endOfMonth()->endOfWeek(\Carbon\Carbon::SATURDAY);

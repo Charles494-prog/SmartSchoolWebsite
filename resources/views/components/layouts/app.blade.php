@@ -2,7 +2,7 @@
     $u = auth()->user();
     $nav = \App\Support\Nav::localize(\App\Support\Nav::for($u));
     $primary = \App\Support\Nav::localizeItems(\App\Support\Nav::primary($u));
-    $palette = collect($nav)->flatMap(fn ($items, $group) => collect($items)->map(fn ($i) => ['label' => $i['label'], 'hint' => $i['desc'], 'url' => $i['url'], 'group' => $group ?: __('nav.ui.go_to')]))->values();
+    $palette = collect($nav)->flatMap(fn ($items, $group) => collect($items)->map(fn ($i) => ['label' => $i['label'], 'hint' => $i['desc'], 'url' => $i['url'], 'group' => $group ?: __('nav.ui.go_to'), 'words' => $i['words'] ?? '']))->values();
     $unread = $u->unreadNotifications()->count();
     $school = \App\Models\Setting::get('school_name');
     $logo = \App\Models\Setting::logoUrl();
@@ -122,48 +122,6 @@
                             <svg x-show="$store.theme.dark" x-cloak class="h-4 w-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
                             <span x-text="$store.theme.dark ? 'Light mode' : 'Dark mode'">Dark mode</span>
                         </button>
-                        @if(\App\Http\Controllers\DevController::visible())
-                            @php $devLan = \App\Support\School::isLan(); @endphp
-                            <div class="border-t border-slate-100 dark:border-white/10" x-data="{ dev: false }">
-                                <button type="button" @click="dev = !dev" class="flex min-h-11 w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-fuchsia-700 hover:bg-fuchsia-50 dark:text-fuchsia-300 dark:hover:bg-fuchsia-500/10">
-                                    <x-icon name="key" class="h-4 w-4" /> Developer mode
-                                    @if(session('dev_unlocked'))<span class="ml-auto rounded-full bg-fuchsia-100 px-2 text-[11px] font-bold dark:bg-fuchsia-500/20">{{ $devLan ? 'LAN' : 'Online' }}</span>@else<span class="ml-auto text-xs text-slate-400">locked</span>@endif
-                                </button>
-                                <div x-show="dev" x-cloak>
-                                    @if(session('dev_unlocked'))
-<div class="border-b border-slate-100 px-4 py-3 dark:border-white/10">
-                                <p class="text-xs font-semibold text-slate-400">Mode</p>
-                                <form method="post" action="{{ route('dev.mode') }}" class="mt-2 grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-white/5">@csrf
-                                    <button name="mode" value="lan" class="rounded-lg px-2 py-1.5 text-sm font-semibold {{ $devLan ? 'bg-white shadow text-slate-900 dark:bg-slate-700 dark:text-white' : 'text-slate-500' }}">Offline (LAN)</button>
-                                    <button name="mode" value="hosted" class="rounded-lg px-2 py-1.5 text-sm font-semibold {{ ! $devLan ? 'bg-white shadow text-slate-900 dark:bg-slate-700 dark:text-white' : 'text-slate-500' }}">Online</button>
-                                </form>
-                            </div>
-                            <form method="post" action="{{ route('dev.setup') }}" class="border-b border-slate-100 px-4 py-3 dark:border-white/10">@csrf
-                                <button class="flex w-full items-center justify-center gap-2 rounded-xl bg-fuchsia-600 px-3 py-2 text-sm font-semibold text-white hover:bg-fuchsia-700"><x-icon name="sparkles" class="h-4 w-4" /> Run the school setup (Superadmin)</button>
-                                <p class="mt-1 text-center text-[11px] text-slate-500">Switches you to the Superadmin account</p>
-                            </form>
-                            <div class="px-2 py-2" x-data="{ f: '' }">
-                                <p class="px-2 pb-1 text-xs font-semibold text-slate-400">Sign in as</p>
-                                <input x-model="f" class="input mb-1 h-9 text-sm" placeholder="Filter: student, teacher, a name…">
-                                <div class="max-h-72 overflow-y-auto">
-                                @foreach(\App\Http\Controllers\DevController::accounts() as $acc)
-                                    <form method="post" action="{{ route('dev.login') }}" x-show="!f || @js(strtolower($acc->role.' '.$acc->name.' '.($acc->role === 'admin' ? 'superadmin' : ''))).includes(f.toLowerCase())">@csrf<input type="hidden" name="user_id" value="{{ $acc->id }}">
-                                        <button class="flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-left text-sm hover:bg-slate-100 dark:hover:bg-white/10 {{ $acc->id === $u->id ? 'font-semibold text-brand-700' : '' }}">
-                                            <span class="w-20 shrink-0 text-xs capitalize {{ $acc->role === 'admin' ? 'font-bold text-fuchsia-600' : 'text-slate-500' }}">{{ $acc->role === 'admin' ? 'Superadmin' : $acc->role }}</span><span class="truncate">{{ $acc->name }}</span>
-                                        </button>
-                                    </form>
-                                @endforeach
-                                </div>
-                            </div>
-                                    @else
-                                        <form method="post" action="{{ route('dev.unlock') }}" class="space-y-2 px-4 pb-3">@csrf
-                                            <input type="password" name="password" class="input h-10" placeholder="Developer password" autocomplete="off" required>
-                                            <button class="btn btn-sm w-full">Unlock</button>
-                                        </form>
-                                    @endif
-                                </div>
-                            </div>
-                        @endif
                         <form method="post" action="{{ route('locale.update') }}" class="border-t border-slate-100 px-4 py-3 dark:border-white/10">@csrf
                             <span class="mb-1.5 block text-xs font-semibold text-slate-500" id="lang-label">{{ __('nav.ui.language') }}</span>
                             <div class="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1 dark:bg-white/5" role="group" aria-labelledby="lang-label">
@@ -172,6 +130,7 @@
                                 @endforeach
                             </div>
                         </form>
+                        @if(\App\Support\PhoneApp::isOpen())<a href="{{ \App\Support\PhoneApp::CHANGE_SCHOOL }}" class="flex min-h-11 items-center gap-2 border-t border-slate-100 px-4 py-2.5 text-sm hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5" data-testid="change-school"><x-icon name="cap" class="h-4 w-4 text-slate-400" /> {{ __('mobile.change_school') }}</a>@endif
                         <form method="post" action="{{ route('logout') }}" data-logout>@csrf<button class="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-rose-600 hover:bg-rose-50"><x-icon name="logout" class="h-4 w-4" /> {{ __('nav.ui.log_out') }}</button></form>
                     </div>
                 </div>
@@ -251,7 +210,7 @@
             open: false, q: '', sel: 0, students: [], items,
             get results() {
                 const t = this.q.toLowerCase();
-                const pages = this.items.filter(i => !t || (i.label + ' ' + i.hint + ' ' + i.group).toLowerCase().includes(t));
+                const pages = this.items.filter(i => !t || (i.label + ' ' + i.hint + ' ' + i.group + ' ' + i.words).toLowerCase().includes(t));
                 return [...this.students, ...pages].slice(0, 30);
             },
             show() { this.open = true; this.q = ''; this.sel = 0; this.students = []; this.$nextTick(() => this.$refs.q.focus()) },

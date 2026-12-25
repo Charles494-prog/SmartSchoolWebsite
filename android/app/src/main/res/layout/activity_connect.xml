@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/page">
+
+    <ScrollView
+        android:id="@+id/start_panel"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true">
+
+        <ph.eskwela.app.ColumnLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="vertical"
+            android:padding="24dp">
+
+            <ImageView
+                android:layout_width="72dp"
+                android:layout_height="72dp"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_logo" />
+
+            <TextView
+                style="@style/Title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="24dp"
+                android:accessibilityHeading="true"
+                android:text="@string/start_title" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="28dp"
+                android:baselineAligned="false"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/step"
+                    android:gravity="center"
+                    android:text="@string/step_1_number"
+                    android:textColor="@color/link"
+                    android:textSize="17dp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    style="@style/Body"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:text="@string/step_1"
+                    android:textColor="@color/text" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:baselineAligned="false"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/step"
+                    android:gravity="center"
+                    android:text="@string/step_2_number"
+                    android:textColor="@color/link"
+                    android:textSize="17dp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    style="@style/Body"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:text="@string/step_2"
+                    android:textColor="@color/text" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:baselineAligned="false"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/step"
+                    android:gravity="center"
+                    android:text="@string/step_3_number"
+                    android:textColor="@color/link"
+                    android:textSize="17dp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    style="@style/Body"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="14dp"
+                    android:layout_weight="1"
+                    android:text="@string/step_3"
+                    android:textColor="@color/text" />
+            </LinearLayout>
+
+            <Button
+                android:id="@+id/scan"
+                style="@style/PrimaryButton"
+                android:layout_marginTop="32dp"
+                android:minHeight="60dp"
+                android:text="@string/scan_button" />
+
+            <Button
+                android:id="@+id/cannot_scan"
+                style="@style/LinkButton"
+                android:layout_marginTop="8dp"
+                android:text="@string/cannot_scan" />
+        </ph.eskwela.app.ColumnLayout>
+    </ScrollView>
+
+    <ScrollView
+        android:id="@+id/other_panel"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true"
+        android:visibility="gone">
+
+        <ph.eskwela.app.ColumnLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:focusableInTouchMode="true"
+            android:gravity="center_vertical"
+            android:orientation="vertical"
+            android:padding="24dp">
+
+            <TextView
+                style="@style/Title"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:accessibilityHeading="true"
+                android:text="@string/other_ways_title" />
+
+            <TextView
+                style="@style/Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="@string/picture_body" />
+
+            <Button
+                android:id="@+id/picture"
+                style="@style/PrimaryButton"
+                android:layout_marginTop="20dp"
+                android:text="@string/picture_button" />
+
+            <TextView
+                style="@style/Body"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="32dp"
+                android:labelFor="@id/address"
+                android:text="@string/address_label" />
+
+            <EditText
+                android:id="@+id/address"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/field"
+                android:hint="@string/address_hint"
+                android:imeOptions="actionGo|flagNoExtractUi"
+                android:importantForAutofill="no"
+                android:inputType="textUri"
+                android:maxLength="300"
+                android:minHeight="54dp"
+                android:paddingHorizontal="16dp"
+                android:singleLine="true"
+                android:textColor="@color/text"
+                android:textColorHint="@color/text_soft"
+                android:textDirection="ltr"
+                android:textSize="17sp" />
+
+            <Button
+                android:id="@+id/connect"
+                style="@style/SecondaryButton"
+                android:layout_marginTop="12dp"
+                android:text="@string/connect" />
+
+            <Button
+                android:id="@+id/other_back"
+                style="@style/LinkButton"
+                android:layout_marginTop="8dp"
+                android:text="@string/go_back" />
+        </ph.eskwela.app.ColumnLayout>
+    </ScrollView>
+
+    <include layout="@layout/panel_message" />
+</FrameLayout>

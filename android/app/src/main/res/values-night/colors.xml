@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="page">#0E1513</color>
+    <color name="surface">#18211F</color>
+    <color name="text">#F1F5F4</color>
+    <color name="text_soft">#AAB8B4</color>
+    <color name="link">#8CCDBE</color>
+    <color name="tint">#213832</color>
+    <color name="line">#2B3834</color>
+    <color name="field_line">#75847F</color>
+    <color name="warning">#F2AE57</color>
+    <bool name="light_page">false</bool>
+</resources>

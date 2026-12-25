@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Models\Concerns\HasSteps;
 use App\Notifications\GeneralNotice;
+use App\Support\School;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -17,7 +19,9 @@ use Illuminate\Support\Facades\Notification;
  */
 class ShopOrder extends Model
 {
-    use Auditable;
+    use Auditable, HasSteps;
+
+    public const TRANSITIONS = ['placed' => ['approved', 'cancelled'], 'approved' => ['preparing', 'cancelled', 'released'], 'preparing' => ['ready', 'released'], 'ready' => ['released'], 'released' => [], 'cancelled' => []];
 
     public const STEPS = ['ordered', 'approved', 'paid', 'preparing', 'ready', 'completed'];
 
@@ -30,6 +34,11 @@ class ShopOrder extends Model
 
     protected $casts = ['total' => 'float', 'walk_in' => 'boolean', 'approved_at' => 'datetime', 'paid_at' => 'datetime', 'preparing_at' => 'datetime',
         'ready_at' => 'datetime', 'completed_at' => 'datetime', 'cancelled_at' => 'datetime'];
+
+    protected function allowsStep(string $from, string $to): bool
+    {
+        return in_array($to, self::TRANSITIONS[$from] ?? [], true) && ($to !== 'released' || $from === 'ready' || $this->walk_in);
+    }
 
     public function isPaid(): bool
     {
@@ -78,7 +87,7 @@ class ShopOrder extends Model
                 $state = 'failed';
                 $note = __('bookstore.declined_note', ['reason' => $this->note ?: '–']);
             } elseif ($state === 'current') {
-                $note = __('bookstore.next.'.$s);
+                $note = __($s === 'paid' ? School::payText('bookstore.next.paid') : 'bookstore.next.'.$s);
             }
             $at = $times[$s] ?? null;
             if ($state === 'failed') {
@@ -101,7 +110,7 @@ class ShopOrder extends Model
         }
         foreach ($this->steps() as $i => $s) {
             if ($s['state'] === 'current') {
-                return __('bookstore.next.'.self::STEPS[$i]);
+                return __(self::STEPS[$i] === 'paid' ? School::payText('bookstore.next.paid') : 'bookstore.next.'.self::STEPS[$i]);
             }
         }
 
@@ -116,6 +125,11 @@ class ShopOrder extends Model
     public function student(): BelongsTo
     {
         return $this->belongsTo(Student::class);
+    }
+
+    public function account(): BelongsTo
+    {
+        return $this->belongsTo(StudentAccount::class, 'student_account_id');
     }
 
     public function charge(): HasOne

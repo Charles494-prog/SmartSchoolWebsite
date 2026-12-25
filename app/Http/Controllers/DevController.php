@@ -57,12 +57,12 @@ class DevController extends Controller
         $hash = (string) config('smartschool.dev_password_hash');
         $ok = $hash !== '' && Hash::check((string) $request->input('password'), $hash);
         if (! $ok) {
-            return back()->with('error', 'Wrong developer password.');
+            return $this->section()->with('error', 'Wrong developer password.');
         }
         $request->session()->put('dev_unlocked', true);
         $request->session()->put('dev_real_user_id', self::realUser()?->id ?? $request->user()->id);
 
-        return back()->with('ok', 'Developer mode unlocked.');
+        return $this->section()->with('ok', 'Developer mode unlocked.');
     }
 
     private function unlocked(): void
@@ -75,9 +75,15 @@ class DevController extends Controller
     {
         $this->unlocked();
         $mode = $request->validate(['mode' => 'required|in:lan,hosted'])['mode'];
+        $from = School::mode();
         Setting::put('deployment_mode', $mode);
 
-        return back()->with('ok', 'Dev mode: now running as '.($mode === School::LAN ? 'Offline (LAN)' : 'Online').'.');
+        return $this->section()->with('ok', trim('Dev mode: now running as '.($mode === School::LAN ? 'Offline (LAN)' : 'Online').'. '.School::modeMessage($from, $mode)));
+    }
+
+    private function section()
+    {
+        return back()->withFragment('developer')->with('dev_open', true);
     }
 
     public function login(Request $request)

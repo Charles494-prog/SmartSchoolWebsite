@@ -15,7 +15,6 @@ return [
     'confirmation_manual_help' => 'Families scan your QR code (GCash, Maya, bank), then send the reference number and a screenshot. The cashier checks it before the receipt is issued.',
     'confirmation_both' => 'Both',
     'confirmation_both_help' => 'Families choose: pay instantly online, or pay by QR and send proof.',
-    'confirmation_lan' => 'This school runs on the school network only, so webhooks from PayMongo or PayPal cannot reach it. We recommend Manual. PayPal can still confirm a payment when the family comes back to E-Skwela after paying.',
     'confirmation_superadmin_only' => 'Only the Superadmin can change how payments are confirmed.',
     'confirmation_locked' => 'Only the Superadmin can change this.',
     'confirmation_saved' => 'Payment confirmation setting saved.',

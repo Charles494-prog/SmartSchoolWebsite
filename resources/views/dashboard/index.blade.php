@@ -20,6 +20,20 @@
         </div>
     @endif
 
+    @if($u->isAdmin() && \App\Support\School::allows('mobile_app') && ! $u->pref('phone_card_hidden'))
+        <section class="card mb-8 flex flex-wrap items-center gap-4" aria-labelledby="phone-card-h" data-testid="phone-card">
+            <span class="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 dark:bg-white/10 dark:text-white"><x-icon name="qr" class="h-6 w-6" /></span>
+            <div class="min-w-52 flex-1">
+                <h2 id="phone-card-h" class="h2">{{ __('mobile.card_title') }}</h2>
+                <p class="muted">{{ __('mobile.card_text') }}</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <a href="{{ route('mobile.invites.index') }}" class="btn btn-primary min-h-11">{{ __('mobile.card_button') }}</a>
+                <form method="post" action="{{ route('mobile.card.hide') }}">@csrf<button class="btn min-h-11" aria-label="{{ __('mobile.card_hide') }}: {{ __('mobile.card_title') }}">{{ __('mobile.card_hide') }}</button></form>
+            </div>
+        </section>
+    @endif
+
     @include('partials.onboarding')
 
     {{-- Setup checklist (admins, until done) --}}
@@ -57,19 +71,19 @@
             $figures = array_values(array_filter([
                 ['Students enrolled', number_format($enrolledCount), route('students.index'), null],
                 $u->hasRole('admin', 'registrar') ? ['Applications to review', $pendingApps, route('applications.index'), $pendingApps ? 'attention' : null] : null,
-                ['Present today', ($today['present'] ?? 0) + ($today['late'] ?? 0), route('attendance.report'), ($today['late'] ?? 0).' late · '.($today['absent'] ?? 0).' absent'],
+                ['Present today', ($today['present'] ?? 0) + ($today['late'] ?? 0), $u->hasRole('admin', 'registrar', 'teacher') ? route('attendance.report') : null, ($today['late'] ?? 0).' late · '.($today['absent'] ?? 0).' absent'],
                 $u->hasRole('admin', 'cashier') ? ['Fees collected', $rate.'%', route('finance.index'), 'of this year\'s billing'] : null,
             ]));
         @endphp
         <dl class="mb-10 grid overflow-hidden rounded-lg border border-slate-200 bg-white sm:grid-cols-2 {{ [1 => 'xl:grid-cols-1', 2 => 'xl:grid-cols-2', 3 => 'xl:grid-cols-3', 4 => 'xl:grid-cols-4'][count($figures)] }} dark:border-white/10">
             @foreach($figures as $i => [$label, $value, $href, $note])
-                <a href="{{ $href }}" class="group block border-slate-200 px-5 py-4 transition-colors hover:bg-slate-50 dark:border-white/10 dark:hover:bg-white/5 {{ $i ? 'border-t sm:border-t-0 sm:border-l' : '' }} {{ $i === 2 ? 'sm:border-l-0 sm:border-t xl:border-t-0 xl:border-l' : '' }}">
+                <{{ $href ? 'a' : 'div' }} @if($href) href="{{ $href }}" @endif class="group block border-slate-200 px-5 py-4 dark:border-white/10 {{ $href ? 'transition-colors hover:bg-slate-50 dark:hover:bg-white/5' : '' }} {{ $i ? 'border-t sm:border-t-0 sm:border-l' : '' }} {{ $i === 2 ? 'sm:border-l-0 sm:border-t xl:border-t-0 xl:border-l' : '' }}">
                     <dt class="text-sm text-slate-600">{{ $label }}</dt>
                     <dd class="mt-1 flex items-baseline gap-2">
                         <span class="font-display text-3xl font-bold tabular-nums text-slate-900">{{ $value }}</span>
                         @if($note === 'attention')<span class="rounded-sm bg-amber-100 px-1.5 py-0.5 text-xs font-semibold text-amber-900">Waiting</span>@elseif($note)<span class="text-xs text-slate-500">{{ $note }}</span>@endif
                     </dd>
-                </a>
+                </{{ $href ? 'a' : 'div' }}>
             @endforeach
         </dl>
     @endisset
@@ -118,7 +132,7 @@
                     @forelse($advisory as $s)
                         <div class="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
                             <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-xs font-bold text-slate-600 dark:bg-white/10 dark:text-slate-200">{{ preg_replace('/\D/', '', $s->gradeLevel->name) ?: 'K' }}</div>
-                            <a href="{{ route('students.index', ['section_id' => $s->id]) }}" class="min-w-0 flex-1">
+                            <a href="{{ route('attendance.sheet', ['section_id' => $s->id]) }}" class="min-w-0 flex-1">
                                 <div class="truncate text-sm font-semibold text-slate-900 hover:text-brand-600">{{ $s->label() }}</div>
                                 <div class="text-xs text-slate-500">{{ $s->enrollments_count }} {{ \Illuminate\Support\Str::plural('student', $s->enrollments_count) }}{{ $s->room ? ' · '.$s->room : '' }}</div>
                             </a>

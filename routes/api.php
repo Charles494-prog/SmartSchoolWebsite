@@ -8,10 +8,11 @@ use App\Http\Controllers\PayPalController;
 use App\Http\Middleware\RequireMobileApi;
 use Illuminate\Support\Facades\Route;
 
+Route::get('/v1/public/school-info', [ConnectController::class, 'schoolInfo'])->middleware('throttle:120,1')->name('api.v1.school-info');
+
 /* Mobile API (docs/MOBILE_API.md). Read-only except sign-in/out; bearer tokens from Laravel Sanctum. */
 Route::prefix('v1')->name('api.v1.')->middleware(RequireMobileApi::class)->group(function () {
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1')->name('login');
-    Route::get('/public/school-info', [ConnectController::class, 'schoolInfo'])->middleware('throttle:30,1')->name('school-info');
     Route::post('/link', [ConnectController::class, 'link'])->middleware('throttle:10,1')->name('link');
     Route::post('/token/refresh', [ConnectController::class, 'refresh'])->middleware('throttle:20,1')->name('refresh');
 

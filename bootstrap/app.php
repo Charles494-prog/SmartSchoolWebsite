@@ -4,6 +4,7 @@ use App\Http\Middleware\AccountGuard;
 use App\Http\Middleware\EnsureOnboarded;
 use App\Http\Middleware\Idempotency;
 use App\Http\Middleware\LanOnlyAccess;
+use App\Http\Middleware\PhoneAppNeedsOnline;
 use App\Http\Middleware\QuizLockIn;
 use App\Http\Middleware\RequestId;
 use App\Http\Middleware\RequireModule;
@@ -30,13 +31,14 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->alias(['role' => RoleMiddleware::class, 'module' => RequireModule::class]);
+        $middleware->alias(['role' => RoleMiddleware::class, 'module' => RequireModule::class, 'needs' => RequireModule::class]);
         $middleware->prepend(RequestId::class);
         $middleware->append(SecurityHeaders::class);
         $middleware->web(replace: [StartSession::class => App\Http\Middleware\StartSession::class]);
         $middleware->appendToGroup('web', AccountGuard::class);
         $middleware->appendToGroup('web', LanOnlyAccess::class);
         $middleware->appendToGroup('web', SetLocale::class);
+        $middleware->appendToGroup('web', PhoneAppNeedsOnline::class);
         $middleware->appendToGroup('web', EnsureOnboarded::class);
         $middleware->appendToGroup('web', Idempotency::class);
         $middleware->appendToGroup('web', QuizLockIn::class);

@@ -27,11 +27,11 @@
             @include('payroll._chip', ['status' => $p->status])
             @if($p->status === 'draft')
                 <form method="post" action="{{ route('payroll.destroy', $p) }}" x-data data-confirm="Delete this draft payroll? This cannot be undone." data-confirm-verb="Delete draft">@csrf @method('delete')<button class="btn min-h-11 text-rose-700">Delete draft</button></form>
-                <form method="post" action="{{ route('payroll.finalize', $p) }}" x-data data-confirm="Approve this payroll? Amounts can no longer be edited." data-confirm-verb="Approve payroll">@csrf<button class="btn btn-primary min-h-11">Approve payroll</button></form>
+                <form method="post" action="{{ route('payroll.finalize', $p) }}" x-data data-confirm="Approve this payroll? Amounts can no longer be edited." data-confirm-verb="Approve payroll">@csrf @idem<button class="btn btn-primary min-h-11">Approve payroll</button></form>
             @else
                 <a href="{{ route('payroll.payslips', $p) }}" target="_blank" class="btn {{ $p->status === 'finalized' ? '' : 'btn-primary' }} min-h-11"><x-icon name="download" class="h-4 w-4" /> Generate all payslips (PDF)</a>
                 @if($p->status === 'finalized')
-                    <form method="post" action="{{ route('payroll.paid', $p) }}" x-data data-confirm="Mark this payroll as paid?" data-confirm-verb="Mark as paid">@csrf<button class="btn btn-primary min-h-11">Mark as paid</button></form>
+                    <form method="post" action="{{ route('payroll.paid', $p) }}" x-data data-confirm="Mark this payroll as paid?" data-confirm-verb="Mark as paid">@csrf @idem<button class="btn btn-primary min-h-11">Mark as paid</button></form>
                 @endif
             @endif
         </div>

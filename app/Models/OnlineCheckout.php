@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Models\Concerns\HasSteps;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Str;
@@ -10,7 +11,9 @@ use Illuminate\Support\Str;
 /** A PayMongo checkout session a family (or a test from settings) started. Paid only through the signed webhook. */
 class OnlineCheckout extends Model
 {
-    use Auditable;
+    use Auditable, HasSteps;
+
+    public const TRANSITIONS = ['pending' => ['paid', 'expired'], 'expired' => ['paid'], 'paid' => []];
 
     protected $guarded = ['id'];
 

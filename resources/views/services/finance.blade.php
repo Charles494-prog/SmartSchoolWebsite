@@ -1,6 +1,6 @@
 <x-layouts.app :title="__('requests.finance.title')">
     @php $peso = fn ($v) => \App\Services\Billing::peso($v); $me = auth()->user(); @endphp
-    <x-page-header :title="__('requests.finance.title')" :subtitle="__('requests.finance.subtitle')" />
+    <x-page-header :title="__('requests.finance.title')" :subtitle="__(\App\Support\School::payText('requests.finance.subtitle'))" />
 
     <ul class="space-y-4">
         @forelse($requests as $r)

@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Http\Middleware\Idempotency;
 use App\Models\AuditLog;
 use App\Models\Message;
 use App\Models\Setting;
@@ -30,6 +31,7 @@ class PruneOldData extends Command
             'messages' => Message::where('created_at', '<', now()->subDays($days('message_retention_days')))->delete(),
             'audit_logs' => AuditLog::whereIn('action', self::ROUTINE)->where('created_at', '<', now()->subDays($days('audit_retention_days')))->delete(),
             'notifications' => DB::table('notifications')->whereNotNull('read_at')->where('read_at', '<', now()->subDays($days('notification_retention_days')))->delete(),
+            'one_time_keys' => DB::table('idempotency_keys')->where('created_at', '<', now()->subDays(Idempotency::KEEP_DAYS))->delete(),
             'visitor_passes' => VisitorPass::where('expires_at', '<', now()->subDays($days('visitor_pass_retention_days')))->delete(),
         ];
         $retention = app(Retention::class);

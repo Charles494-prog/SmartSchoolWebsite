@@ -1,7 +1,8 @@
-<x-layouts.app title="Online applications">
+@php $online = \App\Support\School::allows('online_application'); @endphp
+<x-layouts.app :title="$online ? 'Online applications' : 'Applications'">
     <div class="mb-4 flex flex-wrap items-center gap-3">
-        <h1 class="h1 flex-1">Online applications</h1>
-        <a href="{{ route('apply.create') }}" target="_blank" class="btn">Open public application form <x-icon name="external" class="h-4 w-4" /></a>
+        <h1 class="h1 flex-1">{{ $online ? 'Online applications' : 'Applications' }}</h1>
+        <a href="{{ route('apply.create') }}" target="_blank" class="btn">{{ $online ? 'Open public application form' : 'Fill in an application here' }} <x-icon name="external" class="h-4 w-4" /></a>
     </div>
     <div class="mb-4 flex flex-wrap gap-2">
         <a href="{{ route('applications.index') }}" class="btn btn-sm {{ request('status') ? '' : 'btn-primary' }}">All</a>
@@ -21,7 +22,7 @@
                     <td>{{ $a->created_at->format('M d, Y') }}</td><td><x-status :value="$a->status" /></td>
                 </tr>
             @empty
-                <tr><td colspan="6" class="py-8 text-center text-slate-500">No applications yet. Share the public form link with families.</td></tr>
+                <tr><td colspan="6" class="py-8 text-center text-slate-500">{{ $online ? 'No applications yet. Share the public form link with families.' : 'No applications yet. Families can fill in the form on a computer at school.' }}</td></tr>
             @endforelse
             </tbody>
         </table>

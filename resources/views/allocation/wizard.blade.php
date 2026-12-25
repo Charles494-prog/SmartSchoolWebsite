@@ -87,11 +87,10 @@
                 @foreach(['random' => ['Randomize', 'The system places everyone, balanced by seats. Same settings → same result; you can reshuffle.', 'repeat'],
                           'choice' => ['Students choose', 'Students pick a section online until the deadline (first come, first served). Anyone left is placed automatically.', 'users'],
                           'manual' => ['Manual', 'Drag students into sections yourself on a board.', 'list']] as $k => [$t, $d, $i])
-                    @php $off = $k === 'choice' && ! $choiceAllowed; @endphp
-                    <label class="card flex cursor-pointer flex-col gap-2 ring-2 {{ $off ? 'cursor-not-allowed opacity-60' : '' }}" :class="m === '{{ $k }}' ? 'ring-brand-600' : 'ring-transparent'">
-                        <span class="flex items-center gap-2"><input type="radio" name="method" value="{{ $k }}" x-model="m" class="h-4 w-4 accent-brand-600" @disabled($off)><x-icon :name="$i" class="h-5 w-5 text-slate-500" /><span class="font-semibold">{{ $t }}</span></span>
+                    @continue($k === 'choice' && ! $choiceAllowed)
+                    <label class="card flex cursor-pointer flex-col gap-2 ring-2" :class="m === '{{ $k }}' ? 'ring-brand-600' : 'ring-transparent'">
+                        <span class="flex items-center gap-2"><input type="radio" name="method" value="{{ $k }}" x-model="m" class="h-4 w-4 accent-brand-600"><x-icon :name="$i" class="h-5 w-5 text-slate-500" /><span class="font-semibold">{{ $t }}</span></span>
                         <span class="text-sm text-slate-600 dark:text-slate-400">{{ $d }}</span>
-                        @if($off)<span class="text-xs font-medium text-amber-800">Online mode only – students can’t reach the school system in LAN mode.</span>@endif
                     </label>
                 @endforeach
             </fieldset>

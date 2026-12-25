@@ -65,7 +65,7 @@ class SetupWizardController extends Controller
         'data' => ['Data and backups', 'How long should E-Skwela keep backups and records?'],
         'roles' => ['Roles and heads', 'Who leads each department?'],
         'students' => ['Students & QR IDs', "Here's how students get in."],
-        'mobile' => ['Mobile apps', 'Will families and staff use the phone apps?'],
+        'mobile' => ['E-Skwela on phones', 'How do people open E-Skwela on a phone?'],
         'review' => ['Review', 'Here is everything you set up.'],
         'done' => ['Done', "You're all set!"],
     ];
@@ -77,7 +77,8 @@ class SetupWizardController extends Controller
         'Classes and grading' => ['subjects', 'staff', 'sections'],
         'Families and fees' => ['fees', 'payments', 'documents', 'email'],
         'People and safety' => ['access', 'chat', 'data', 'roles', 'students'],
-        'Mobile apps' => ['mobile', 'review'],
+        'E-Skwela on phones' => ['mobile'],
+        'Check and finish' => ['review'],
     ];
 
     /** Rough minutes a part takes, used for the time estimate on the intro. */
@@ -118,6 +119,10 @@ class SetupWizardController extends Controller
         }
         if (! School::module('online_payments')) {
             unset($steps['payments']); // only when the Online payments module is on
+        }
+
+        if (! School::allows('mobile_app')) {
+            unset($steps['mobile']);
         }
 
         return $steps;

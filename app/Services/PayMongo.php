@@ -9,6 +9,7 @@ use App\Models\PaymentGateway;
 use App\Models\StudentAccount;
 use App\Models\User;
 use App\Services\Payments\CheckoutSettlement;
+use App\Support\RowLock;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -170,7 +171,14 @@ class PayMongo implements PaymentGatewayContract
         if ($event->type === 'checkout_session.expired') {
             // Expired without paying: the item is free to pay again. Never undoes a paid checkout.
             $checkout = OnlineCheckout::where('checkout_id', (string) ($data['id'] ?? ''))->first();
-            $changed = $checkout ? OnlineCheckout::whereKey($checkout->id)->where('status', 'pending')->update(['status' => 'expired']) : 0;
+            $changed = $checkout && RowLock::transaction(function () use ($checkout) {
+                if (! RowLock::take($checkout)->canMoveTo('expired')) {
+                    return false;
+                }
+                $checkout->moveTo('expired');
+
+                return true;
+            });
             $event->update(['status' => $checkout ? 'processed' : 'ignored', 'processed_at' => now(),
                 'message' => ! $checkout ? 'Unknown checkout' : ($changed ? null : 'Already '.$checkout->status)]);
 

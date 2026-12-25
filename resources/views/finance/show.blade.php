@@ -119,7 +119,7 @@
                                 <td>{{ \App\Models\Payment::METHODS[$p->method] }} <span class="text-slate-400">{{ $p->reference }}</span></td>
                                 <td class="text-right font-semibold {{ $p->is_void ? 'line-through' : '' }}">{{ $peso($p->amount) }}</td>
                                 <td class="text-right">@if(! $p->is_void && $isAdmin)
-                                    <form x-data method="post" action="{{ route('finance.void', $p) }}" data-confirm="Void OR {{ $p->or_number }}? The receipt stays on record and a reversal is added to the history. This cannot be undone." data-confirm-verb="Void receipt" data-confirm-input="Why is it being voided?" data-confirm-input-name="void_reason">@csrf<input type="hidden" name="void_reason"><button class="min-h-11 px-2 text-xs text-slate-500 hover:text-rose-700">Void</button></form>@endif</td>
+                                    <form x-data method="post" action="{{ route('finance.void', $p) }}" data-confirm="Void OR {{ $p->or_number }}? The receipt stays on record and a reversal is added to the history. This cannot be undone." data-confirm-verb="Void receipt" data-confirm-input="Why is it being voided?" data-confirm-input-name="void_reason">@csrf @idem<input type="hidden" name="void_reason"><button class="min-h-11 px-2 text-xs text-slate-500 hover:text-rose-700">Void</button></form>@endif</td>
                             </tr>
                         @empty
                             <tr><td colspan="5" class="py-8 text-center text-slate-500">No payments yet.</td></tr>
@@ -160,7 +160,7 @@
                                         submit() { if (!this.ok || this.busy) return; const m = { cash: 'Cash', gcash: 'GCash', bank: 'Bank transfer', check: 'Check' }[this.method] || this.method;
                                             confirmDialog({ body: 'Record ' + this.peso(this.amount) + ' by ' + m + ' for ' + @js($e->student->full_name) + '?', verb: 'Record payment', tone: 'neutral' }).then(ok => { if (!ok) return; this.busy = true; $refs.pay.submit() }) } }"
                               x-on:submit.prevent="submit()">
-                            @csrf
+                            @csrf @idem
                             <input type="hidden" name="amount" :value="amount.toFixed(2)"><input type="hidden" name="purpose" :value="purpose"><input type="hidden" name="pay_key" :value="pick">
                             <fieldset class="space-y-2">
                                 <div class="flex flex-wrap items-center justify-between gap-2">

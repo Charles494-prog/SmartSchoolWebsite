@@ -147,7 +147,7 @@
                                 </template>
                             </ol>
                             {{-- every step change asks first (data-confirm), then tells the family --}}
-                            <form method="post" :action="statusUrl(o.id)" class="flex flex-wrap gap-2">@csrf
+                            <form method="post" :action="statusUrl(o.id)" class="flex flex-wrap gap-2">@csrf<input type="hidden" name="_idem" :value="@js((string) str()->uuid()) + '-' + o.id + '-' + o.status">
                                 <template x-if="o.status === 'placed'"><button name="status" value="approved" class="btn btn-primary min-h-11" x-show="!no" :data-confirm="@js($act('approve_confirm')).replace('@@', o.id)" data-confirm-tone="neutral\">{{ $act('approve') }}</button></template>
                                 <template x-if="o.status === 'paid' && !o.walk_in"><button name="status" value="preparing" class="btn btn-primary min-h-11" x-show="!no" :data-confirm="@js($act('preparing_confirm')).replace('@@', o.id)" data-confirm-tone="neutral\">{{ $act('preparing') }}</button></template>
                                 <template x-if="o.status === 'preparing'"><button name="status" value="ready" class="btn btn-primary min-h-11" x-show="!no" :data-confirm="@js($act('ready_confirm')).replace('@@', o.id)" data-confirm-tone="neutral\">{{ $act('ready') }}</button></template>

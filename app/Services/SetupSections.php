@@ -66,7 +66,7 @@ class SetupSections
     {
         return match ($key) {
             'data' => self::dataStats(),
-            'modules' => ['modules' => School::MODULES, 'on' => School::modules(), 'recommended' => School::recommendedModules()],
+            'modules' => ['modules' => array_filter(School::MODULES, fn ($module) => School::reaches($module), ARRAY_FILTER_USE_KEY), 'on' => School::modules(), 'recommended' => School::recommendedModules()],
             'roles' => [
                 'departments' => Departments::list(),
                 'people' => Departments::people(),
@@ -92,9 +92,10 @@ class SetupSections
     private static function saveConnect(Request $r): string
     {
         $m = $r->validate(['deployment_mode' => ['required', Rule::in(array_keys(School::MODES))]])['deployment_mode'];
+        $change = School::modeMessage(School::mode(), $m);
         Setting::put('deployment_mode', $m); // features that need more are paused, never deleted
 
-        return 'Saved: '.School::MODES[$m][0].'.';
+        return trim('Saved: '.School::MODES[$m][0].'. '.$change);
     }
 
     private static function saveCountry(Request $r): string
@@ -168,6 +169,7 @@ class SetupSections
     {
         $d = $r->validate(['modules' => 'array', 'modules.*' => [Rule::in(array_keys(School::MODULES))], 'recommended' => 'nullable|boolean']);
         $after = $r->boolean('recommended') ? School::recommendedModules() : array_values($d['modules'] ?? []);
+        $after = array_unique([...$after, ...array_filter(School::modules(), fn ($module) => ! School::reaches($module))]);
         Setting::put('modules', json_encode(array_values($after)));
 
         return 'Modules saved. Turned-off modules are hidden; their records are kept.';
@@ -204,11 +206,12 @@ class SetupSections
         ], ['google_domains.regex' => 'List email domains separated by commas, like yourschool.edu.ph.', 'google_client_id.required_if' => 'Enter the Google client ID to turn on Google sign-in.']);
         $subnets = trim((string) ($d['school_subnets'] ?? '')) ?: LanOnlyAccess::DEFAULT_SUBNETS;
         $outside = $r->boolean('student_lan_only') && ! IpUtils::checkIp((string) $r->ip(), array_values(array_filter(preg_split('/[\s,]+/', $subnets))));
-        $lanOnly = School::isHosted() && $r->boolean('student_lan_only'); // only meaningful when reachable from outside
-        $outside = $outside && $lanOnly;
-        Setting::put('student_lan_only', $lanOnly ? '1' : '0');
-        Setting::put('parent_lan_only', $r->boolean('parent_lan_only') ? '1' : '0');
-        Setting::put('school_subnets', $subnets);
+        $outside = $outside && School::isHosted();
+        if (School::isHosted()) {
+            Setting::put('student_lan_only', $r->boolean('student_lan_only') ? '1' : '0');
+            Setting::put('parent_lan_only', $r->boolean('parent_lan_only') ? '1' : '0');
+            Setting::put('school_subnets', $subnets);
+        }
         if ($r->has('google_signin')) {
             Setting::put('google_signin', $r->boolean('google_signin') ? '1' : '0');
             Setting::put('google_client_id', (string) ($d['google_client_id'] ?? ''));

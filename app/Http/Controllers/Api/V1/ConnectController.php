@@ -28,7 +28,8 @@ class ConnectController extends Controller
             'features' => [
                 'finance' => School::module('finance'),
                 'push' => $push->enabled(),
-                'link_codes' => true,
+                'mobile_app' => School::allows('mobile_app'),
+                'link_codes' => School::allows('mobile_app'),
             ],
         ])->header('Cache-Control', 'public, max-age=300');
     }

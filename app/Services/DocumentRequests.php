@@ -6,7 +6,8 @@ use App\Models\ServiceRequest;
 use App\Models\User;
 use App\Notifications\GeneralNotice;
 use App\Support\Role;
-use Illuminate\Support\Facades\DB;
+use App\Support\RowLock;
+use App\Support\School;
 use Illuminate\Support\Facades\Notification;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
@@ -47,47 +48,53 @@ class DocumentRequests
         if (! array_key_exists($action, self::ACTIONS)) {
             throw new HttpException(404);
         }
-        [$from, $to, $roles] = self::ACTIONS[$action];
+        [$from, , $roles] = self::ACTIONS[$action];
         if (! in_array($u->role, $roles, true) || ($action === 'decline' && isset(self::DECLINE_BY[$r->status]) && ! in_array($u->role, self::DECLINE_BY[$r->status], true))) {
             throw new HttpException(403, __('requests.err.role'));
-        }
-        if (! in_array($r->status, $from, true)) {
-            throw new HttpException(422, __('requests.err.order'));
         }
         if (in_array($action, ['send_back', 'decline'], true) && trim((string) $reason) === '') {
             throw new HttpException(422, __('requests.err.reason'));
         }
-        $r->loadMissing('service', 'student', 'charge');
+        $r->loadMissing('service', 'student', 'charge.account');
 
-        return DB::transaction(function () use ($r, $u, $action, $reason) {
+        $account = $r->charge?->account;
+
+        return RowLock::transaction(function () use ($r, $account, $u, $action, $reason, $from) {
+            RowLock::take($account, $r);
+            if (! in_array($r->status, $from, true)) {
+                throw new HttpException(422, __('requests.err.order'));
+            }
+            if ($action === 'decline' && ! in_array($u->role, self::DECLINE_BY[$r->status], true)) {
+                throw new HttpException(403, __('requests.err.role'));
+            }
             $now = now();
             switch ($action) {
                 case 'confirm_payment':
                     if (! $r->charge || ! $r->isPaid()) {
                         throw new HttpException(422, __('requests.err.unpaid'));
                     }
-                    $r->update(['status' => 'paid', 'paid_at' => $now, 'paid_by' => $u->id, 'note' => null]);
+                    $r->moveTo('paid', ['paid_at' => $now, 'paid_by' => $u->id, 'note' => null]);
                     self::tellRegistrar($r, __('requests.notify.paid_staff', ['doc' => $r->service->name, 'name' => $r->student->full_name]));
                     break;
                 case 'start':
-                    $r->update(['status' => 'processing', 'processing_at' => $now, 'note' => null]);
+                    $r->moveTo('processing', ['processing_at' => $now, 'note' => null]);
                     break;
                 case 'ready':
-                    $r->update(['status' => 'ready', 'ready_at' => $now, 'note' => null]);
+                    $r->moveTo('ready', ['ready_at' => $now, 'note' => null]);
                     break;
                 case 'complete':
-                    $r->update(['status' => 'released', 'released_at' => $now, 'released_by' => $u->id, 'note' => null]);
+                    $r->moveTo('released', ['released_at' => $now, 'released_by' => $u->id, 'note' => null]);
                     break;
                 case 'send_back':
-                    $back = $r->status === 'ready' ? ['status' => 'processing', 'ready_at' => null] : ['status' => 'paid', 'processing_at' => null];
-                    $r->update($back + ['note' => $reason, 'returned_at' => $now]);
+                    [$to, $clear] = $r->status === 'ready' ? ['processing', 'ready_at'] : ['paid', 'processing_at'];
+                    $r->moveTo($to, [$clear => null, 'note' => $reason, 'returned_at' => $now]);
                     break;
                 case 'decline':
                     if ($r->charge && $r->charge->paid() > 0) {
                         throw new HttpException(422, __('requests.err.refund_first'));
                     }
                     $r->charge?->update(['is_void' => true]);
-                    $r->update(['declined_step' => $r->status, 'status' => 'declined', 'declined_at' => $now, 'note' => $reason]);
+                    $r->moveTo('declined', ['declined_step' => $r->status, 'declined_at' => $now, 'note' => $reason]);
                     break;
             }
             self::tellFamily($r, $action);
@@ -155,7 +162,7 @@ class DocumentRequests
     public static function nextStep(ServiceRequest $r): string
     {
         return match ($r->status) {
-            'requested' => $r->isPaid() ? __('requests.next.wait_finance') : __('requests.next.pay', ['amount' => Billing::peso($r->charge?->remaining() ?? 0)]),
+            'requested' => $r->isPaid() ? __('requests.next.wait_finance') : __(School::payText('requests.next.pay'), ['amount' => Billing::peso($r->charge?->remaining() ?? 0)]),
             'paid' => __('requests.next.wait_registrar'),
             'processing' => __('requests.next.processing'),
             'ready' => __('requests.next.pickup'),

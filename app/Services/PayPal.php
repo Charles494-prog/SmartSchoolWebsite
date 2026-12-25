@@ -12,6 +12,7 @@ use App\Services\Payments\CheckoutSettlement;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 
 /**
  * PayPal REST (Orders v2) through Laravel's Http client: OAuth client-credentials token, create order,
@@ -122,7 +123,7 @@ class PayPal implements PaymentGatewayContract
     public function checkout(?StudentAccount $account, float $amount, string $purpose, User $user, string $successUrl, string $cancelUrl, ?string $payKey = null, bool $isTest = false): array
     {
         try {
-            $r = $this->http()->post('/v2/checkout/orders', [
+            $r = $this->http()->withHeaders(['PayPal-Request-Id' => 'order-'.Str::uuid()])->post('/v2/checkout/orders', [
                 'intent' => 'CAPTURE',
                 'purchase_units' => [[
                     'amount' => ['currency_code' => 'PHP', 'value' => number_format($amount, 2, '.', '')],

@@ -25,7 +25,7 @@
         'staff' => 'Each person gets their own login. Pick what they can open – a teacher only sees their own classes, a guard only sees the gate scanner.',
         'sections' => 'A section is a class of students, like "Grade 7 – Mabini". Give it an adviser and a room. Teachers per subject are assigned afterwards in Classes & sections.',
         'email' => 'Used for absence alerts, announcements, receipts and sign-in codes. Get these from your email provider – Gmail (with an app password), Brevo, Mailgun or your web host. You can skip this and do it later in School settings.',
-        'documents' => 'These show on the online application form. Tick "Required" for documents that must be attached before a family can send the form.',
+        'documents' => 'These show on the application form. Tick "Required" for documents that must be attached before a family can send the form.',
         'fees' => 'Public schools usually charge no tuition. Private schools can use one amount for everyone or a different amount per grade level. (School type is set in the School type step.)',
         'connect' => 'This decides which internet features are offered, so you are not asked about things that cannot work. Not sure? Press Test connection.',
         'country' => 'Loads sensible starting values. Everything stays editable.',
@@ -544,7 +544,7 @@
 
                         @case('documents')
                             @unless(\App\Support\School::allows('online_application'))
-                                <p class="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600">Online applications are off while E-Skwela runs on the school network only (LAN). This list is used if you switch to Hosted later.</p>
+                                <p class="rounded-xl bg-slate-50 px-4 py-3 text-sm text-slate-600">E-Skwela runs on the school network only, so families fill in the application form on a computer at school.</p>
                             @endunless
                             <x-document-requirements />
                             @break
@@ -618,22 +618,21 @@
                             <div class="grid gap-3 sm:grid-cols-2">
                                 <div class="rounded-xl border border-slate-200 p-4 dark:border-white/10">
                                     <x-icon name="users" class="h-5 w-5 text-brand-700 dark:text-brand-500" />
-                                    <h2 class="mt-2 text-sm font-semibold text-slate-900 dark:text-white">For parents and students</h2>
-                                    <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">Grades, attendance, announcements and fees on their phone. They sign in with the same account they use on the web.</p>
+                                    <h2 class="mt-2 text-sm font-semibold text-slate-900 dark:text-white">{{ __('mobile.wizard_families') }}</h2>
+                                    <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">{{ __('mobile.wizard_families_text') }}</p>
                                 </div>
                                 <div class="rounded-xl border border-slate-200 p-4 dark:border-white/10">
-                                    <x-icon name="qr" class="h-5 w-5 text-brand-700 dark:text-brand-500" />
-                                    <h2 class="mt-2 text-sm font-semibold text-slate-900 dark:text-white">For teachers and guards</h2>
-                                    <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">Take attendance and scan QR IDs at the gate, even when the connection drops for a while.</p>
+                                    <x-icon name="briefcase" class="h-5 w-5 text-brand-700 dark:text-brand-500" />
+                                    <h2 class="mt-2 text-sm font-semibold text-slate-900 dark:text-white">{{ __('mobile.wizard_staff') }}</h2>
+                                    <p class="mt-1 text-sm text-slate-600 dark:text-slate-400">{{ __('mobile.wizard_staff_text') }}</p>
                                 </div>
                             </div>
-                            <p class="text-sm text-slate-600 dark:text-slate-400">Families connect the app by scanning an invite QR. Set the address phones use below, then print invites in <a class="underline" href="{{ route('mobile.invites.index') }}">{{ __('mobile.invites') }}</a>.</p>
                             @break
 
                         @case('students')
                             <div class="grid gap-3">
                                 @foreach([
-                                    ['inbox', 'Online applications', 'Families fill in the application form. The registrar approves it with one click and the student is enrolled.', route('applications.index')],
+                                    ['inbox', \App\Support\School::allows('online_application') ? 'Online applications' : 'Application form', 'Families fill in the application form. The registrar approves it with one click and the student is enrolled.', route('applications.index')],
                                     ['users', 'Add students yourself', 'For students already in your school: add them one by one in Students.', route('students.create')],
                                     ['qr', 'Print QR ID cards', 'Once students have a section, print their ID cards. They scan them at the gate and in class.', route('qr.cards')],
                                 ] as [$icon, $t, $d, $url])
@@ -643,18 +642,19 @@
                                     </a>
                                 @endforeach
                                 @php $applyUrl = \App\Support\School::shareableUrl(route('apply.create')); @endphp
-                                @php $isLan = \App\Support\School::mode() === \App\Support\School::LAN; @endphp
                                 <div class="space-y-3 rounded-xl border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-white/5">
-                                    <p class="text-sm font-semibold text-slate-900">Two ways families can apply</p>
+                                    <p class="text-sm font-semibold text-slate-900">How families can apply</p>
                                     <div class="grid gap-3 sm:grid-cols-2">
                                         <div class="flex gap-3 rounded-lg bg-slate-50 p-3 dark:bg-white/5">
                                             <x-icon name="monitor" class="mt-0.5 h-5 w-5 shrink-0 text-brand-700 dark:text-brand-300" />
                                             <div class="text-sm"><p class="font-medium text-slate-900">At school, near the Registrar</p><p class="mt-0.5 text-slate-600 dark:text-slate-300">For families without a phone or who aren't comfortable online. Set up one or two computers near the Registrar with the form open. Your IT person or any staff can do it.</p></div>
                                         </div>
-                                        <div class="flex gap-3 rounded-lg bg-slate-50 p-3 {{ $isLan ? 'opacity-70' : '' }} dark:bg-white/5">
+                                        @if(\App\Support\School::allows('online_application'))
+                                        <div class="flex gap-3 rounded-lg bg-slate-50 p-3 dark:bg-white/5">
                                             <x-icon name="home" class="mt-0.5 h-5 w-5 shrink-0 text-brand-700 dark:text-brand-300" />
-                                            <div class="text-sm"><p class="font-medium text-slate-900">From home</p><p class="mt-0.5 text-slate-600 dark:text-slate-300">{{ $isLan ? 'Only on the school Wi-Fi while E-Skwela runs offline. Switch to Online mode to allow this.' : 'Share the link on your Facebook page or group chat. No login needed.' }}</p></div>
+                                            <div class="text-sm"><p class="font-medium text-slate-900">From home</p><p class="mt-0.5 text-slate-600 dark:text-slate-300">Share the link on your Facebook page or group chat. No login needed.</p></div>
                                         </div>
+                                        @endif
                                     </div>
                                     <div>
                                         <span class="label">Application form link</span>
@@ -713,7 +713,10 @@
                 </form>
 
                 @if($step === 'mobile')
-                    <div class="mt-6">@include('admin._mobile-settings')</div>
+                    <div class="mt-6 space-y-4">
+                        @include('admin._phone-setup', ['phone' => \App\Support\PhoneAddress::status()])
+                        <p class="text-sm text-slate-600 dark:text-slate-400">{{ __('mobile.wizard_more') }} <a class="underline" href="{{ route('mobile.invites.index') }}">{{ __('mobile.title') }}</a>.</p>
+                    </div>
                 @endif
 
                 @if($step === 'payments')

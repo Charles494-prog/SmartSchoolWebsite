@@ -91,12 +91,13 @@
                         <span><b class="block">Show my to-do list on Home</b><span class="text-sm text-slate-500">Everything you haven't turned in yet, with a link straight to it. It stays until you turn it in.</span></span></label>
                     <label class="flex items-start gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700"><input type="hidden" name="hide_turned_in" value="0"><input type="checkbox" name="hide_turned_in" value="1" class="mt-1" @checked($u->pref('hide_turned_in'))>
                         <span><b class="block">Hide work I already turned in</b><span class="text-sm text-slate-500">My classes shows everything by default. Tick this to see only what's left.</span></span></label>
-                    @unless($online)<p class="text-xs text-slate-500">Class cards appear when your school runs E-Skwela Online.</p>@endunless
                 </section>
                 <section x-show="keys[i] === 'parents'" x-cloak class="space-y-4">
                     <h2 class="text-xl font-bold">{{ __('parents.wiz_heading') }}</h2>
+                    @if($online)
                     <label class="flex items-start gap-3 rounded-xl border border-slate-200 p-4 dark:border-slate-700"><input type="hidden" name="live_reports" value="0"><input type="checkbox" name="live_reports" value="1" class="mt-1" @checked($u->pref('live_reports', true))>
                         <span><b class="block">{{ __('parents.live') }}</b><span class="text-sm text-slate-500">{{ __('parents.live_hint') }}</span></span></label>
+                    @endif
                     <h3 class="font-semibold">{{ __('parents.title') }}</h3>
                     <p class="text-sm text-slate-500">{{ __('parents.intro') }}</p>
                     @include('parents._access', ['parents' => $parents, 'payer' => $student ? \App\Support\ParentAccess::payer($student) : 'both', 'student' => $student])

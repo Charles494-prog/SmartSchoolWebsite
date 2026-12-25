@@ -6,7 +6,7 @@
         <h2 class="h2">Bag <span class="text-sm font-normal text-slate-500" x-text="'(' + count + ')'"></span></h2>
         <button type="button" class="flex h-11 w-11 items-center justify-center rounded-lg hover:bg-slate-100 dark:hover:bg-white/10" x-on:click="bagOpen = false" aria-label="Close bag"><x-icon name="x" class="h-5 w-5" /></button>
     </header>
-    <form method="post" action="{{ $action }}" class="flex min-h-0 flex-1 flex-col" data-no-ajax x-on:submit="if (!bag.length || busy) { $event.preventDefault(); return } busy = true">@csrf
+    <form method="post" action="{{ $action }}" class="flex min-h-0 flex-1 flex-col" data-no-ajax x-on:submit="if (!bag.length || busy) { $event.preventDefault(); return } busy = true">@csrf @idem
         {{ $extra ?? '' }}
         <div class="min-h-0 flex-1 overflow-y-auto px-5">
             <p x-show="!bag.length" class="py-10 text-center text-slate-500">{{ __('bookstore.bag_empty') }}</p>

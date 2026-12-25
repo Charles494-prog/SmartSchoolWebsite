@@ -68,8 +68,9 @@
                     <legend class="sr-only">Then put students into sections</legend>
                     <h2 class="h2">Then put students into sections</h2>
                     <div class="mt-3 grid gap-2 sm:grid-cols-3">
-                        @foreach(['random' => ['Automatically', 'Balanced by seats, boys/girls and grades. Undoable.'], 'choice' => ['Students choose', $choiceAllowed ? '7 days to pick online, the rest placed automatically.' : 'Needs online mode.'], 'none' => ['Later, by hand', 'Use Assign sections afterwards.']] as $k => [$t, $d])
-                            <label class="flex min-h-11 cursor-pointer gap-2 rounded-xl border border-slate-200 p-3 text-sm dark:border-slate-700"><input type="radio" name="sectioning" value="{{ $k }}" class="mt-0.5 h-4 w-4 accent-brand-600" @checked($k === 'random') @disabled($k === 'choice' && ! $choiceAllowed)>
+                        @foreach(['random' => ['Automatically', 'Balanced by seats, boys/girls and grades. Undoable.'], 'choice' => ['Students choose', '7 days to pick online, the rest placed automatically.'], 'none' => ['Later, by hand', 'Use Assign sections afterwards.']] as $k => [$t, $d])
+                            @continue($k === 'choice' && ! $choiceAllowed)
+                            <label class="flex min-h-11 cursor-pointer gap-2 rounded-xl border border-slate-200 p-3 text-sm dark:border-slate-700"><input type="radio" name="sectioning" value="{{ $k }}" class="mt-0.5 h-4 w-4 accent-brand-600" @checked($k === 'random')>
                                 <span><b class="block">{{ $t }}</b><span class="text-slate-600 dark:text-slate-400">{{ $d }}</span></span></label>
                         @endforeach
                     </div>

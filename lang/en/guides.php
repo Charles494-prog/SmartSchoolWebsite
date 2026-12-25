@@ -109,7 +109,7 @@ return [
 
         'parent_grades' => ['title' => 'See your child\'s grades', 'why' => 'Grades show here as soon as the school approves them.', 'steps' => ['Open Grades.', 'Pick the subject.', 'Open the report card at the end of the term.']],
         'parent_attendance' => ['title' => 'See attendance', 'why' => 'Know every day your child was present, late or absent.', 'steps' => ['Open Attendance.', 'Look at the month.', 'Message the adviser if something looks wrong.']],
-        'parent_payments' => ['title' => 'Check the balance and pay', 'why' => 'See what is due and keep your receipts.', 'steps' => ['Open Payments.', 'Check the balance and due dates.', 'Pay at the cashier or online, then keep the receipt.']],
+        'parent_payments' => ['title' => 'Check the balance and pay', 'why' => 'See what is due and keep your receipts.', 'steps' => ['Open Payments.', 'Check the balance and due dates.', 'Pay at the cashier or online, then keep the receipt.'], 'steps_at_school' => ['Open Payments.', 'Check the balance and due dates.', 'Pay at the cashier, then keep the receipt.']],
 
         'student_classes' => ['title' => 'Do your classwork', 'why' => 'Teachers post work and announcements in each class.', 'steps' => ['Open My classes.', 'Open a class.', 'Open the work, do it, and turn it in.']],
         'student_grades' => ['title' => 'See your grades', 'why' => 'Scores show as soon as teachers post them.', 'steps' => ['Open Grades.', 'Pick a subject to see each score.']],
