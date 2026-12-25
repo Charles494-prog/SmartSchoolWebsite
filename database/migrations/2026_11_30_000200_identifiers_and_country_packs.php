@@ -38,7 +38,7 @@ return new class extends Migration
             $t->string('value', 64);
             $t->foreignId('school_year_id')->nullable()->constrained()->nullOnDelete();
             $t->timestamps();
-            $t->unique(['identifier_type_id', 'person_type', 'person_id']);
+            $t->unique(['identifier_type_id', 'person_type', 'person_id'], 'person_identifiers_type_person_unique');
             $t->index(['identifier_type_id', 'value']);
         });
 

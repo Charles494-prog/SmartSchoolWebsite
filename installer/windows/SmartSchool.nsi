@@ -10,6 +10,7 @@ InstallDir "C:\SmartSchool"
 RequestExecutionLevel admin
 SetCompressor /SOLID lzma
 !include "MUI2.nsh"
+!include "LogicLib.nsh"
 !define MUI_ABORTWARNING
 !define MUI_FINISHPAGE_RUN
 !define MUI_FINISHPAGE_RUN_TEXT "Open SmartSchool now (you will choose Offline or Online)"
@@ -30,6 +31,74 @@ SetCompressor /SOLID lzma
   nsExec::Exec `powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "Get-CimInstance Win32_Process | Where-Object { ($$_.ExecutablePath -like '$INSTDIR\*') -or ($$_.CommandLine -like '*$INSTDIR\SmartSchool.ps1*') } | ForEach-Object { Stop-Process -Id $$_.ProcessId -Force -ErrorAction SilentlyContinue }; Start-Sleep -Seconds 2"`
 !macroend
 
+!macro ForEachCodeFolder ACTION
+  !insertmacro ${ACTION} "app"
+  !insertmacro ${ACTION} "bootstrap"
+  !insertmacro ${ACTION} "config"
+  !insertmacro ${ACTION} "lang"
+  !insertmacro ${ACTION} "public"
+  !insertmacro ${ACTION} "resources"
+  !insertmacro ${ACTION} "routes"
+  !insertmacro ${ACTION} "vendor"
+  !insertmacro ${ACTION} "database\factories"
+  !insertmacro ${ACTION} "database\migrations"
+  !insertmacro ${ACTION} "database\packs"
+  !insertmacro ${ACTION} "database\seeders"
+!macroend
+
+!macro KeepOld FOLDER
+  ${If} ${FileExists} "$INSTDIR\previous\app\${FOLDER}\*.*"
+    RMDir /r "$INSTDIR\app\${FOLDER}"
+  ${ElseIf} ${FileExists} "$INSTDIR\app\${FOLDER}\*.*"
+    ClearErrors
+    Rename "$INSTDIR\app\${FOLDER}" "$INSTDIR\previous\app\${FOLDER}"
+    ${If} ${Errors}
+      StrCpy $1 "failed"
+    ${EndIf}
+  ${EndIf}
+!macroend
+
+!macro PutOldBack FOLDER
+  ${If} ${FileExists} "$INSTDIR\previous\app\${FOLDER}\*.*"
+    RMDir /r "$INSTDIR\app\${FOLDER}"
+    Rename "$INSTDIR\previous\app\${FOLDER}" "$INSTDIR\app\${FOLDER}"
+  ${EndIf}
+!macroend
+
+Function KeepOldVersion
+  ${IfNot} ${FileExists} "$INSTDIR\app\.env"
+    Return
+  ${EndIf}
+  ${If} ${FileExists} "$INSTDIR\previous\done.txt"
+    nsExec::Exec '"$INSTDIR\php\php.exe" "$INSTDIR\app\artisan" eschool:update --finish'
+    Pop $0
+    RMDir /r "$INSTDIR\previous\app"
+    ${IfNot} ${FileExists} "$INSTDIR\previous\app\*.*"
+      RMDir /r "$INSTDIR\previous"
+    ${EndIf}
+  ${EndIf}
+  StrCpy $1 ""
+  ${If} ${FileExists} "$INSTDIR\previous\done.txt"
+    StrCpy $1 "failed"
+  ${Else}
+    CreateDirectory "$INSTDIR\previous\app\database"
+    ${IfNot} ${FileExists} "$INSTDIR\previous\app\artisan"
+      CopyFiles /SILENT "$INSTDIR\app\artisan" "$INSTDIR\previous\app\artisan"
+      CopyFiles /SILENT "$INSTDIR\app\composer.json" "$INSTDIR\previous\app\composer.json"
+      CopyFiles /SILENT "$INSTDIR\app\composer.lock" "$INSTDIR\previous\app\composer.lock"
+    ${EndIf}
+    !insertmacro ForEachCodeFolder KeepOld
+    ${If} $1 == "failed"
+      !insertmacro ForEachCodeFolder PutOldBack
+      RMDir /r "$INSTDIR\previous"
+    ${EndIf}
+  ${EndIf}
+  ${If} $1 == "failed"
+    MessageBox MB_OK|MB_ICONSTOP "SmartSchool could not be updated because another program is using its files. Nothing was changed.$\r$\n$\r$\nRestart the computer, then run this installer again before opening SmartSchool." /SD IDOK
+    Abort
+  ${EndIf}
+FunctionEnd
+
 Function LaunchApp
   Exec '${LAUNCH}'
 FunctionEnd
@@ -37,6 +106,7 @@ FunctionEnd
 Section "Install"
   SetOutPath "$INSTDIR"
   !insertmacro StopSmartSchool
+  Call KeepOldVersion
   File "SmartSchool.ps1"
   File /r "build\php"
   File /r "build\app"

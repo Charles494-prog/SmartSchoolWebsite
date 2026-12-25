@@ -12,6 +12,8 @@
 # Safe to run again: it updates the code and keeps your data.
 set -euo pipefail
 
+main() {
+
 REPO="https://github.com/Charles494-prog/SmartSchoolWebsite.git"
 DIR="${SMARTSCHOOL_DIR:-$HOME/smartschool}"
 PORT="${SMARTSCHOOL_PORT:-8000}"
@@ -33,10 +35,11 @@ need_pkg=()
 php_ok=false
 if command -v php >/dev/null && php -r 'exit(version_compare(PHP_VERSION, "8.3.0", ">=") ? 0 : 1);'; then php_ok=true; fi
 $php_ok || need_pkg+=(php-cli)
+php_exts=$(php -m 2>/dev/null || true)
 for ext in sqlite3 mbstring xml gd zip intl curl; do
-  php -m 2>/dev/null | grep -qi "^${ext}$" || need_pkg+=("php-${ext}")
+  grep -qi "^${ext}$" <<<"$php_exts" || need_pkg+=("php-${ext}")
 done
-php -m 2>/dev/null | grep -qi "^pdo_mysql$" || need_pkg+=(php-mysql)
+grep -qi "^pdo_mysql$" <<<"$php_exts" || need_pkg+=(php-mysql)
 command -v composer >/dev/null || need_pkg+=(composer)
 command -v node >/dev/null || need_pkg+=(nodejs npm)
 command -v git >/dev/null || need_pkg+=(git)
@@ -72,23 +75,281 @@ php -r 'exit(version_compare(PHP_VERSION, "8.3.0", ">=") ? 0 : 1);' || fail "PHP
 ok "PHP $(php -r 'echo PHP_VERSION;') ready"
 
 # ---------------------------------------------------------------- 2. download / update
-bold "2/4  Downloading SmartSchool to $DIR"
-if [ "$PREBUILT" = 1 ]; then
-  mkdir -p "$DIR"
-  curl -fsSL -o /tmp/smartschool-app.zip "https://github.com/Charles494-prog/SmartSchoolWebsite/releases/latest/download/smartschool-app.zip" || fail "could not download SmartSchool."
-  unzip -oq /tmp/smartschool-app.zip -d "$DIR" && rm -f /tmp/smartschool-app.zip
-  cd "$DIR"
+WORK="$DIR/.update"
+STATE="$DIR/storage/app/private/backups/update-state.json"
+GENERATED=(smartschool-start.sh smartschool-open.sh)
+already_installed() {
+  [ -f "$DIR/artisan" ] && [ -f "$DIR/.env" ] || return 1
+  if [ -f "$WORK/old/entries" ] || [ -f "$DIR/bootstrap/cache/config.php" ]; then return 0; fi
+  if grep -q '^DB_CONNECTION=sqlite' "$DIR/.env"; then [ -s "$DIR/database/database.sqlite" ]; else (cd "$DIR" && php artisan migrate:status >/dev/null 2>&1); fi
+}
+UPDATE=0
+KEPT_NEW=0
+if already_installed; then UPDATE=1; fi
+if [ -f "$DIR/artisan" ] && [ ! -d "$DIR/.git" ]; then PREBUILT=1; fi
+FROM_GIT=0
+if [ "$PREBUILT" = 0 ]; then FROM_GIT=1; fi
+
+app() { (cd "$DIR" && php artisan "$@"); }
+
+is_lan() { grep -q '^SMARTSCHOOL_MODE=lan' "$DIR/.env"; }
+
+clear_caches() { rm -f "$DIR"/bootstrap/cache/*.php "$DIR"/storage/framework/views/*.php; }
+
+stop_unchanged() {
+  clean_up
+  fail "$* Nothing was changed: your school still uses the version it had."
+}
+
+build_in() {
+  if ! (cd "$1" && composer install --no-dev --optimize-autoloader --no-interaction && npm ci && npm run build) >"$2" 2>&1 </dev/null; then
+    tail -n 15 "$2" >&2
+    return 1
+  fi
+}
+
+check_ready() {
+  [ -f "$1/vendor/autoload.php" ] && [ -f "$1/public/build/manifest.json" ] && (cd "$1" && php artisan --version >/dev/null 2>&1)
+}
+
+download_package() {
+  rm -rf "$WORK/new" "$WORK/app.zip"
+  mkdir -p "$WORK/new"
+  curl -fsSL -o "$WORK/app.zip" "${SMARTSCHOOL_PACKAGE:-https://github.com/Charles494-prog/SmartSchoolWebsite/releases/latest/download/smartschool-app.zip}" || return 1
+  unzip -oq "$WORK/app.zip" -d "$WORK/new" || return 1
+  rm -f "$WORK/app.zip"
+}
+
+download_version() {
+  local local_files incoming clash
+  git -C "$DIR" fetch -q origin main || return 1
+  NEW=$(git -C "$DIR" rev-parse FETCH_HEAD)
+  git -C "$DIR" merge-base --is-ancestor HEAD "$NEW" \
+    || stop_unchanged "this copy of SmartSchool has its own code changes that are not in the official version, so it can't be updated automatically."
+  local_files=$({ git -C "$DIR" diff --name-only HEAD; git -C "$DIR" ls-files -o --exclude-standard; } | grep -vxF "$(printf '%s\n' "${GENERATED[@]}")" | sort -u || true)
+  incoming=$(git -C "$DIR" diff --name-only HEAD "$NEW" | sort -u)
+  clash=$(comm -12 <(echo "$local_files") <(echo "$incoming") | sed '/^$/d')
+  [ -z "$clash" ] || stop_unchanged "these program files were changed on this computer, and the update needs to replace them:
+$clash
+Copy your changed files somewhere else, run 'git -C $DIR checkout -- <file>' for each one, then run this again."
+  rm -rf "$WORK/new"
+  git -C "$DIR" worktree prune
+  git -C "$DIR" worktree add -q --force --detach "$WORK/new" "$NEW"
+}
+
+is_older() {
+  [ ! -f "$1/app/Console/Commands/UpdateSchool.php" ] \
+    || [ -n "$(comm -23 <(cd "$DIR/database/migrations" && ls | sort) <(cd "$1/database/migrations" && ls | sort))" ]
+}
+
+list_entries() {
+  if [ "$FROM_GIT" = 1 ]; then
+    printf '%s\n' vendor public/build
+    return
+  fi
+  (cd "$WORK/new" && { ls -A; ls -A database | sed 's|^|database/|'; ls -A public | sed 's|^|public/|'; }) \
+    | grep -vxE '\.env|storage|database|public|public/storage|database/[^/]*\.sqlite.*'
+}
+
+swap_in() {
+  local e
+  rm -rf "$WORK/old"
+  mkdir -p "$WORK/old/database" "$WORK/old/public"
+  (cd "$DIR/database/migrations" && ls) >"$WORK/old/migrations"
+  for e in "${GENERATED[@]}"; do
+    if [ -f "$DIR/$e" ]; then cp -p "$DIR/$e" "$WORK/old/$e.kept"; fi
+  done
+  list_entries >"$WORK/old/entries.part"
+  while read -r e; do [ -e "$DIR/$e" ] || echo "$e"; done <"$WORK/old/entries.part" >"$WORK/old/added"
+  if [ "$FROM_GIT" = 1 ]; then
+    git -C "$DIR" rev-parse HEAD >"$WORK/old/commit"
+    echo "$NEW" >"$WORK/old/new-commit"
+    git -C "$DIR" diff --binary HEAD -- . "${GENERATED[@]/#/:(exclude)}" >"$WORK/old/local.patch"
+  fi
+  sync
+  mv "$WORK/old/entries.part" "$WORK/old/entries"
+  if [ "$FROM_GIT" = 1 ]; then
+    if git -C "$DIR" ls-files --error-unmatch smartschool-start.sh >/dev/null 2>&1; then
+      git -C "$DIR" checkout -q HEAD -- smartschool-start.sh
+    fi
+    git -C "$DIR" merge -q --ff-only "$NEW" >/dev/null
+  fi
+  while read -r e; do
+    if [ -e "$DIR/$e" ]; then mv "$DIR/$e" "$WORK/old/$e"; fi
+    mv "$WORK/new/$e" "$DIR/$e"
+  done <"$WORK/old/entries"
+  mkdir -p "$DIR"/storage/{app/private,app/public,framework/cache/data,framework/sessions,framework/views,logs}
+  clear_caches
+  sync
+  touch "$WORK/old/swapped"
+}
+
+swap_back() {
+  local e was now
+  if [ -f "$WORK/old/commit" ]; then
+    was=$(cat "$WORK/old/commit")
+    now=$(cat "$WORK/old/new-commit")
+    rm -f "$DIR/.git/index.lock"
+    git -C "$DIR" reset -q --hard "$was" || return 1
+    git -C "$DIR" diff -z --name-only --no-renames --diff-filter=A "$was" "$now" | (cd "$DIR" && xargs -0 -r rm -f --) || return 1
+    if [ -s "$WORK/old/local.patch" ]; then
+      git -C "$DIR" apply --whitespace=nowarn "$WORK/old/local.patch" || return 1
+    fi
+  fi
+  while read -r e; do
+    if [ -e "$WORK/old/$e" ]; then
+      rm -rf "${DIR:?}/$e"
+      mv "$WORK/old/$e" "$DIR/$e" || return 1
+    elif [ ! -e "$WORK/new/$e" ] && grep -qxF "$e" "$WORK/old/added"; then
+      rm -rf "${DIR:?}/$e"
+    fi
+  done <"$WORK/old/entries"
+  bring_back_generated
+  clear_caches
+}
+
+bring_back_generated() {
+  local e
+  for e in "${GENERATED[@]}"; do
+    if [ -f "$WORK/old/$e.kept" ]; then cp -p "$WORK/old/$e.kept" "$DIR/$e"; fi
+  done
+}
+
+finish_accepted() {
+  app eschool:update --finish || return 1
+  bring_back_generated
+  reopen_school && clean_up
+}
+
+clean_up() {
+  rm -f "$WORK/old/entries"
+  if [ -d "$DIR/.git" ] && [ -e "$WORK/new" ]; then git -C "$DIR" worktree remove --force "$WORK/new" 2>/dev/null || true; fi
+  rm -rf "$WORK"
+  if [ -d "$DIR/.git" ]; then git -C "$DIR" worktree prune; fi
+}
+
+stop_workers() {
+  if is_lan; then pkill -f "artisan (schedule:work|queue:work|reverb:start)" 2>/dev/null || true; fi
+}
+
+reopen_school() {
+  app config:cache -q && app view:cache -q && app up -q || return 1
+  if is_lan && [ -x "$DIR/smartschool-start.sh" ]; then "$DIR/smartschool-start.sh" >/dev/null 2>&1 || true; fi
+}
+
+backup_note() {
+  if compgen -G "$DIR/storage/app/private/backups/before-update-*" >/dev/null; then echo "Your database backup is in $DIR/storage/app/private/backups."; fi
+}
+
+put_back() {
+  local result=0
+  if [ ! -f "$WORK/old/restoring" ]; then
+    app eschool:update --restore --known="$WORK/old/migrations" || result=$?
+  fi
+  if [ "$result" = 3 ]; then
+    sync
+    touch "$WORK/old/done"
+    sync
+    finish_accepted || return 1
+    KEPT_NEW=1
+    return 0
+  fi
+  if [ "$result" != 0 ] && { [ -f "$WORK/old/swapped" ] || [ -f "$STATE" ]; }; then return 1; fi
+  touch "$WORK/old/restoring"
+  sync
+  swap_back && reopen_school && clean_up
+}
+
+undo_update() {
+  trap - EXIT
+  trap '' INT TERM HUP
+  set +e
+  echo
+  if [ -f "$WORK/old/done" ]; then
+    if finish_accepted; then
+      ok "The update was already complete, so your school now uses the new version. Your records were kept."
+      exit 0
+    fi
+    fail "the update is complete but SmartSchool could not be opened again. Your records are safe. Run this installer again, or ask your SmartSchool contact for help."
+  fi
+  warn "The update could not finish. Putting your earlier version back…"
+  if put_back; then
+    if [ "$KEPT_NEW" = 1 ]; then
+      ok "Your school was already opened with the new version, so the new version was kept. Your records were kept."
+      exit 0
+    fi
+    fail "the update did not finish, so your earlier version was put back and is running again. No school records were lost. Please send the message above to your SmartSchool contact."
+  fi
+  fail "the update did not finish and the earlier version could not be put back automatically. SmartSchool stays closed so nothing gets damaged. Don't delete anything. $(backup_note) Run this installer again, or ask your SmartSchool contact for help."
+}
+
+update_school() {
+  if [ -f "$WORK/old/entries" ] && [ -f "$WORK/old/done" ]; then
+    finish_accepted || fail "the earlier update is complete but SmartSchool could not be opened again. Your records are safe. Please ask your SmartSchool contact for help."
+  elif [ ! -f "$WORK/old/entries" ] && [ -f "$WORK/closing" ]; then
+    reopen_school || fail "an earlier update was cut off and SmartSchool could not be opened again. Your records are safe. Please ask your SmartSchool contact for help."
+  elif [ -f "$WORK/old/entries" ]; then
+    warn "An earlier update was cut off. Putting that back first…"
+    put_back || fail "the earlier update could not be undone. SmartSchool stays closed. $(backup_note) Please ask your SmartSchool contact for help."
+    KEPT_NEW=0
+  fi
+  clean_up
+  mkdir -p "$WORK"
+  if [ "$PREBUILT" = 1 ]; then
+    download_package || stop_unchanged "could not download the new version. Check the internet connection and try again."
+  else
+    download_version || stop_unchanged "could not download the new version. Check the internet connection and try again."
+    ok "Downloaded the latest version"
+    build_in "$WORK/new" "$DIR/storage/logs/update-build.log" || stop_unchanged "the new version could not be prepared (details: $DIR/storage/logs/update-build.log)."
+  fi
+  check_ready "$WORK/new" || stop_unchanged "the new version is not complete."
+  if is_older "$WORK/new"; then stop_unchanged "the version offered for download is older than the one your school uses, so it was not installed."; fi
+  ok "New version ready"
+
+  bold "     Closing SmartSchool for a moment, backing up and updating the database"
+  trap undo_update EXIT
+  trap 'exit 1' INT TERM HUP
+  touch "$WORK/closing"
+  app down --retry=60 --render=errors::503 -q 2>/dev/null || app down -q 2>/dev/null || true
+  stop_workers
+  sleep 2
+  swap_in
+  app eschool:update --hold
+  app config:cache -q
+  app route:cache -q
+  app view:cache -q
+  sync
+  touch "$WORK/old/done"
+  sync
+  app eschool:update --finish
+  trap - EXIT INT TERM HUP
+  clean_up
+  ok "Updated to the latest version. Your records were kept."
+}
+
+if [ "$UPDATE" = 1 ]; then
+  bold "2/4  Updating SmartSchool in $DIR"
+  update_school
+elif [ "$PREBUILT" = 1 ]; then
+  bold "2/4  Downloading SmartSchool to $DIR"
+  mkdir -p "$WORK"
+  download_package || fail "could not download SmartSchool."
+  cp -a "$WORK/new/." "$DIR/"
+  clean_up
+  check_ready "$DIR" || fail "the downloaded package is not complete. Run this installer again."
   ok "Downloaded the ready-made package"
 else
+  bold "2/4  Downloading SmartSchool to $DIR"
   if [ -d "$DIR/.git" ]; then
-    git -C "$DIR" pull --ff-only -q && ok "Updated to the latest version"
+    git -C "$DIR" pull --ff-only -q || fail "could not download the latest version."
   else
-    git clone -q --depth 1 "$REPO" "$DIR" && ok "Downloaded"
+    git clone -q --depth 1 "$REPO" "$DIR" || fail "could not download SmartSchool. Check the internet connection."
   fi
-  cd "$DIR"
-  composer install --no-dev --optimize-autoloader --no-interaction -q
-  npm ci --silent >/dev/null 2>&1 && npm run build --silent >/dev/null 2>&1
+  ok "Downloaded"
+  build_in "$DIR" "$DIR/storage/logs/install-build.log" || fail "the program files could not be prepared (see the lines above). Run this installer again."
+  check_ready "$DIR" || fail "the program files are not complete. Run this installer again."
 fi
+cd "$DIR"
 ok "Program files ready"
 
 # ---------------------------------------------------------------- 3. mode
@@ -111,6 +372,15 @@ set_env() { if grep -q "^$1=" .env; then sed -i "s|^$1=.*|$1=$2|" .env; else ech
 set_env SMARTSCHOOL_MODE "$MODE"
 set_env APP_ENV production
 set_env APP_DEBUG false
+
+if [ "$UPDATE" = 1 ] && [ "$MODE" = hosted ]; then
+  app config:cache -q
+  app up -q
+  echo
+  bold "SmartSchool is updated!"
+  echo "  • Open $(grep '^APP_URL=' .env | cut -d= -f2-) – accounts, records and settings are the same as before."
+  exit 0
+fi
 
 if [ "$MODE" = lan ]; then
   mkdir -p database
@@ -163,8 +433,10 @@ ok "Mode: $([ "$MODE" = lan ] && echo 'Offline on school Wi-Fi (LAN)' || echo 'O
 
 # ---------------------------------------------------------------- 4. database + start
 bold "4/4  Preparing the database"
-php artisan migrate --force -q || fail "the database could not be prepared. Check the database details in $DIR/.env"
-php artisan db:seed --force -q 2>/dev/null || true
+clear_caches
+if [ "$UPDATE" = 0 ]; then
+  app eschool:update >storage/logs/install-database.log 2>&1 || { tail -n 5 storage/logs/install-database.log >&2; fail "the database could not be prepared. Check the database details in $DIR/.env"; }
+fi
 php artisan config:cache -q && php artisan route:cache -q && php artisan view:cache -q
 ok "Database ready"
 
@@ -281,11 +553,12 @@ ok "SmartSchool icon added to the Desktop and the app menu"
 if command -v ufw >/dev/null && $SUDO ufw status 2>/dev/null | grep -q "Status: active"; then
   $SUDO ufw allow "$PORT/tcp" >/dev/null && ok "Firewall: port $PORT opened for the school network"
 fi
+if [ "$UPDATE" = 1 ]; then app up -q; fi
 "$DIR/smartschool-start.sh" >/dev/null
 sleep 2
 
 echo
-bold "SmartSchool is ready!"
+[ "$UPDATE" = 1 ] && bold "SmartSchool is updated and ready!" || bold "SmartSchool is ready!"
 echo
 echo "  Open this address on any phone or computer connected to the SAME Wi-Fi:"
 echo
@@ -293,5 +566,9 @@ printf '      \033[1;32mhttp://%s:%s\033[0m\n' "$LAN_IP" "$PORT"
 echo
 echo "  • Internet is not needed. All devices must be on the same Wi-Fi/network."
 echo "  • We recommend the Brave or Chrome browser."
-echo "  • First time: the browser asks you to create the Superadmin. Write its email and password down – nobody can recover it."
+[ "$UPDATE" = 1 ] || echo "  • First time: the browser asks you to create the Superadmin. Write its email and password down – nobody can recover it."
 echo "  • Next time, start SmartSchool with:  $DIR/smartschool-start.sh"
+}
+
+main "$@"
+exit 0

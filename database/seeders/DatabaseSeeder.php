@@ -13,6 +13,18 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        if (GradeLevel::query()->doesntExist()) {
+            $this->seedBaseLists();
+        }
+
+        if (! app()->environment('production') && ! User::where('role', Role::ADMIN)->exists()) {
+            User::create(['name' => 'School Administrator', 'email' => 'admin@school.test', 'password' => 'Admin12345', 'role' => Role::ADMIN, 'must_change_password' => true]);
+            $this->command?->warn('Admin login: admin@school.test / Admin12345 (you will be asked to change it)');
+        }
+    }
+
+    private function seedBaseLists(): void
+    {
         $levels = [['Kindergarten', 'kinder', 4, false]];
         foreach (range(1, 6) as $g) {
             $levels[] = ["Grade $g", 'elementary', 4, true];
@@ -38,12 +50,6 @@ class DatabaseSeeder extends Seeder
                 $code = strtoupper(substr(preg_replace('/[^A-Za-z]/', '', $sub), 0, 4)).$n;
                 Subject::firstOrCreate(['code' => $code, 'grade_level_id' => $gl->id], ['name' => $sub, 'ww_weight' => 30, 'pt_weight' => 50, 'qa_weight' => 20]);
             }
-        }
-
-        // On a real install (production) the person installing creates the Superadmin on the first-run screen (/setup).
-        if (! app()->environment('production') && ! User::where('role', Role::ADMIN)->exists()) {
-            User::create(['name' => 'School Administrator', 'email' => 'admin@school.test', 'password' => 'Admin12345', 'role' => Role::ADMIN, 'must_change_password' => true]);
-            $this->command?->warn('Admin login: admin@school.test / Admin12345 (you will be asked to change it)');
         }
     }
 }

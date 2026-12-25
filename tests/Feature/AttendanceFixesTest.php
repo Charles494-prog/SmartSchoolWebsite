@@ -6,6 +6,7 @@ use App\Models\AttendanceRecord;
 use App\Models\AttendanceSession;
 use App\Models\ClassSubject;
 use App\Models\Enrollment;
+use App\Models\Event as CalendarEvent;
 use App\Models\SchoolYear;
 use App\Models\User;
 use App\Services\Attendance;
@@ -32,6 +33,7 @@ class AttendanceFixesTest extends TestCase
     {
         parent::setUp();
         $this->seed(DemoSeeder::class);
+        CalendarEvent::where('type', 'holiday')->delete();
         Carbon::setTestNow(today()->addWeek()->startOfWeek()->addDays(2)->setTime(8, 0));
         $this->class = ClassSubject::whereNotNull('teacher_id')->whereHas('section.enrollments')->firstOrFail();
         $this->teacher = User::findOrFail($this->class->teacher_id);

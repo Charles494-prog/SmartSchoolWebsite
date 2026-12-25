@@ -30,7 +30,14 @@ Ticked only with evidence. Evidence for 2026-12-15: `.verify/report.html` (kept 
 - [x] "Nothing to collect", "fees are not set up yet" and "Fully paid" each show only when true: `resources/views/finance/show.blade.php` ([evidence](.verify/2026-12-22-bookstore/))
 - [x] Finance refuses any payment above the balance and says it was not recorded, also from an old open tab: `app/Http/Controllers/FinanceController.php` ([evidence](.verify/2026-12-22-bookstore/stale-tab-second-payment.png))
 
+## Safe updates, built 2026-12-24 (Linux checked by a separate agent 2026-12-25; Windows waiting for the GitHub Windows run)
+- [x] Update a Linux school with one command and keep every record: `install.sh` Evidence: [report](.verify/report.md), [normal update](.verify/2026-12-25-round6-grade/pC1-normal.log), [payment kept](.verify/2026-12-25-round6-grade/pA3-x11p.log)
+- [ ] Update a Windows school with the new Setup.exe and keep every record: `installer/windows/SmartSchool.nsi`, `installer/windows/SmartSchool.ps1`. Needs a real Windows PC.
+- [x] Database copy before every update, put back by itself if the update fails or the power goes out: `app/Console/Commands/UpdateSchool.php`, `app/Services/DatabaseSnapshot.php` Evidence: [failed update](.verify/2026-12-25-round6-grade/pD1-fault.log), [power cut](.verify/2026-12-25-round6-grade/pB3-cut-offline.log). Checked with SQLite, not with MySQL.
+- [x] Renamed or deleted grade levels and subjects stay that way after an update: `database/seeders/DatabaseSeeder.php` Evidence: [before and after](.verify/2026-12-25-round6-grade/pU-lists.log)
+
 ## One-way doors
+- Updating a real school: 1) make a backup in Settings and copy it to a USB drive, 2) update one test computer first, 3) compare the number of students, one student's balance and one report card before and after. On Windows also do this once on a real PC with the released version installed. Status: not done by the user.
 - Payments and receipts: test a cash payment on a test student by hand before real use, once for school fees and once for a bookstore order of a student with no fees (pay part, then the rest, then print the receipt). A receipt can only be voided, not deleted. Status: untested by user.
 - Package updates (Laravel 13.46): run the full test suite once (about 104 minutes) before deploying. Status: not run.
 - Late-enrollment schedules now start on the enrollment date; the last payment can fall after the school year ends. Needs the owner's decision.

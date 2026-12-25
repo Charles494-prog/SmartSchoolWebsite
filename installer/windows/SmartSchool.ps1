@@ -9,6 +9,7 @@ $Root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $App  = Join-Path $Root 'app'
 $Php  = Join-Path $Root 'php\php.exe'
 $Env  = Join-Path $App '.env'
+$Previous = Join-Path $Root 'previous'
 $Port = 8000
 $Font = New-Object System.Drawing.Font('Segoe UI', 11)
 
@@ -34,10 +35,86 @@ function Install-Shortcuts {
 }
 Install-Shortcuts
 
-function Artisan([string[]]$a) {
+function Artisan([string[]]$a, [string]$log = 'setup') {
     $p = Start-Process -FilePath $Php -ArgumentList (@('artisan') + $a) -WorkingDirectory $App -NoNewWindow -Wait -PassThru `
-        -RedirectStandardOutput (Join-Path $App 'storage\logs\setup.log') -RedirectStandardError (Join-Path $App 'storage\logs\setup-error.log')
+        -RedirectStandardOutput (Join-Path $App "storage\logs\$log.log") -RedirectStandardError (Join-Path $App "storage\logs\$log-error.log")
     return $p.ExitCode
+}
+function Clear-StaleCache {
+    foreach ($p in @('bootstrap\cache\*.php', 'storage\framework\views\*.php')) {
+        Remove-Item (Join-Path $App $p) -Force -ErrorAction SilentlyContinue
+    }
+}
+function Remove-Previous {
+    if (-not (Test-Path $Previous)) { return }
+    New-Item -ItemType File -Force (Join-Path $Previous 'done.txt') | Out-Null
+    $old = Join-Path $Previous 'app'
+    if (Test-Path $old) { Remove-Item $old -Recurse -Force -ErrorAction SilentlyContinue }
+    if (-not (Test-Path $old)) { Remove-Item $Previous -Recurse -Force -ErrorAction SilentlyContinue }
+}
+function Restore-Previous {
+    $old = Join-Path $Previous 'app'
+    if (-not (Test-Path $old)) { return $false }
+    try {
+        New-Item -ItemType File -Force (Join-Path $Previous 'restoring.txt') | Out-Null
+        $folders = @(Get-ChildItem $old -Directory -Force | Where-Object { $_.Name -notin @('database', 'storage') } | ForEach-Object { $_.Name })
+        $data = Join-Path $old 'database'
+        if (Test-Path $data) { $folders += @(Get-ChildItem $data -Directory -Force | ForEach-Object { Join-Path 'database' $_.Name }) }
+        foreach ($folder in $folders) {
+            $target = Join-Path $App $folder
+            if (Test-Path $target) { Remove-Item $target -Recurse -Force }
+            Move-Item (Join-Path $old $folder) $target
+        }
+        Get-ChildItem $old -File -Force | Where-Object { $_.Name -ne '.env' } | ForEach-Object { Copy-Item $_.FullName $App -Force }
+        Clear-StaleCache
+        if ((Artisan @('config:cache')) -ne 0) { return $false }
+        if ((Artisan @('up')) -ne 0) { return $false }
+        Remove-Previous
+        return $true
+    } catch {
+        return $false
+    }
+}
+function Test-EarlierTooOld {
+    $folder = Join-Path $Previous 'app\database\migrations'
+    if (-not (Test-Path $folder)) { return $false }
+    $list = Join-Path $Previous 'migrations.txt'
+    Get-ChildItem $folder -Filter *.php | ForEach-Object { $_.Name } | Set-Content $list -Encoding ASCII
+    return (Artisan @('eschool:update', '--restore', "--known=`"$list`"") 'update-check') -eq 3
+}
+function Complete-Update {
+    if ((Artisan @('eschool:update', '--finish') 'update') -ne 0) { return 'closed' }
+    Remove-Previous
+    return 'ok'
+}
+function Update-School {
+    $hasUpdate = Test-Path (Join-Path $App 'app\Console\Commands\UpdateSchool.php')
+    if (Test-Path (Join-Path $Previous 'done.txt')) {
+        if ($hasUpdate -and -not (Test-Path (Join-Path $Previous 'restoring.txt'))) {
+            if ((Complete-Update) -ne 'ok') { return 'closed' }
+        } else { Remove-Previous }
+        if (Test-Path $Previous) { return 'ok' }
+    }
+    if (Test-Path (Join-Path $Previous 'restoring.txt')) {
+        if (Restore-Previous) { return 'put-back' } else { return 'closed' }
+    }
+    $state = Join-Path $App 'storage\app\private\backups\update-state.json'
+    if (-not $hasUpdate) {
+        if (-not (Test-Path (Join-Path $Previous 'app'))) { return 'ok' }
+        if (Test-Path $state) { return 'closed' }
+        if (Restore-Previous) { return 'put-back' }
+        return 'closed'
+    }
+    Clear-StaleCache
+    if ((Artisan @('eschool:update', '--hold') 'update') -eq 0) {
+        Artisan @('config:cache') | Out-Null
+        if (Test-Path $Previous) { New-Item -ItemType File -Force (Join-Path $Previous 'done.txt') | Out-Null }
+        return Complete-Update
+    }
+    if (Test-Path $state) { return 'closed' }
+    if (Test-EarlierTooOld) { return 'closed' }
+    if (Restore-Previous) { return 'put-back' }
+    return 'closed'
 }
 function Set-EnvValue($k, $v) {
     $lines = if (Test-Path $Env) { @(Get-Content $Env) } else { @() }
@@ -129,12 +206,27 @@ if (-not (Get-EnvValue 'SMARTSCHOOL_MODE')) {
     Add-Label $wait 'Preparing SmartSchool... this takes about a minute.' 40 30 | Out-Null
     $wait.Show(); $wait.Refresh()
     $ok1 = (Artisan @('key:generate', '--force')) -eq 0
-    $ok2 = $ok1 -and ((Artisan @('migrate', '--force')) -eq 0)
-    if ($ok2) { Artisan @('db:seed', '--force') | Out-Null; Artisan @('config:cache') | Out-Null; Artisan @('view:cache') | Out-Null }
+    $ok2 = $ok1 -and ((Artisan @('eschool:update') 'update') -eq 0)
+    if ($ok2) { Artisan @('config:cache') | Out-Null; Artisan @('view:cache') | Out-Null }
     $wait.Close()
     if (-not $ok2) {
         Remove-Item $Env -ErrorAction SilentlyContinue
-        [System.Windows.Forms.MessageBox]::Show("The database could not be prepared. Check the details and try again.`nDetails: $App\storage\logs\setup-error.log", 'SmartSchool', 'OK', 'Error') | Out-Null
+        [System.Windows.Forms.MessageBox]::Show("The database could not be prepared. Check the details and try again.`nDetails: $App\storage\logs\update.log", 'SmartSchool', 'OK', 'Error') | Out-Null
+        exit 1
+    }
+} else {
+    $wait = $null
+    if (Test-Path $Previous) {
+        $wait = New-Form 'SmartSchool' 160
+        Add-Label $wait 'Updating SmartSchool... please keep this computer on.' 40 30 | Out-Null
+        $wait.Show(); $wait.Refresh()
+    }
+    $result = Update-School
+    if ($wait) { $wait.Close() }
+    if ($result -eq 'put-back') {
+        [System.Windows.Forms.MessageBox]::Show("The update could not finish, so your earlier version was put back. No school records were lost.`n`nPlease send this file to your SmartSchool contact:`n$App\storage\logs\update.log", 'SmartSchool', 'OK', 'Warning') | Out-Null
+    } elseif ($result -eq 'closed') {
+        [System.Windows.Forms.MessageBox]::Show("The update could not finish, so SmartSchool stays closed to protect your records.`n`nDo not delete anything. Your database backup is in:`n$App\storage\app\private\backups`n`nPlease send this file to your SmartSchool contact:`n$App\storage\logs\update.log", 'SmartSchool', 'OK', 'Error') | Out-Null
         exit 1
     }
 }

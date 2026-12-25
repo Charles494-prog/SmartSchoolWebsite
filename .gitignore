@@ -29,3 +29,6 @@ installer/windows/build/
 installer/windows/*.exe
 .claude/worktrees/
 .verify/
+/.update
+/smartschool-start.sh
+/smartschool-open.sh

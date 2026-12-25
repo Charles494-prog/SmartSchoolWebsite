@@ -11,6 +11,36 @@ curl -fsSL https://raw.githubusercontent.com/Charles494-prog/SmartSchoolWebsite/
 It installs what's needed, asks Offline (LAN) or Online, prepares the database and prints the address to open.
 The mode chosen here (`SMARTSCHOOL_MODE` in `.env`) is the single source of truth, read through `App\Support\School`.
 
+## Update to a new version
+Your records, uploaded files, accounts and settings are kept. SmartSchool closes for about a minute while it updates.
+A copy of the database is saved first in `storage/app/private/backups/before-update-<date>` (the newest 5 are kept).
+If a step fails, the earlier version and the database are put back.
+
+- **Linux:** run the same command again. Always use this command, not an `install.sh` you saved earlier:
+  ```sh
+  curl -fsSL https://raw.githubusercontent.com/Charles494-prog/SmartSchoolWebsite/main/install.sh | bash
+  ```
+- **Windows:** close SmartSchool, run the new `SmartSchool-Setup.exe`, choose the same folder, then open SmartSchool.
+  The first opening updates the database. Keep the computer on until the SmartSchool window appears.
+
+**It said "ready" but nothing changed (Linux):** an older `install.sh` was used. Run the command above.
+
+**Power went out during an update:** Linux: run the command above again. Windows: open SmartSchool again. The half-done update is undone first.
+
+**Put a backup back by hand** (this erases everything entered after that backup; ask your SmartSchool contact first):
+```sh
+cd ~/smartschool
+php artisan down
+cp database/database.sqlite database/before-restore.sqlite
+cp storage/app/private/backups/before-update-<date>.sqlite database/database.sqlite
+php artisan eschool:update
+php artisan up
+```
+On Windows: close SmartSchool. In `C:\SmartSchool\app\database` rename `database.sqlite` to `before-restore.sqlite`. Copy the
+`before-update-<date>.sqlite` file from `C:\SmartSchool\app\storage\app\private\backups` into that folder, rename the copy to `database.sqlite`, then open SmartSchool.
+
+The copy holds the database only. Uploaded files are not changed by an update.
+
 ## Start / stop
 - Double-click **SmartSchool** on the Desktop, or run `./start-school.sh` (opens http://127.0.0.1:8000).
 - `./stop-school.sh` to stop.
