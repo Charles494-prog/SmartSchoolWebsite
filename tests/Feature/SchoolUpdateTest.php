@@ -351,6 +351,39 @@ class SchoolUpdateTest extends TestCase
         $this->artisan('eschool:update', ['--restore' => true, '--known' => $list])->assertSuccessful();
     }
 
+    public function test_damaged_update_notes_keep_a_half_updated_school_closed(): void
+    {
+        $this->installedSchool();
+        $state = $this->dir.'/storage/app/private/backups/update-state.json';
+        File::put($state, '');
+        File::put(dirname($state).'/before-update-20261225-080000.sqlite', 'backup');
+        $this->pendingMigration('');
+
+        $this->artisan('eschool:update')->expectsOutputToContain('Your backups are safe here')->assertFailed();
+        $this->assertTrue($this->app->isDownForMaintenance());
+        $this->assertSame('Mabuhay Test Academy', $this->schoolName());
+        $this->artisan('up')->assertFailed();
+
+        File::delete($state);
+        $this->artisan('eschool:update')->assertSuccessful();
+        $this->artisan('up')->assertSuccessful();
+    }
+
+    public function test_damaged_update_notes_without_a_backup_do_not_lock_a_healthy_school(): void
+    {
+        $this->installedSchool();
+        $state = $this->dir.'/storage/app/private/backups/update-state.json';
+        File::put($state, '');
+        $this->pendingMigration('');
+
+        $this->artisan('up')->assertSuccessful();
+        File::put($state, '');
+        $this->artisan('eschool:update')->assertSuccessful();
+        $this->assertFalse($this->app->isDownForMaintenance());
+        $this->assertFileDoesNotExist($state);
+        $this->assertSame('Mabuhay Test Academy', $this->schoolName());
+    }
+
     public function test_every_put_back_saves_a_copy_first(): void
     {
         $this->installedSchool();

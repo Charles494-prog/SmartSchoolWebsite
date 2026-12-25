@@ -79,6 +79,10 @@ class UpdateSchool extends Command
     {
         $state = is_file(self::statePath()) ? json_decode((string) file_get_contents(self::statePath()), true) : null;
 
+        if (is_file(self::statePath()) && ! is_array($state)) {
+            return app(self::class)->mayBeHalfUpdated();
+        }
+
         return is_array($state) && ($state['backup'] ?? null) !== null && isset($state['target'])
             && array_diff($state['target'], app(Migrator::class)->getRepository()->getRan()) !== [];
     }
@@ -171,6 +175,12 @@ class UpdateSchool extends Command
     {
         $state = is_file(self::statePath()) ? json_decode((string) file_get_contents(self::statePath()), true) : null;
         if (! is_array($state)) {
+            if (is_file(self::statePath()) && $this->mayBeHalfUpdated()) {
+                $this->callSilent('down', ['--retry' => 60]);
+                $this->error('An earlier update was cut off and its notes are damaged, so the school stays closed. Your backups are safe here: '.$this->folder().'. Please ask your SmartSchool contact to put the right backup back.');
+
+                return false;
+            }
             @unlink(self::statePath());
 
             return true;
@@ -228,9 +238,14 @@ class UpdateSchool extends Command
             && (! Schema::hasTable('students') || DB::table('students')->doesntExist());
     }
 
+    private function mayBeHalfUpdated(): bool
+    {
+        return (glob($this->folder().'/before-update-*') ?: []) !== [] && $this->hasPendingMigrations();
+    }
+
     private function hasPendingMigrations(): bool
     {
-        return array_diff($this->migrationNames(), $this->laravel->make(Migrator::class)->getRepository()->getRan()) !== [];
+        return array_diff($this->migrationNames(), app(Migrator::class)->getRepository()->getRan()) !== [];
     }
 
     private function isNewerThanEarlierVersion(): bool
@@ -247,7 +262,7 @@ class UpdateSchool extends Command
 
     private function migrationNames(): array
     {
-        $migrator = $this->laravel->make(Migrator::class);
+        $migrator = app(Migrator::class);
 
         return array_keys($migrator->getMigrationFiles(array_merge($migrator->paths(), [database_path('migrations')])));
     }
@@ -255,7 +270,11 @@ class UpdateSchool extends Command
     private static function writeState(array $state): void
     {
         $part = self::statePath().'.part';
-        file_put_contents($part, json_encode($state));
+        $file = fopen($part, 'w');
+        fwrite($file, json_encode($state));
+        fflush($file);
+        fsync($file);
+        fclose($file);
         rename($part, self::statePath());
     }
 

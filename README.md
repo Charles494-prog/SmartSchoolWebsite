@@ -33,11 +33,13 @@ cd ~/smartschool
 php artisan down
 cp database/database.sqlite database/before-restore.sqlite
 cp storage/app/private/backups/before-update-<date>.sqlite database/database.sqlite
+rm -f storage/app/private/backups/update-state.json
 php artisan eschool:update
 php artisan up
 ```
 On Windows: close SmartSchool. In `C:\SmartSchool\app\database` rename `database.sqlite` to `before-restore.sqlite`. Copy the
-`before-update-<date>.sqlite` file from `C:\SmartSchool\app\storage\app\private\backups` into that folder, rename the copy to `database.sqlite`, then open SmartSchool.
+`before-update-<date>.sqlite` file from `C:\SmartSchool\app\storage\app\private\backups` into that folder, rename the copy to `database.sqlite`. If there is an
+`update-state.json` file in that `backups` folder, delete it. Then open SmartSchool.
 
 The copy holds the database only. Uploaded files are not changed by an update.
 
